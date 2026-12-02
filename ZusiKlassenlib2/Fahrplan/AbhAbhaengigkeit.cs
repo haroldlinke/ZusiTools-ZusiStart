@@ -1,4 +1,5 @@
-﻿/*
+﻿// AbhAbhaengigkeit.cs - Version: 8.8.4-osm.41 (2026-11-27) - ETCSModus wurde nur geschrieben, wenn AbhOperator gesetzt war (Kopierfehler)
+/*
  * Copyright 2018 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -94,7 +95,8 @@ namespace ZusiKlassenLib2.Fahrplan
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_abhParameter), "AbhParameter", _abhParameter);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_abhAndererZug), "AbhAndererZug", _abhAndererZug);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_abhOperator), "AbhOperator", _abhOperator);
-      writer.WriteAttributeIf(!string.IsNullOrEmpty(_abhOperator), "ETCSModus", _etcsModus);
+      //writer.WriteAttributeIf(!string.IsNullOrEmpty(_abhOperator), "ETCSModus", _etcsModus); // 8.8.4-osm.41
+      writer.WriteAttributeIf(!string.IsNullOrEmpty(_etcsModus), "ETCSModus", _etcsModus);      // 8.8.4-osm.41
     }
 
     protected override void SaveElements(XmlWriter writer)

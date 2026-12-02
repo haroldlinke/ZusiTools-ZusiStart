@@ -1,4 +1,5 @@
-﻿/*
+﻿// FahrzeugVariante.cs - Version: 8.8.4-osm.46 (27.11.2026) - EinsatzAb/EinsatzBis werden im Originaltext zurueckgeschrieben
+/*
  * Copyright 2017 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -80,6 +81,8 @@ namespace ZusiKlassenLib2.Vehicle
         private readonly string _farbgebung;
         private readonly DateTime? _einsatzAb;
         private readonly DateTime? _einsatzBis;
+        private readonly string _einsatzAbText;  // 8.8.4-osm.46 Originaltext, z.B. "2009-01"
+        private readonly string _einsatzBisText; // 8.8.4-osm.46
         private readonly int _idHaupt;
         private readonly int _idNeben;
         private readonly bool _dekozug;
@@ -179,8 +182,12 @@ namespace ZusiKlassenLib2.Vehicle
             _br = x.GetAttrValue("BR", "");
             _beschreibung = x.GetAttrValue("Beschreibung", "");
             _farbgebung = x.GetAttrValue("Farbgebung", "");
-            _einsatzAb = ZusiDate.Parse(x.GetAttrValue("EinsatzAb", ""));
-            _einsatzBis = ZusiDate.Parse(x.GetAttrValue("EinsatzBis", ""));
+            _einsatzAbText = x.GetAttrValue("EinsatzAb", "");   // 8.8.4-osm.46
+            _einsatzBisText = x.GetAttrValue("EinsatzBis", ""); // 8.8.4-osm.46
+            _einsatzAb = ZusiDate.Parse(_einsatzAbText);       // 8.8.4-osm.46
+            _einsatzBis = ZusiDate.Parse(_einsatzBisText);     // 8.8.4-osm.46
+            //_einsatzAb = ZusiDate.Parse(x.GetAttrValue("EinsatzAb", ""));   // 8.8.4-osm.46
+            //_einsatzBis = ZusiDate.Parse(x.GetAttrValue("EinsatzBis", "")); // 8.8.4-osm.46
             _idHaupt = x.GetAttrValue("IDHaupt", 0);
             _idNeben = x.GetAttrValue("IDNeben", 0);
             _dekozug = x.GetAttrValue("Dekozug", false);
@@ -269,8 +276,10 @@ namespace ZusiKlassenLib2.Vehicle
             writer.WriteAttributeStringIfNotEmpty("BR", _br);
             writer.WriteAttributeStringIfNotEmpty("Beschreibung", _beschreibung);
             writer.WriteAttributeStringIfNotEmpty("Farbgebung", _farbgebung);
-            writer.WriteAttributeDateTimeIf(_einsatzAb != null, "EinsatzAb", _einsatzAb.Value, "yyyy-MM-dd");
-            writer.WriteAttributeDateTimeIf(_einsatzBis != null, "EinsatzBis", _einsatzBis.Value, "yyyy-MM-dd");
+            writer.WriteAttributeStringIfNotEmpty("EinsatzAb", _einsatzAbText);   // 8.8.4-osm.46 Originaltext statt umformatiertem Datum
+            writer.WriteAttributeStringIfNotEmpty("EinsatzBis", _einsatzBisText); // 8.8.4-osm.46
+            //writer.WriteAttributeDateTimeIf(_einsatzAb != null, "EinsatzAb", _einsatzAb.Value, "yyyy-MM-dd");     // 8.8.4-osm.46
+            //writer.WriteAttributeDateTimeIf(_einsatzBis != null, "EinsatzBis", _einsatzBis.Value, "yyyy-MM-dd"); // 8.8.4-osm.46
             writer.WriteAttribute("IDHaupt", _idHaupt);
             writer.WriteAttribute("IDNeben", _idNeben);
             writer.WriteAttributeIf(_dekozug, "Dekozug", 1);

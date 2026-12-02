@@ -1,4 +1,5 @@
 ﻿//#define WITH_WORKINGDIRS
+// Zusi.cs - Version: 8.8.4-osm.45 (2026-11-27) - Cache fuer aufgeloeste Pfade und vorhandene Dateien (weniger File.Exists beim Laden)
 
 using log4net;
 using Microsoft.Win32;
@@ -97,6 +98,35 @@ namespace ZusiKlassenLib2
 
     private readonly ZusiDataPath _dataPath = new();
 
+    // 8.8.4-osm.45: beim Laden werden fuer jedes Fahrzeug jedes Zuges die Datenverzeichnisse per File.Exists
+    //   durchsucht (bis zu 5 Aufrufe pro Fahrzeug, bei ~27.000 Zuegen hunderttausende Dateisystemzugriffe).
+    //   Gefundene Pfade und vorhandene Dateien werden gemerkt. Nur positive Ergebnisse, damit neu angelegte Dateien
+    //   gefunden werden. LeereDateiCache() beim Neuladen.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string Pfad, DataPathType Art)> s_pfadCache =
+        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> s_vorhandeneDateien =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>8.8.4-osm.45: File.Exists mit Cache fuer vorhandene Dateien.</summary>
+    public static bool DateiExistiert(string pfad)
+    {
+      if (string.IsNullOrEmpty(pfad))
+        return false;
+      if (s_vorhandeneDateien.ContainsKey(pfad))
+        return true;
+      if (!File.Exists(pfad))
+        return false;
+      s_vorhandeneDateien.TryAdd(pfad, 0);
+      return true;
+    }
+
+    /// <summary>8.8.4-osm.45: Caches leeren (z.B. vor "Fahrplaene neu laden").</summary>
+    public static void LeereDateiCache()
+    {
+      s_pfadCache.Clear();
+      s_vorhandeneDateien.Clear();
+    }
+
     public static ZusiDataPath DataPath => Instance._dataPath;
     public static string Executable => Instance._executable;
     public static string InfrastructureDataPath => Instance._infrastructureDataPath;
@@ -153,6 +183,11 @@ namespace ZusiKlassenLib2
         {
           if (dataPath == DataPathType.Unknown)
           {
+            if (s_pfadCache.TryGetValue(fileName, out var bekannt)) // 8.8.4-osm.45
+            {
+              dataPath = bekannt.Art;
+              return bekannt.Pfad;
+            }
             for (int i = _dataPath.Length - 1; i >= 0; i--)
             {
               string p = _dataPath[i];
@@ -160,9 +195,11 @@ namespace ZusiKlassenLib2
                 continue;
 
               string path = PathHelper.BuildPath(p, fileName);
-              if (File.Exists(path))
+              //if (File.Exists(path)) // 8.8.4-osm.45
+              if (DateiExistiert(path))  // 8.8.4-osm.45
               {
                 dataPath = (DataPathType)(i + 1);
+                s_pfadCache.TryAdd(fileName, (path, dataPath)); // 8.8.4-osm.45
                 return path;
               }
             }

@@ -1,10 +1,14 @@
-﻿using Sovoma;
+﻿// trackingitem.cs
+// Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+// Version: 8.8.4-osm.6 (2026-11-24) - Karte folgt dem Zug (ueber main_window.RouteGraphControl statt Tabs)
+using Sovoma;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using ZusiCLIProject.FileLibrary.Zusi3;
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using ZusiKlassenLib2.Buchfahrplan;
 using ZusiKlassenLib2.Common;
@@ -93,17 +97,27 @@ namespace ZusiCLIProject.Routegraph2
       double d_utmY = utmY - m_utmRefPunkt.NS;
       Pos = new Point(d_utmX * 1000, d_utmY * 1000);
 
+      // 8.8.4-osm.6: Ansicht nachfuehren. Das Routegraph-Control liegt im Dock-Fenster des Hauptfensters,
+      // nicht in DataManager.Instance.Tabs - die bisherige Suche lief immer ins (leere) catch.
+      //try
+      //{
+      //  TabViewModel? zdbTab = DataManager.Instance.Tabs.FirstOrDefault(t => t.Title == DataManager.Instance.tab_title_routegraph);
+      //  if (zdbTab.RouteGraphContent != null) // **TEST * *
+      //  {
+      //    RouteGraph2Control routeGraph2Control = zdbTab.RouteGraphContent as RouteGraph2Control;
+      //    routeGraph2Control.ZentriereView(Pos.X, Pos.Y);
+      //  }
+      //}
+      //catch
+      //{
+      //}
       try
       {
-        TabViewModel? zdbTab = DataManager.Instance.Tabs.FirstOrDefault(t => t.Title == DataManager.Instance.tab_title_routegraph);
-        if (zdbTab.RouteGraphContent != null) // **TEST * *
-        {
-          RouteGraph2Control routeGraph2Control = zdbTab.RouteGraphContent as RouteGraph2Control;
-          routeGraph2Control.ZentriereView(Pos.X, Pos.Y);
-        }
+        DataManager.Instance.main_window?.RouteGraphControl?.FolgeZug(Pos); // 8.8.4-osm.6
       }
-      catch
+      catch (Exception ex)
       {
+        System.Diagnostics.Debug.WriteLine("Routegraph: Nachfuehren fehlgeschlagen: " + ex.Message); // 8.8.4-osm.6
       }
     }
 

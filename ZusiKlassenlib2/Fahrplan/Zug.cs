@@ -1,4 +1,6 @@
-﻿/*
+﻿// Zug.cs - Version: 8.8.4-osm.42 (2026-11-27) - FplZuglaenge ohne Rundung schreiben (Originaltext)
+// Zug.cs - Version: 8.8.4-osm.41 (2026-11-27) - FplZuglaenge (Schreibweise), MBrh/EnergieVorgabe ohne Genauigkeitsverlust, Bremsstellung(Zug) auch mit Wert G, Aufgleisreferenz erhalten
+/*
  * Copyright 2017-2021 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -87,7 +89,7 @@ namespace ZusiKlassenLib2.Fahrplan
             "FahrzeugVarianten",
             "BuchfahrplanBMPDatei",
             "Anfangsbefehl",
-            "Aufgleisreferenz"
+            //"Aufgleisreferenz" // 8.8.4-osm.41: wird nicht gelesen; als unbekanntes Element bleibt es beim Speichern erhalten
         };
 #pragma warning restore IDE0052
     #endregion
@@ -110,9 +112,16 @@ namespace ZusiKlassenLib2.Fahrplan
     private readonly Bremsstellung _bremsstellung = Bremsstellung.G;
     //private readonly string _mbrh;
     private readonly int _mbrh;
+    // 8.8.4-osm.41: Originaltexte, damit beim Schreiben nichts gerundet wird oder verloren geht (null = Attribut fehlte)
+    private readonly string _mbrhText;
+    private readonly string _energieVorgabeText;
+    private readonly bool _bremsstellungVorhanden;
+    private readonly bool _bremsstellungZugVorhanden;
+    private readonly string _fplzuglaengeText; // 8.8.4-osm.42: z.B. "16.49" wurde als 16 geschrieben
     private readonly int _fplmasse;
     private readonly int _fplzuglaenge;
-    private readonly int _energieVorgabe;
+    //private readonly int _energieVorgabe; // 8.8.4-osm.41
+    private readonly long _energieVorgabe;  // 8.8.4-osm.41: Werte wie 3700000000 passen nicht in int
     private readonly string _tuersystembezeichner;
     private readonly string _reisendenDichte;
     private readonly string _fahrplanGruppe;
@@ -163,7 +172,8 @@ namespace ZusiKlassenLib2.Fahrplan
     public int FplMasse => _fplmasse;
     public int FplZugLaenge => _fplzuglaenge;
     public string LODZug => _lodZug;
-    public int EnergieVorgabe => _energieVorgabe;
+    //public int EnergieVorgabe => _energieVorgabe; // 8.8.4-osm.41
+    public long EnergieVorgabe => _energieVorgabe;  // 8.8.4-osm.41
     public string TuerSystemBezeichner => _tuersystembezeichner;
     public string Nummer => _nummer;
     public DateTime? StartTime => GetStartTime();
@@ -197,8 +207,14 @@ namespace ZusiKlassenLib2.Fahrplan
       _prio = x.GetAttrValue("Prio", (string)null);
       _bremsstellung = x.GetAttrEnum<Bremsstellung>("Bremsstellung", Bremsstellung.G);
       _mbrh = (int)Math.Round(GetAttrValueDouble(x, "MBrh", 0.0) * 100);
+      _mbrhText = x.Attribute("MBrh")?.Value;                                    // 8.8.4-osm.41
+      _bremsstellungVorhanden = x.Attribute("Bremsstellung") != null;            // 8.8.4-osm.41
+      _bremsstellungZugVorhanden = x.Attribute("BremsstellungZug") != null;      // 8.8.4-osm.41
+      _energieVorgabeText = x.Attribute("EnergieVorgabe")?.Value;                // 8.8.4-osm.41
       _fplmasse = (int)Math.Round(GetAttrValueDouble(x, "FplMasse", 0.0));
-      _fplzuglaenge = (int)Math.Round(GetAttrValueDouble(x, "FplZugLaenge", 0.0));
+      //_fplzuglaenge = (int)Math.Round(GetAttrValueDouble(x, "FplZugLaenge", 0.0)); // 8.8.4-osm.41: Zusi schreibt "FplZuglaenge"
+      _fplzuglaenge = (int)Math.Round(GetAttrValueDouble(x, "FplZuglaenge", 0.0));   // 8.8.4-osm.41
+      _fplzuglaengeText = x.Attribute("FplZuglaenge")?.Value;                        // 8.8.4-osm.42
       _reisendenDichte = x.GetAttrValue("ReisendenDichte", (string)null);
       _fahrplanGruppe = x.GetAttrValue("FahrplanGruppe", (string)null);
       _rekursionstiefe = x.GetAttrValue("Rekursionstiefe", (string)null);
@@ -227,7 +243,8 @@ namespace ZusiKlassenLib2.Fahrplan
 
       _fahrzeugVarianten = new FahrzeugVarianten(this, x.Element("FahrzeugVarianten"));
       _fplBremsstellungTextvorgabe = x.GetAttrValue("FplBremsstellungTextvorgabe", (string)null);
-      _energieVorgabe = (int)Math.Round(GetAttrValueDouble(x, "EnergieVorgabe", 0.0));
+      //_energieVorgabe = (int)Math.Round(GetAttrValueDouble(x, "EnergieVorgabe", 0.0)); // 8.8.4-osm.41: Ueberlauf bei Werten > 2^31
+      _energieVorgabe = (long)Math.Round(GetAttrValueDouble(x, "EnergieVorgabe", 0.0));  // 8.8.4-osm.41
 
       foreach (XElement xfpe in x.Elements("FahrplanEintrag"))
       {
@@ -248,8 +265,13 @@ namespace ZusiKlassenLib2.Fahrplan
       _prio = source._prio;
       _bremsstellung = source._bremsstellung;
       _mbrh = source._mbrh;
+      _mbrhText = source._mbrhText;                                  // 8.8.4-osm.41
+      _energieVorgabeText = source._energieVorgabeText;              // 8.8.4-osm.41
+      _bremsstellungVorhanden = source._bremsstellungVorhanden;      // 8.8.4-osm.41
+      _bremsstellungZugVorhanden = source._bremsstellungZugVorhanden; // 8.8.4-osm.41
       _fplmasse = source._fplmasse;
       _fplzuglaenge = source._fplzuglaenge;
+      _fplzuglaengeText = source._fplzuglaengeText; // 8.8.4-osm.42
       _reisendenDichte = source._reisendenDichte;
       _fahrplanGruppe = source._fahrplanGruppe;
       _rekursionstiefe = source._rekursionstiefe;
@@ -444,11 +466,21 @@ namespace ZusiKlassenLib2.Fahrplan
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_zuglauf), "Zuglauf", _zuglauf);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_brAngabe), "BRAngabe", _brAngabe);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_prio), "Prio", _prio);
-      writer.WriteAttributeIf(_bremsstellung != Bremsstellung.G, "Bremsstellung", (int)_bremsstellung);
+      //writer.WriteAttributeIf(_bremsstellung != Bremsstellung.G, "Bremsstellung", (int)_bremsstellung); // 8.8.4-osm.41
+      writer.WriteAttributeIf(_bremsstellungVorhanden || _bremsstellung != Bremsstellung.G, "Bremsstellung", (int)_bremsstellung); // 8.8.4-osm.41
       //writer.WriteAttributeIf(!string.IsNullOrEmpty(_mbrh), "MBrh", _mbrh);
-      writer.WriteAttributeIf(_mbrh > 0, "MBrh", _mbrh/100.0);
+      //writer.WriteAttributeIf(_mbrh > 0, "MBrh", _mbrh/100.0); // 8.8.4-osm.41: rundete auf 2 Stellen, negative Werte gingen verloren
+      if (_mbrhText != null)                                        // 8.8.4-osm.41: Originaltext
+        writer.WriteAttributeString("MBrh", _mbrhText);
+      else
+        writer.WriteAttributeIf(_mbrh > 0, "MBrh", _mbrh / 100.0);
       writer.WriteAttributeIf(_fplmasse > 0, "FplMasse", _fplmasse);
-      writer.WriteAttributeIf(_fplzuglaenge > 0, "FplZugLaenge", _fplzuglaenge);
+      //writer.WriteAttributeIf(_fplzuglaenge > 0, "FplZugLaenge", _fplzuglaenge); // 8.8.4-osm.41
+      //writer.WriteAttributeIf(_fplzuglaenge > 0, "FplZuglaenge", _fplzuglaenge);   // 8.8.4-osm.41 / osm.42
+      if (_fplzuglaengeText != null)                                                  // 8.8.4-osm.42: Originaltext
+        writer.WriteAttributeString("FplZuglaenge", _fplzuglaengeText);
+      else
+        writer.WriteAttributeIf(_fplzuglaenge > 0, "FplZuglaenge", _fplzuglaenge);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_reisendenDichte), "ReisendenDichte", _reisendenDichte);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_fahrplanGruppe), "FahrplanGruppe", _fahrplanGruppe);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_rekursionstiefe), "Rekursionstiefe", _rekursionstiefe);
@@ -463,14 +495,19 @@ namespace ZusiKlassenLib2.Fahrplan
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_startVorschubweg), "StartVorschubweg", _startVorschubweg);
       writer.WriteAttributeDoubleIf(_startSpeed != 0.0, "spAnfang", _startSpeed, 4);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_buchfahrplanEinfach), "BuchfahrplanEinfach", _buchfahrplanEinfach);
-      writer.WriteAttributeIf(_bremsstellungZug != Bremsstellung.G, "BremsstellungZug", (int)_bremsstellungZug);
+      //writer.WriteAttributeIf(_bremsstellungZug != Bremsstellung.G, "BremsstellungZug", (int)_bremsstellungZug); // 8.8.4-osm.41
+      writer.WriteAttributeIf(_bremsstellungZugVorhanden || _bremsstellungZug != Bremsstellung.G, "BremsstellungZug", (int)_bremsstellungZug); // 8.8.4-osm.41
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_verkehrstage), "Verkehrstage", _verkehrstage);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_coldMovement), "ColdMovement", _coldMovement);
       writer.WriteAttributeIf(_grenzlast, "Grenzlast", 1);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_tuersystembezeichner), "TuerSystemBezeichner", _tuersystembezeichner);
       writer.WriteAttributeIf(_aufgleisenregisterpruefen, "AufgleisenRegisterpruefen", 1);
       writer.WriteAttributeIf(!string.IsNullOrEmpty(_fplBremsstellungTextvorgabe), "FplBremsstellungTextvorgabe", _fplBremsstellungTextvorgabe);
-      writer.WriteAttributeIf(_energieVorgabe > 0, "EnergieVorgabe", _energieVorgabe);
+      //writer.WriteAttributeIf(_energieVorgabe > 0, "EnergieVorgabe", _energieVorgabe); // 8.8.4-osm.41
+      if (_energieVorgabeText != null)                                                    // 8.8.4-osm.41
+        writer.WriteAttributeString("EnergieVorgabe", _energieVorgabeText);
+      else if (_energieVorgabe > 0)
+        writer.WriteAttributeString("EnergieVorgabe", _energieVorgabe.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     //---------------------------------------------------------------------

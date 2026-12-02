@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// AttributeValue.cs - Version: 8.8.4-osm.41 (2026-11-27) - Attribute, die im Original vorhanden waren, werden immer wieder geschrieben (auch mit Standardwert); BoolAttribute schreibt 0 oder 1
+using Sovoma;
 using System;
 using System.Xml;
 using System.Xml.Linq;
@@ -12,6 +13,16 @@ namespace ZusiKlassenLib2.Common
         protected string _name;
         protected T _value;
         protected bool _writeAlways;
+        protected bool _vorhanden; // 8.8.4-osm.41: Attribut war in der gelesenen Datei vorhanden
+
+        /// <summary>8.8.4-osm.41: true, wenn das Attribut in der gelesenen Datei stand.</summary>
+        public bool Vorhanden { get => _vorhanden; set => _vorhanden = value; }
+
+        // 8.8.4-osm.41
+        protected void MerkeVorhanden(XElement x, string name)
+        {
+            _vorhanden = x?.Attribute(name) != null;
+        }
 
         //---------------------------------------------------------------------
         public string Name { get { return _name; } }
@@ -37,6 +48,7 @@ namespace ZusiKlassenLib2.Common
             _name = name;
             _value = x.GetAttrValue(_name, default(T));
             _writeAlways = writeAlways;
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -45,6 +57,7 @@ namespace ZusiKlassenLib2.Common
             _name = name;
             _value = x.GetAttrValue(_name, defaultValue);
             _writeAlways = writeAlways;
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -53,6 +66,7 @@ namespace ZusiKlassenLib2.Common
             _name = source._name;
             _value = source._value;
             _writeAlways = source._writeAlways;
+            _vorhanden = source._vorhanden; // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -73,6 +87,7 @@ namespace ZusiKlassenLib2.Common
             clone._name = _name;
             clone._value = _value;
             clone._writeAlways = _writeAlways;
+            clone._vorhanden = _vorhanden; // 8.8.4-osm.41
             return clone;
         }
 
@@ -106,6 +121,7 @@ namespace ZusiKlassenLib2.Common
             : base(name, writeAlways)
         {
             _value = x.GetAttrValue(name, false);
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -113,6 +129,7 @@ namespace ZusiKlassenLib2.Common
             : base(name, defaultValue, writeAlways)
         {
             _value = x.GetAttrValue(name, defaultValue);
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -123,7 +140,8 @@ namespace ZusiKlassenLib2.Common
         //---------------------------------------------------------------------
         public override void Write(XmlWriter writer)
         {
-            writer.WriteAttributeIf(_writeAlways || _value, _name, 1);
+            //writer.WriteAttributeIf(_writeAlways || _value, _name, 1); // 8.8.4-osm.41: schrieb immer 1, auch fuer false
+            writer.WriteAttributeIf(_writeAlways || _vorhanden || _value, _name, _value ? 1 : 0); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -147,6 +165,7 @@ namespace ZusiKlassenLib2.Common
         {
             int i = x.GetAttrValue(name, -1);
             _value = i == -1 ? default : (T)(object)i;
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -163,7 +182,8 @@ namespace ZusiKlassenLib2.Common
         //---------------------------------------------------------------------
         public override void Write(XmlWriter writer, T defaultValue)
         {
-            writer.WriteAttributeIf(!_value.Equals(defaultValue) || _writeAlways, _name, (int)(object)_value);
+            //writer.WriteAttributeIf(!_value.Equals(defaultValue) || _writeAlways, _name, (int)(object)_value); // 8.8.4-osm.41
+            writer.WriteAttributeIf(!_value.Equals(defaultValue) || _writeAlways || _vorhanden, _name, (int)(object)_value); // 8.8.4-osm.41
         }
     }
 
@@ -181,6 +201,7 @@ namespace ZusiKlassenLib2.Common
             : base(name, writeAlways)
         {
             _value = x.GetAttrValue(name, 0.0f);
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -188,6 +209,7 @@ namespace ZusiKlassenLib2.Common
             : base(name, defaultValue, writeAlways)
         {
             _value = x.GetAttrValue(name, defaultValue);
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -198,13 +220,13 @@ namespace ZusiKlassenLib2.Common
         //---------------------------------------------------------------------
         public override void Write(XmlWriter writer)
         {
-            writer.WriteAttributeFloatIf(_value != 0.0f || _writeAlways, _name, _value, -1);
+            writer.WriteAttributeFloatIf(_value != 0.0f || _writeAlways || _vorhanden, _name, _value, -1); // 8.8.4-osm.41: _vorhanden
         }
 
         //---------------------------------------------------------------------
         public void Write(XmlWriter writer, int decimals)
         {
-            writer.WriteAttributeFloatIf(_writeAlways || _value != 0.0f, _name, _value, decimals);
+            writer.WriteAttributeFloatIf(_writeAlways || _vorhanden || _value != 0.0f, _name, _value, decimals); // 8.8.4-osm.41: _vorhanden
         }
 
         //---------------------------------------------------------------------
@@ -241,13 +263,13 @@ namespace ZusiKlassenLib2.Common
         //---------------------------------------------------------------------
         public override void Write(XmlWriter writer)
         {
-            writer.WriteAttributeIf(_writeAlways || _value != 0, _name, _value);
+            writer.WriteAttributeIf(_writeAlways || _vorhanden || _value != 0, _name, _value); // 8.8.4-osm.41: _vorhanden
         }
 
         //---------------------------------------------------------------------
         public override void Write(XmlWriter writer, int defaultValue)
         {
-            writer.WriteAttributeIf(_writeAlways || _value != defaultValue, _name, _value);
+            writer.WriteAttributeIf(_writeAlways || _vorhanden || _value != defaultValue, _name, _value); // 8.8.4-osm.41: _vorhanden
         }
 
         //---------------------------------------------------------------------
@@ -271,6 +293,7 @@ namespace ZusiKlassenLib2.Common
             : base(name, writeAlways)
         {
             _value = x.GetAttrValue(name, "");
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -278,6 +301,7 @@ namespace ZusiKlassenLib2.Common
             : base(name, defaultValue, writeAlways)
         {
             _value = x.GetAttrValue(name, defaultValue);
+            MerkeVorhanden(x, name); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -288,7 +312,7 @@ namespace ZusiKlassenLib2.Common
         //---------------------------------------------------------------------
         public override void Write(XmlWriter writer)
         {
-            writer.WriteAttributeStringIf(_writeAlways || !string.IsNullOrEmpty(_value), _name, _value);
+            writer.WriteAttributeStringIf(_writeAlways || _vorhanden || !string.IsNullOrEmpty(_value), _name, _value ?? ""); // 8.8.4-osm.41: _vorhanden
         }
 
         //---------------------------------------------------------------------

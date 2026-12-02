@@ -1,4 +1,5 @@
-﻿/* class AsmInfo
+﻿// AsmInfo.cs - Version: 8.8.4-osm.54 (2026-11-27) - VersionText mit Build-Nummer
+/* class AsmInfo
  *
  * Copyright (C) 2012 Holger Maaß
  *
@@ -30,6 +31,8 @@ namespace ZusiStart.Properties
         public static string? SupportEMail { get; private set; }
         public static string? Title { get; private set; }
         public static Version? Version { get; private set; }
+        // 8.8.4-osm.54: Anzeige-Version mit Build-Nummer, z.B. "8.8.4.54 (2026-11-27)"
+        public static string VersionText => BuildVersion.Text + " (" + BuildVersion.Datum + ")";
 
         static AsmInfo()
         {

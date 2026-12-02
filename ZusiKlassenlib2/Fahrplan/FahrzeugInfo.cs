@@ -1,4 +1,7 @@
-﻿/*
+﻿// FahrzeugInfo.cs - Version: 8.8.4-osm.44 (2026-11-27) - FahrzeugInfo ohne Datei: keine FATAL-Meldung mehr; fehlende Datei mit Name der Zug-/Fahrplandatei melden; CreateZugdaten ohne GetTypes()
+// FahrzeugInfo.cs - Version: 8.8.4-osm.42 (2026-11-27) - alle PZB-Zugdaten (ZugdatenIndusiAnalog und ZugdatenIndusiRechner) werden gelesen, kopiert und geschrieben
+// FahrzeugInfo.cs - Version: 8.8.4-osm.41 (2026-11-27) - Zugart wird gelesen und geschrieben; EigeneZugart, EigeneBremsstellung und BremsstellungFahrzeug bleiben wie im Original, solange die Bremsstellung nicht geaendert wird
+/*
  * Copyright 2017 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -87,6 +90,8 @@ namespace ZusiKlassenLib2.Fahrplan
     private readonly EnumAttribute<Bremsstellung> _bremsstellungFahrzeug;
     private BoolAttribute _tuerignorieren;
     private readonly BoolAttribute _eigeneZugart;
+    private readonly StringAttribute _zugart;       // 8.8.4-osm.41: stand in _knownAttribs, wurde aber nie gelesen/geschrieben
+    private bool _bremsstellungGeaendert;          // 8.8.4-osm.41: BremsstellungFahrzeug per Setter geaendert
     private readonly StringAttribute _fahrzeugZusatzinfo;
     private readonly IntAttribute _startantriebIndex;
     private readonly StringAttribute _nvrNummer;
@@ -97,6 +102,9 @@ namespace ZusiKlassenLib2.Fahrplan
 
     private readonly Datei _datei;
     private readonly Zugdaten _zugdatenPZB;
+    // 8.8.4-osm.42: Zusi erlaubt ZugdatenIndusiAnalog UND ZugdatenIndusiRechner im selben Fahrzeug.
+    //   Bisher wurde nur das erste gelesen, das zweite ging beim Speichern verloren. _zugdatenPZB bleibt das erste.
+    private readonly List<Zugdaten> _zugdatenPZBAlle = new();
     private readonly ZugdatenLZB80 _zugdatenLZB;
     private readonly ZugdatenETCS _zugdatenETCS;
 
@@ -116,8 +124,14 @@ namespace ZusiKlassenLib2.Fahrplan
     public DotraMode DotraModus
     {
       get => _dotraModus;
-      set => _dotraModus = value;
+      //set => _dotraModus = value; // 8.8.4-osm.41
+      set { if (_dotraModus != value) { _dotraModus = value; _geaendert = true; } } // 8.8.4-osm.41
     }
+
+    /// <summary>8.8.4-osm.41: true, wenn Werte im Programm geaendert wurden (dann wird eine Gruppe aus einer
+    /// Fahrzeugvarianten-Datei beim Speichern eingebettet statt nur als Verweis geschrieben).</summary>
+    public bool Geaendert => _geaendert || _bremsstellungGeaendert;
+    private bool _geaendert; // 8.8.4-osm.41
     public bool EigeneBremsstellung => _eigeneBremsstellung;
     public string Bremsstellung => _bremsstellung;
     public string NVRNummer => _nvrNummer;
@@ -126,7 +140,8 @@ namespace ZusiKlassenLib2.Fahrplan
     public bool Tuerignorieren
     {
       get => _tuerignorieren;
-      set => _tuerignorieren = new BoolAttribute("Tuerignorieren",value);
+      //set => _tuerignorieren = new BoolAttribute("Tuerignorieren",value); // 8.8.4-osm.41
+      set { if (_tuerignorieren.Value != value) { _tuerignorieren = new BoolAttribute("Tuerignorieren", value); _geaendert = true; } } // 8.8.4-osm.41
     }
     public bool EigeneZugart => _eigeneZugart;
     public Bremsstellung BremsstellungFahrzeug
@@ -137,6 +152,7 @@ namespace ZusiKlassenLib2.Fahrplan
         if (_bremsstellungFahrzeug.Value != value)
         {
           _bremsstellungFahrzeug.Value = value;
+          _bremsstellungGeaendert = true; // 8.8.4-osm.41
         }
       }
     }
@@ -194,22 +210,31 @@ namespace ZusiKlassenLib2.Fahrplan
       _fahrzeugZusatzinfo = new StringAttribute(x, "FahrzeugZusatzinfo");
 
       _bremsstellungFahrzeug = new EnumAttribute<Bremsstellung>(x, "BremsstellungFahrzeug");
+      _zugart = new StringAttribute(x, "Zugart"); // 8.8.4-osm.41
       
 
       _datei = new Datei(this, x.Element("Datei"));
 
       foreach (string elem in new string[] { "ZugdatenIndusiAnalog", "ZugdatenIndusiRechner", "ZugdatenPZ80" })
       {
-        _zugdatenPZB = x.GetOptionalElement(this, elem, (p, e) => CreateZugdaten(elem, p, e), null);
-        if (_zugdatenPZB != null)
-          break;
+        //_zugdatenPZB = x.GetOptionalElement(this, elem, (p, e) => CreateZugdaten(elem, p, e), null); // 8.8.4-osm.42
+        //if (_zugdatenPZB != null)
+        //  break;
+        Zugdaten zd = x.GetOptionalElement(this, elem, (p, e) => CreateZugdaten(elem, p, e), null); // 8.8.4-osm.42
+        if (zd != null)
+        {
+          _zugdatenPZBAlle.Add(zd);
+          _zugdatenPZB ??= zd;
+        }
       }
 
       _zugdatenLZB = x.GetOptionalElement(this, "ZugdatenLZB80", (p, e) => new ZugdatenLZB80(p, e), null);
 
       _zugdatenETCS = x.GetOptionalElement(this, "ZugdatenETCS", (p, e) => new ZugdatenETCS(p, e), null);
-
-      _eigeneZugart = new BoolAttribute("EigeneZugart", _zugdatenPZB != null || _zugdatenLZB != null || _zugdatenETCS != null);
+      //_eigeneZugart = new BoolAttribute("EigeneZugart", _zugdatenPZB != null || _zugdatenLZB != null || _zugdatenETCS != null); // 8.8.4-osm.41
+      // 8.8.4-osm.41: wie in der Datei. Bisher aus dem Vorhandensein von Zugdaten berechnet: das fuegte EigeneZugart=1 hinzu,
+      //   wo Zusi die Zugdaten bewusst nicht verwenden sollte, und liess es weg, wo es ohne Zugdaten-Element gesetzt war.
+      _eigeneZugart = new BoolAttribute(x, "EigeneZugart");
     }
 
     public FahrzeugInfo(IZusiObjectParent parent, FahrzeugInfo source)
@@ -227,15 +252,26 @@ namespace ZusiKlassenLib2.Fahrplan
       _nvrNummer = new StringAttribute(source._nvrNummer);
       _tuerignorieren = new BoolAttribute(source._tuerignorieren);
       _fahrzeugZusatzinfo = new StringAttribute(source._fahrzeugZusatzinfo);
-      _bremsstellungFahrzeug = source._bremsstellungFahrzeug;
+      //_bremsstellungFahrzeug = source._bremsstellungFahrzeug; // 8.8.4-osm.41: gemeinsames Objekt, Aenderung an der Kopie aenderte auch das Original
+      _bremsstellungFahrzeug = new EnumAttribute<Bremsstellung>(source._bremsstellungFahrzeug); // 8.8.4-osm.41
+      _bremsstellungGeaendert = source._bremsstellungGeaendert; // 8.8.4-osm.41
+      _geaendert = source._geaendert;                           // 8.8.4-osm.41
+      _zugart = new StringAttribute(source._zugart);           // 8.8.4-osm.41
       
       _startantriebIndex = new IntAttribute(source._startantriebIndex);
 
       _datei = new Datei(this, source._datei);
 
-      if (source._zugdatenPZB != null)
+      //if (source._zugdatenPZB != null)                               // 8.8.4-osm.42
+      //{
+      //  _zugdatenPZB = ZusiObject.Clone(this, source._zugdatenPZB);
+      //}
+      foreach (Zugdaten zd in source._zugdatenPZBAlle)                 // 8.8.4-osm.42
       {
-        _zugdatenPZB = ZusiObject.Clone(this, source._zugdatenPZB);
+        Zugdaten kopie = ZusiObject.Clone(this, zd);
+        _zugdatenPZBAlle.Add(kopie);
+        if (ReferenceEquals(zd, source._zugdatenPZB))
+          _zugdatenPZB = kopie;
       }
 
       if (source._zugdatenLZB != null)
@@ -247,8 +283,8 @@ namespace ZusiKlassenLib2.Fahrplan
       {
         _zugdatenETCS = Clone(this, source._zugdatenETCS);
       }
-
-      _eigeneZugart = new BoolAttribute("EigeneZugart", _zugdatenPZB != null || _zugdatenLZB != null || _zugdatenETCS != null);
+      //_eigeneZugart = new BoolAttribute("EigeneZugart", _zugdatenPZB != null || _zugdatenLZB != null || _zugdatenETCS != null); // 8.8.4-osm.41
+      _eigeneZugart = new BoolAttribute(source._eigeneZugart); // 8.8.4-osm.41
     }
 
     #endregion
@@ -287,10 +323,21 @@ namespace ZusiKlassenLib2.Fahrplan
       _startantriebIndex.Write(writer);
       
 
-      Bremsstellung bs = _bremsstellungFahrzeug.Value;
-      if (bs == Vehicle.Bremsstellung.G || bs == Vehicle.Bremsstellung.P || bs == Vehicle.Bremsstellung.R)
+      _zugart.Write(writer); // 8.8.4-osm.41
+
+      if (_bremsstellungGeaendert) // 8.8.4-osm.41: bisherige Logik nur noch, wenn die Bremsstellung im Programm geaendert wurde
       {
-        _eigeneBremsstellung.Value = true;
+        Bremsstellung bs = _bremsstellungFahrzeug.Value;
+        if (bs == Vehicle.Bremsstellung.G || bs == Vehicle.Bremsstellung.P || bs == Vehicle.Bremsstellung.R)
+        {
+          _eigeneBremsstellung.Value = true;
+          _eigeneBremsstellung.Write(writer);
+          _bremsstellungFahrzeug.Write(writer);
+        }
+      }
+      else
+      {
+        // 8.8.4-osm.41: wie gelesen (auch Werte ausserhalb G/P/R, z.B. 6, und EigeneBremsstellung ohne Aenderung)
         _eigeneBremsstellung.Write(writer);
         _bremsstellungFahrzeug.Write(writer);
       }
@@ -303,7 +350,8 @@ namespace ZusiKlassenLib2.Fahrplan
       base.SaveElements(writer);
 
       _datei.Save(writer);
-      _zugdatenPZB?.Save(writer);
+      //_zugdatenPZB?.Save(writer); // 8.8.4-osm.42
+      _zugdatenPZBAlle.ForEach(zd => zd.Save(writer)); // 8.8.4-osm.42
       _zugdatenLZB?.Save(writer);
       _zugdatenETCS?.Save(writer);
     }
@@ -324,7 +372,12 @@ namespace ZusiKlassenLib2.Fahrplan
           }
           else
           {
-            Log.FatalFormat("Vehicle '{0}' doesn't exists", _datei.FullPath);
+            //Log.FatalFormat("Vehicle '{0}' doesn't exists", _datei.FullPath); // 8.8.4-osm.44
+            // 8.8.4-osm.44: leerer Pfad = FahrzeugInfo ohne Datei-Element (kein Fehler beim Laden), sonst mit Zugdatei melden
+            if (string.IsNullOrEmpty(_datei.FullPath))
+              Log.DebugFormat("FahrzeugInfo ohne Fahrzeugdatei in {0}", GetDocument()?.Filename ?? "?");
+            else
+              Log.WarnFormat("Fahrzeugdatei '{0}' nicht gefunden (verwendet in {1})", _datei.FullPath, GetDocument()?.Filename ?? "?");
           }
         }
         catch (Exception ex)
@@ -336,21 +389,29 @@ namespace ZusiKlassenLib2.Fahrplan
 
     private static Zugdaten CreateZugdaten(string typeName, IZusiObjectParent parent, XElement x)
     {
-      IEnumerable<Type> types = Assembly.GetExecutingAssembly().GetTypes().Where(t => t.Name == typeName);
-      if (types == null || !types.Any())
-      {
-        Log.FatalFormat("Type not found: {0}", typeName);
-      }
-      else if (types.Count() > 1)
-      {
-        Log.FatalFormat("Ambiguous type found: {0}", typeName);
-      }
-      else
-      {
-        return Activator.CreateInstance(types.ElementAt(0), parent, x) as Zugdaten;
-      }
+      // 8.8.4-osm.44: bisher lief Assembly.GetTypes() bei jedem Aufruf bis zu dreimal (Any, Count, ElementAt)
+//      IEnumerable<Type> types = Assembly.GetExecutingAssembly().GetTypes().Where(t => t.Name == typeName);
+//      if (types == null || !types.Any())
+//      {
+//        Log.FatalFormat("Type not found: {0}", typeName);
+//      }
+//      else if (types.Count() > 1)
+//      {
+//        Log.FatalFormat("Ambiguous type found: {0}", typeName);
+//      }
+//      else
+//      {
+//        return Activator.CreateInstance(types.ElementAt(0), parent, x) as Zugdaten;
+//      }
 
-      return null;
+//      return null;
+      Type typ = TypNachName.Finde(typeName); // 8.8.4-osm.44: Cache
+      if (typ == null)
+      {
+        Log.ErrorFormat("Type not found or ambiguous: {0}", typeName);
+        return null;
+      }
+      return Activator.CreateInstance(typ, parent, x) as Zugdaten;
     }
 
     #endregion

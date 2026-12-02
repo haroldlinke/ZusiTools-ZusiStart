@@ -1,4 +1,5 @@
-﻿/*
+﻿// Info.cs - Version: 8.8.4-osm.41 (2026-11-27) - DateiKategorie wird gelesen und geschrieben
+/*
  * Copyright 2017 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -57,6 +58,7 @@ namespace ZusiKlassenLib2
         private readonly string _beschreibung;
         private readonly string _einsatzAb;
         private readonly string _einsatzBis;
+        private readonly string _dateiKategorie; // 8.8.4-osm.41: stand in _knownAttribs, wurde aber nie gelesen/geschrieben
         private readonly List<AutorEintrag> _autorEintraege = new();
         private readonly List<Datei> _files = new();
 
@@ -79,6 +81,7 @@ namespace ZusiKlassenLib2
             _beschreibung = x.GetAttrValue("Beschreibung", "");
             _einsatzAb = x.GetAttrValue("EinsatzAb", "");
             _einsatzBis = x.GetAttrValue("EinsatzBis", "");
+            _dateiKategorie = x.GetAttrValue("DateiKategorie", ""); // 8.8.4-osm.41
 
             foreach (XElement xa in x.Elements("AutorEintrag"))
             {
@@ -112,6 +115,7 @@ namespace ZusiKlassenLib2
             writer.WriteAttributeStringIfNotEmpty("Beschreibung", _beschreibung);
             writer.WriteAttributeStringIfNotEmpty("EinsatzAb", _einsatzAb);
             writer.WriteAttributeStringIfNotEmpty("EinsatzBis", _einsatzBis);
+            writer.WriteAttributeStringIfNotEmpty("DateiKategorie", _dateiKategorie); // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------

@@ -1,0 +1,124 @@
+<!-- OllamaHilfeDlg.xaml - Version: 8.8.4-osm.35 (2026-11-26) - neu: Anleitung zur Installation von Ollama fuer die KI-Zugsuche -->
+<Window x:Class="ZusiStart.Dialogs.OllamaHilfeDlg"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KI-Zugsuche einrichten" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" Background="{x:Null}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" ShowInTaskbar="False" SizeToContent="Height" Width="620"
+        WindowStartupLocation="CenterOwner" MouseLeftButtonDown="Window_MouseLeftButtonDown">
+
+  <Window.Resources>
+    <Style x:Key="Abschnitt" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="#1B3F80"/>
+      <Setter Property="Margin" Value="0,14,0,4"/>
+    </Style>
+    <Style x:Key="Text" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,2,0,2"/>
+    </Style>
+    <Style x:Key="Befehl" TargetType="TextBox">
+      <Setter Property="FontFamily" Value="Consolas"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="Background" Value="#FF2B2B2B"/>
+      <Setter Property="Foreground" Value="#FFE8E8E8"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="8,4"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+  </Window.Resources>
+
+  <Border BorderBrush="Gold" BorderThickness="6,2" Padding="16,0,16,16" CornerRadius="12" Background="{DynamicResource Bright.Transparent.Background}">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <Border Grid.Row="0" Background="{StaticResource Blue.Transparent.Background}" Margin="-16,0,-16,0" Padding="8" CornerRadius="6,6,0,0">
+        <TextBlock Text="KI-Zugsuche einrichten" FontWeight="Bold" FontSize="20" HorizontalAlignment="Center" Foreground="FloralWhite"/>
+      </Border>
+
+      <!-- aktueller Zustand -->
+      <Border Grid.Row="1" Margin="0,12,0,0" Padding="10,6" CornerRadius="6" Background="White" BorderBrush="#FFB0B0B0" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Ellipse x:Name="ellStatus" Width="14" Height="14" Fill="Gray" VerticalAlignment="Center"/>
+          <TextBlock x:Name="tbStatus" Text="Prüfe Ollama …" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer Grid.Row="2" MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,4,0,0">
+        <StackPanel Margin="0,0,6,0">
+
+          <TextBlock Style="{StaticResource Abschnitt}" Text="Was wird benötigt?"/>
+          <TextBlock Style="{StaticResource Text}">
+            Die KI-Zugsuche versteht Fragen in normaler Sprache, z. B. „Güterzüge von Hagen nach Kassel mit einer 151“.
+            Dafür benutzt ZusiStart das kostenlose Programm <Bold>Ollama</Bold> mit dem Sprachmodell <Bold>llama3:8b</Bold>.
+            Beides läuft vollständig auf diesem PC – die Fragen werden nicht ins Internet geschickt.
+          </TextBlock>
+          <TextBlock Style="{StaticResource Text}">
+            Ollama ist <Bold>nicht</Bold> Teil von ZusiStart. Alle anderen Funktionen von ZusiStart arbeiten auch ohne Ollama.
+          </TextBlock>
+
+          <TextBlock Style="{StaticResource Abschnitt}" Text="Voraussetzungen"/>
+          <TextBlock Style="{StaticResource Text}" Text="• Windows 10 (22H2 oder neuer) oder Windows 11"/>
+          <TextBlock Style="{StaticResource Text}" Text="• mindestens 8 GB Arbeitsspeicher, besser 16 GB"/>
+          <TextBlock Style="{StaticResource Text}" Text="• etwa 6 GB freier Speicherplatz (Ollama und Sprachmodell)"/>
+          <TextBlock Style="{StaticResource Text}" Text="• eine Grafikkarte ist nicht nötig, macht die Suche aber deutlich schneller"/>
+
+          <TextBlock Style="{StaticResource Abschnitt}" Text="Installation in drei Schritten"/>
+          <TextBlock Style="{StaticResource Text}">
+            <Bold>1.</Bold> Ollama für Windows herunterladen und installieren (OllamaSetup.exe, keine Administratorrechte nötig):
+          </TextBlock>
+          <TextBlock Style="{StaticResource Text}" Margin="16,0,0,4">
+            <Hyperlink NavigateUri="https://ollama.com/download" RequestNavigate="Link_RequestNavigate">https://ollama.com/download</Hyperlink>
+          </TextBlock>
+          <TextBlock Style="{StaticResource Text}">
+            <Bold>2.</Bold> Das Sprachmodell laden (einmalig, ca. 4,7 GB). Dazu die Eingabeaufforderung (cmd) öffnen und eingeben:
+          </TextBlock>
+          <Grid Margin="16,4,0,4">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="tbxBefehl" Style="{StaticResource Befehl}" Text="ollama pull llama3:8b"/>
+            <Button Grid.Column="1" Content="Kopieren" Click="BefehlKopieren_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="8,2" Margin="6,0,0,0"/>
+          </Grid>
+          <TextBlock Style="{StaticResource Text}">
+            <Bold>3.</Bold> Ollama läuft danach im Hintergrund (Symbol im Infobereich der Taskleiste).
+            Hier auf „Erneut prüfen“ klicken – bei Erfolg wird der Punkt grün.
+          </TextBlock>
+
+          <!-- Haftungshinweis -->
+          <Border Margin="0,16,0,0" Padding="10,8" CornerRadius="6" Background="#FFFFF4D6" BorderBrush="DarkGoldenrod" BorderThickness="1">
+            <StackPanel>
+              <TextBlock Text="⚠ Wichtiger Hinweis" FontWeight="Bold" FontSize="14" Foreground="#FF8A5A00"/>
+              <TextBlock Style="{StaticResource Text}" Margin="0,4,0,0">
+                Ollama und das Sprachmodell sind Programme anderer Anbieter. Sie werden nicht mit ZusiStart ausgeliefert
+                und nicht vom Autor von ZusiStart geprüft oder betreut.
+              </TextBlock>
+              <TextBlock Style="{StaticResource Text}">
+                Die Installation und Nutzung erfolgen <Bold>auf eigene Verantwortung des Anwenders</Bold>.
+                Für Schäden, Datenverluste oder Probleme, die durch die Installation oder Nutzung von Ollama
+                oder des Sprachmodells entstehen, übernimmt der Autor von ZusiStart keine Haftung.
+              </TextBlock>
+              <TextBlock Style="{StaticResource Text}">
+                Bitte die Lizenzbedingungen von Ollama und des Sprachmodells (Meta Llama 3 Community License) beachten.
+              </TextBlock>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+        <Button Content="Download-Seite öffnen" Click="DownloadSeite_Click" Style="{StaticResource ZusiStartGreenButtonStyle}" Margin="0,0,8,0"/>
+        <Button x:Name="btnPruefen" Content="Erneut prüfen" Click="Pruefen_Click" Style="{DynamicResource ZusiStartButtonStyle}" Margin="0,0,8,0"/>
+        <Button Content="Schließen" Click="Schliessen_Click" IsCancel="True" IsDefault="True" Style="{DynamicResource ZusiStartButtonStyle}"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

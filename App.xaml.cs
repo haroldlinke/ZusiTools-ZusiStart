@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// App.xaml.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
+using log4net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,7 +59,8 @@ namespace ZusiStart
       _log.Info(" ");
       _log.Info("**************************************************************************");
       _log.Info("*");
-      _log.Info("* ZusiStart started - Version:" + AsmInfo.Version.ToString());
+      //_log.Info("* ZusiStart started - Version:" + AsmInfo.Version.ToString()); // 8.8.4-osm.54
+      _log.Info("* ZusiStart started - Version:" + ZusiStart.Properties.AsmInfo.VersionText);          // 8.8.4-osm.54
       _log.Info("*");
       _log.Info("**************************************************************************");
       _log.Info("Get Dirs: ZusiExecutable: " + Zusi.Executable);

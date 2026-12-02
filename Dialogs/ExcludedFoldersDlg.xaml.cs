@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using log4net;
 using ZusiStart.Data;
 using ZusiKlassenLib2;
+using Microsoft.Win32; // For OpenFileDialog
+
 
 namespace ZusiStart.Dialogs
 {
@@ -46,7 +48,7 @@ namespace ZusiStart.Dialogs
           string folder = Zusi.GetRelativePathOf(dialog.SelectedPath, ref dtp);
           if (folder.StartsWith("Timetables\\"))
             folder = folder.Substring(11);
-          
+
           if (!string.IsNullOrWhiteSpace(folder))
           {
             _log.Debug("Füge ausgeschlossenen Ordner hinzu: " + folder);
@@ -55,6 +57,46 @@ namespace ZusiStart.Dialogs
         }
       }
     }
+
+    private void AddFile_Click(object sender, RoutedEventArgs e)
+    {
+      try
+      {
+        // Create and configure the OpenFileDialog
+        OpenFileDialog openFileDialog = new OpenFileDialog
+        {
+          Title = "Fahrplandatei, die ausgeschlossenwerden soll, auswählen",
+          Filter = "Fahrplandateien (*.fpn)|*.fpn|All Files (*.*)|*.*",
+          InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+          Multiselect = false // Set to true if you want multiple file selection
+        };
+
+        // Show dialog and check if user clicked OK
+        bool? result = openFileDialog.ShowDialog();
+
+        if (result == true)
+        {
+          DataPathType dtp = DataPathType.Unknown;
+          string folder = Zusi.GetRelativePathOf(openFileDialog.FileName, ref dtp);
+          if (folder.StartsWith("Timetables\\"))
+            folder = folder.Substring(11);
+
+          if (!string.IsNullOrWhiteSpace(folder))
+          {
+            _log.Debug("Füge ausgeschlossenen Ordner hinzu: " + folder);
+            DataManager.Instance.AddExcludedFolder(folder);
+          }
+        }
+      }
+      catch (Exception ex)
+      {
+        MessageBox.Show($"Error selecting file: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+      }
+    }
+
+
+
+
 
     private void RemoveFolder_Click(object sender, RoutedEventArgs e)
     {

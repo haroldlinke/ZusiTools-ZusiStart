@@ -1,4 +1,5 @@
-﻿using Microsoft.Web.WebView2.Core;
+﻿// TimeTableRelation.cs - Version: 8.8.4-osm.15 (2026-11-25) - Jahr, JahrText, StartzeitSortierung fuer "Liste nach Jahr"
+using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -103,6 +104,29 @@ namespace ZusiStart.Data
       else
         TimeTableName = System.IO.Path.GetFileNameWithoutExtension(doc.Filename);
     }
+
+    //---------------------------------------------------------------------
+    // 8.8.4-osm.15: Fahrplanjahr fuer die Listenansicht "Liste nach Jahr"
+    // Quelle: AnfangsZeit des Fahrplans; fehlt sie, eine Jahreszahl (1900-2099) im Namen; sonst 0.
+    private static readonly System.Text.RegularExpressions.Regex s_jahrImNamen =
+      new(@"(?<!\d)(19|20)\d{2}(?!\d)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public int Jahr
+    {
+      get
+      {
+        if (TimeTable?.StartTime != null)
+          return TimeTable.StartTime.Value.Year;
+        var m = s_jahrImNamen.Match(TimeTableName ?? "");
+        return m.Success ? int.Parse(m.Value) : 0;
+      }
+    }
+
+    /// <summary>8.8.4-osm.15: Gruppenueberschrift in der Listenansicht.</summary>
+    public string JahrText => Jahr > 0 ? Jahr.ToString() : "ohne Jahr";
+
+    /// <summary>8.8.4-osm.15: Sortierung innerhalb eines Jahres (spaeteste Anfangszeit zuerst).</summary>
+    public DateTime StartzeitSortierung => TimeTable?.StartTime ?? DateTime.MinValue;
 
     //---------------------------------------------------------------------
     public override string ToString()

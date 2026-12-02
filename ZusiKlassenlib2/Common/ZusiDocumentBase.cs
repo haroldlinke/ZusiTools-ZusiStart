@@ -15,7 +15,11 @@
  * 
  * 4.3 - 01.01.2021
  * ParseXml: Parameter 'throwOnError' hinzugefügt
+ *
+ * 8.8.4-osm.40 - 27.11.2026 (Harold Linke)
+ * Schreiben des Dokuments in SchreibeXml ausgelagert; neu SpeichereAlsText() fuer die Roundtrip-Pruefung
 */
+// ZusiDocumentBase.cs - Version: 8.8.4-osm.40 (2026-11-27)
 
 using log4net;
 using Sovoma;
@@ -222,16 +226,44 @@ namespace ZusiKlassenLib2.Common
         EnsureDirectory();
 
         using XmlWriter writer = XmlWriter.Create(_filename, xmlWriterSettings);
-        writer.WriteStartDocument(true);
-        if (_writeFlags.HasFlag(WriteFlags.WriteComment) && !string.IsNullOrEmpty(_comment))
-        {
-          writer.WriteComment(_comment);
-        }
-        writer.WriteStartElement(_startElement);
-        SaveDocument(writer);
-        writer.WriteEndElement();
-        writer.WriteEndDocument();
+        SchreibeXml(writer); // 8.8.4-osm.40
+        //writer.WriteStartDocument(true);
+        //if (_writeFlags.HasFlag(WriteFlags.WriteComment) && !string.IsNullOrEmpty(_comment))
+        //{
+        //  writer.WriteComment(_comment);
+        //}
+        //writer.WriteStartElement(_startElement);
+        //SaveDocument(writer);
+        //writer.WriteEndElement();
+        //writer.WriteEndDocument();
       }
+    }
+
+    //---------------------------------------------------------------------
+    // 8.8.4-osm.40: gemeinsamer Teil von Save und SpeichereAlsText
+    private void SchreibeXml(XmlWriter writer)
+    {
+      writer.WriteStartDocument(true);
+      if (_writeFlags.HasFlag(WriteFlags.WriteComment) && !string.IsNullOrEmpty(_comment))
+      {
+        writer.WriteComment(_comment);
+      }
+      writer.WriteStartElement(_startElement);
+      SaveDocument(writer);
+      writer.WriteEndElement();
+      writer.WriteEndDocument();
+    }
+
+    //---------------------------------------------------------------------
+    /// <summary>8.8.4-osm.40: schreibt das Dokument in einen Text statt in die Datei (z.B. fuer die Roundtrip-Pruefung).</summary>
+    public string SpeichereAlsText()
+    {
+      var sb = new StringBuilder();
+      using (XmlWriter writer = XmlWriter.Create(sb, new XmlWriterSettings { Indent = true, OmitXmlDeclaration = false }))
+      {
+        SchreibeXml(writer);
+      }
+      return sb.ToString();
     }
 
     //---------------------------------------------------------------------

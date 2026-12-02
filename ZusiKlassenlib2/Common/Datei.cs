@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// Datei.cs - Version: 8.8.4-osm.45 (2026-11-27) - Exists ueber den Datei-Cache von Zusi
+using log4net;
 using Sovoma;
 using System;
 using System.IO;
@@ -103,7 +104,8 @@ namespace ZusiKlassenLib2.Common
         private bool GetExists()
         {
             string fp = GetFullPath();
-            return !string.IsNullOrEmpty(fp) && File.Exists(fp);
+            //return !string.IsNullOrEmpty(fp) && File.Exists(fp); // 8.8.4-osm.45
+            return !string.IsNullOrEmpty(fp) && Zusi.DateiExistiert(fp); // 8.8.4-osm.45
         }
 
         //---------------------------------------------------------------------

@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// Signal.cs - Version: 8.8.4-osm.65 (2026-11-28) - Getter Signalname, Stellwerk, NameBetriebsstelle (Routegraph)
+using Sovoma;
 using System;
 using System.Collections.Generic;
 using System.Xml;
@@ -538,6 +539,10 @@ namespace ZusiKlassenLib2
         }
 
         public SignalType SignalType => _typ;
+
+        public string Signalname => _signalName;           // 8.8.4-osm.65 Routegraph
+        public string Stellwerk => _stellwerk;             // 8.8.4-osm.65
+        public string NameBetriebsstelle => _nameBetrSt;   // 8.8.4-osm.65
 
         public HandweichenBauart WeichenBauart => _weichenBauart;
 

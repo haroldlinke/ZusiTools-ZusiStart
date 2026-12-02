@@ -1,4 +1,6 @@
-using ZusiCLIProject.FileLibrary.Zusi3;
+// kruemmungvisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using System;
 using System.Windows.Media;
@@ -45,7 +47,7 @@ namespace ZusiCLIProject.Routegraph2
                 wert = Math.Min(255.0f, Math.Max(0.0f, 255.0f - (kruemmung - MidRadiusKruemmung) / (MaxRadiusKruemmung - MidRadiusKruemmung) * 255));
             }
 
-            if (item.Start.ParentBuffer.HasFunktion(FileLibrary.Zusi3.Strecke.Element.Elementfunktion.KeineGleisfunktion))
+            if (item.Start.ParentBuffer.HasFunktion(Strecke.Element.Elementfunktion.KeineGleisfunktion)) // 8.8.4-osm.65
             {
                 saettigung /= 2;
                 wert = 192 + saettigung / 2;

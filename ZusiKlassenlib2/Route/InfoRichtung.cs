@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// InfoRichtung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Getter VMax (Routegraph)
+using Sovoma;
 using System.Collections.Generic;
 using System.Xml;
 using System.Xml.Linq;
@@ -40,6 +41,8 @@ namespace ZusiKlassenLib2.Route
         public List<Ereignis> Ereignisse => _ereignisse;
 
         public double Km => _km;
+
+        public double VMax => _vmax; // 8.8.4-osm.65 Routegraph (m/s)
 
         public int Pos
         {

@@ -1,4 +1,5 @@
-﻿/*
+﻿// FahrzeugVarianten.cs - Version: 8.8.4-osm.41 (2026-11-27) - verknuepfte Fahrzeugvarianten-Datei (Element Datei) wird wieder als Verweis geschrieben statt als eingebettete Gruppe
+/*
  * Copyright 2017 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -62,6 +63,10 @@ namespace ZusiKlassenLib2.Fahrplan
     private readonly List<FahrzeugVarianten> _gruppen = new();
     private readonly List<FahrzeugInfo> _fahrzeuge = new();
     private Datei _datei;
+    // 8.8.4-osm.41: Verweis auf eine Fahrzeugvarianten-Datei und die daraus geladene Gruppe in _gruppen.
+    //   Beim Speichern wird wieder der Verweis geschrieben, nicht der Inhalt der Datei.
+    private Datei _dateiVerweis;
+    private FahrzeugVarianten _gruppeAusDatei;
     //private FahrzeugVariantenLink _datei;
 
     public int FzgPosition => _fzgPosition;
@@ -107,7 +112,10 @@ namespace ZusiKlassenLib2.Fahrplan
           FahrzeugVariantenDatei fvDatei = new FahrzeugVariantenDatei(this, filename);
           fvDatei.Parse();
           FahrzeugVarianten fv = fvDatei.Root;
-          _gruppen.Add(new FahrzeugVarianten(this, fv));
+          //_gruppen.Add(new FahrzeugVarianten(this, fv)); // 8.8.4-osm.41
+          _gruppeAusDatei = new FahrzeugVarianten(this, fv); // 8.8.4-osm.41
+          _gruppen.Add(_gruppeAusDatei);
+          _dateiVerweis = _datei;                            // 8.8.4-osm.41
           _datei = null; // Datei-Element wird nicht mehr benötigt, da die Daten jetzt in _gruppen enthalten sind
         }
         catch (Exception ex)
@@ -130,8 +138,13 @@ namespace ZusiKlassenLib2.Fahrplan
 
       foreach (FahrzeugVarianten fv in source._gruppen)
       {
-        _gruppen.Add(new FahrzeugVarianten(this, fv));
+        //_gruppen.Add(new FahrzeugVarianten(this, fv)); // 8.8.4-osm.41
+        var kopie = new FahrzeugVarianten(this, fv);      // 8.8.4-osm.41
+        _gruppen.Add(kopie);
+        if (ReferenceEquals(fv, source._gruppeAusDatei))
+          _gruppeAusDatei = kopie;
       }
+      _dateiVerweis = source._dateiVerweis; // 8.8.4-osm.41
 
       foreach (FahrzeugInfo fi in source._fahrzeuge)
       {
@@ -266,6 +279,12 @@ namespace ZusiKlassenLib2.Fahrplan
       return false;
     }
 
+    /// <summary>8.8.4-osm.41: true, wenn ein Fahrzeug dieser Gruppe (oder einer Untergruppe) im Programm geaendert wurde.</summary>
+    public bool EnthaeltAenderungen()
+    {
+      return _fahrzeuge.Any(f => f.Geaendert) || _gruppen.Any(g => g.EnthaeltAenderungen());
+    }
+
     protected override void SaveAttributes(XmlWriter writer)
     {
       base.SaveAttributes(writer);
@@ -281,9 +300,19 @@ namespace ZusiKlassenLib2.Fahrplan
     {
       base.SaveElements(writer);
 
-      _gruppen.ForEach(v => v.Save(writer));
+      //_gruppen.ForEach(v => v.Save(writer)); // 8.8.4-osm.41
+      foreach (var v in _gruppen)              // 8.8.4-osm.41: die aus der Datei geladene Gruppe nicht einbetten
+      {
+        if (_dateiVerweis != null && ReferenceEquals(v, _gruppeAusDatei) && !v.EnthaeltAenderungen())
+          continue; // unveraendert: wird unten als Verweis (Datei) geschrieben
+        v.Save(writer);
+      }
       _fahrzeuge.ForEach(f => f.Save(writer));
-      _datei?.Save(writer);
+      //_datei?.Save(writer); // 8.8.4-osm.41
+      if (_dateiVerweis != null && _gruppen.Contains(_gruppeAusDatei) && !_gruppeAusDatei.EnthaeltAenderungen()) // 8.8.4-osm.41: Verweis statt Inhalt
+        _dateiVerweis.Save(writer);
+      else
+        _datei?.Save(writer);
     }
   }
 }

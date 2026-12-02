@@ -1,4 +1,23 @@
-﻿<UserControl x:Class="ZusiCLIProject.Routegraph2.RouteGraph2Control"
+﻿<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.87 (2026-12-01) - "Gleisfunktion/Keine Gleisfunktion" heisst "Gleise ohne Gleisfunktion zeigen" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.84 (2026-12-01) - Taste Vollbild / zurueck in der Zoomleiste -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.81 (2026-12-01) - Hinweis "Routegraph wird erstellt...", Option "Routegraph für einzelnen Fahrplan" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.80 (2026-12-01) - "Gesamtes Netz beim Start im Hintergrund laden"; Menuepunkt "Betriebsstellen des ausgewählten Zuges rot kennzeichnen" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.79 (2026-12-01) - Zoomregler mit Prozentanzeige und drei Zoomtasten unten links -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.73 (2026-11-30) - Menuepunkte "Zwischenspeicher verwenden", "Zwischenspeicher löschen..." -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.72 (2026-11-30) - Menuepunkte umbenannt: "Erstelle Routegraph für Fahrplan", "Erstelle Routegraph für gesamtes ZUSI Streckennetz" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.69 (2026-11-28) - Fahrstrassen-Seitenleiste und Menuepunkte "Fahrstraßen", "Fahrstraßen-Details..." -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.67 (2026-11-28) - Menuepunkte "Aktualisieren" und "Bahnsteige" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.18 (2026-11-25) - Legende in eigenem Streifen ueber der Karte -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.17 (2026-11-25) - Menues "Linien im Fahrplan-/ZUSI-Routegraph" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.14 (2026-11-25) - Menuepunkt "Nur Bahnhöfe anzeigen" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.9 (2026-11-24) - Option "Routegraph automatisch erzeugen", Hinweis bei geaenderten Einstellungen -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.7 (2026-11-24) - Menuepunkt "Zug immer in der Mitte" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.6 (2026-11-24) - Menuepunkt "Karte dem Zug nachfuehren" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.5 (2026-11-24) - Menuepunkt "Signale im ZUSI-Routegraph" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.4 (2026-11-23) - Menuepunkt "ZUSI Routegraph neu laden" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.3 (2026-11-23) - Menuepunkt "Generate ZUSI Routegraph" -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.1 (2026-11-23) - Menue und Quellenhinweis fuer OSM-Hintergrund -->
+<UserControl x:Class="ZusiCLIProject.Routegraph2.RouteGraph2Control"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,7 +27,19 @@
         mc:Ignorable="d">
   <Grid>
     <Menu Background="Transparent" Visibility="Visible" Grid.Column="0" Grid.Row="0">
-      <MenuItem Header="Generate RouteGraph" Click="OnGenerateRouteGraph"/>
+      <!-- <MenuItem Header="Generate RouteGraph" Click="OnGenerateRouteGraph"/> 8.8.4-osm.72 -->
+      <!-- <MenuItem Header="Erstelle Routegraph für Fahrplan" Click="OnGenerateRouteGraph"/>  8.8.4-osm.72 / 8.8.4-osm.81 -->
+      <MenuItem Header="Erstelle Routegraph für Fahrplan" Click="OnGenerateRouteGraph" Name="ErstelleFahrplanMenuItem"/>  <!-- 8.8.4-osm.81 -->
+      <!-- 8.8.4-osm.3: alle Strecken des Zusi-Streckenverzeichnisses (Routes) zeichnen -->
+      <!-- <MenuItem Header="Generate ZUSI Routegraph" Click="OnGenerateZusiRouteGraph" 8.8.4-osm.72 -->
+      <MenuItem Header="Erstelle Routegraph für gesamtes ZUSI Streckennetz" Click="OnGenerateZusiRouteGraph"
+                ToolTip="Zeichnet alle Strecken aus dem Zusi-Verzeichnis Routes (offizielle und eigene Daten). Das erste Laden kann mehrere Minuten dauern, danach wird das Netz für diese Sitzung zwischengespeichert."/>
+      <!-- 8.8.4-osm.4 -->
+      <MenuItem Header="ZUSI Routegraph neu laden" Name="ReloadZusiMenuItem" Click="OnReloadZusiRouteGraph" Visibility="Collapsed"
+                ToolTip="Liest alle Zusi-Strecken erneut ein, z.B. nach dem Installieren neuer Strecken."/>
+      <!-- 8.8.4-osm.67 -->
+      <MenuItem Header="Aktualisieren" Click="Aktualisieren_Click"
+                ToolTip="Liest die angezeigten Streckenmodule neu von der Festplatte ein (z.B. nach Änderungen im Streckeneditor). Ausschnitt und Zoom bleiben erhalten."/>
       <MenuItem Header="Datei" x:Name="MenuDatei" Visibility="Collapsed" Background="AntiqueWhite">
         <MenuItem Header="Strecke/Fahrplan öffnen..." Click="ModulOeffnen_Click"/>
         <MenuItem x:Name="ActionModulAnfuegen" Header="Strecke/Fahrplan anfügen..." Click="ModulAnfuegen_Click"/>
@@ -19,7 +50,9 @@
         <MenuItem Header="Beenden" Click="Beenden_Click"/>
       </MenuItem>
       <MenuItem Header="Visualisierung" Name="VisualisierungMenu">
-        <MenuItem Header="Gleisfunktion/Keine Gleisfunktion" IsCheckable="True" Name="GleisfunktionMenuItem" Checked="GleisfunktionTriggered" Unchecked="GleisfunktionTriggered" IsChecked="True"/>
+        <!-- <MenuItem Header="Gleisfunktion/Keine Gleisfunktion" ... 8.8.4-osm.87 -->
+        <MenuItem Header="Gleise ohne Gleisfunktion zeigen" IsCheckable="True" Name="GleisfunktionMenuItem" Checked="GleisfunktionTriggered" Unchecked="GleisfunktionTriggered" IsChecked="True"
+                  ToolTip="Ein: Gleise ohne Gleisfunktion (z.B. Straßen, Deko-Gleise) werden hellgrau gezeichnet. Aus: sie werden nicht gezeichnet."/>
         <Separator/>
         <MenuItem Header="Keine" IsCheckable="True" Name="KeineMenuItem" Checked="VisualisierungTriggered" Unchecked="VisualisierungUnchecked"/>
         <MenuItem Header="Krümmung" IsCheckable="True" Name="KruemmungMenuItem" Checked="VisualisierungTriggered" Unchecked="VisualisierungUnchecked"/>
@@ -33,12 +66,69 @@
         <MenuItem Header="optimierte Streckenmodule" IsCheckable="True" Name="StreckenModulMenuItem" Checked="VisualisierungTriggered" Unchecked="VisualisierungUnchecked" Visibility="Visible"/>
       </MenuItem>
       <MenuItem Header="Ansicht">
+        <!-- 8.8.4-osm.81 -->
+        <MenuItem Header="Routegraph für einzelnen Fahrplan" IsCheckable="True" Name="FahrplanRoutegraphMenuItem"
+                  Checked="FahrplanRoutegraphMenuItem_Changed" Unchecked="FahrplanRoutegraphMenuItem_Changed"
+                  ToolTip="Aus: Der Menüpunkt &quot;Erstelle Routegraph für Fahrplan&quot; wird ausgeblendet und bei der Fahrplanwahl wird kein Fahrplan-Routegraph erzeugt - sinnvoll, wenn man mit dem gesamten Streckennetz arbeitet."/>
+        <!-- 8.8.4-osm.9 -->
+        <MenuItem Header="Routegraph automatisch erzeugen" IsCheckable="True" Name="AutoErzeugenMenuItem"
+                  Checked="AutoErzeugenMenuItem_Changed" Unchecked="AutoErzeugenMenuItem_Changed"
+                  ToolTip="Ein: Routegraph wird beim Öffnen des Reiters, bei Fahrplanwahl und bei Änderungen unter Visualisierung/Ansicht sofort erzeugt. Aus: nur über die Menüpunkte zum Erzeugen."/>
+        <!-- 8.8.4-osm.73: Zwischenspeicher pro Streckenmodul -->
+        <MenuItem Header="Zwischenspeicher verwenden" IsCheckable="True" Name="CacheMenuItem"
+                  Checked="CacheMenuItem_Changed" Unchecked="CacheMenuItem_Changed"
+                  ToolTip="Speichert die eingelesenen Streckenmodule in einer Cache-Datei. Beim nächsten Erstellen werden nur geänderte oder neue Module neu eingelesen - das ist deutlich schneller."/>
+        <!-- 8.8.4-osm.80 -->
+        <MenuItem Header="Gesamtes Netz beim Start im Hintergrund laden" IsCheckable="True" Name="VorladenMenuItem"
+                  Checked="VorladenMenuItem_Changed" Unchecked="VorladenMenuItem_Changed"
+                  ToolTip="Lädt nach dem Laden der Fahrpläne das gesamte ZUSI-Streckennetz im Hintergrund und erstellt den Routegraph, damit er beim Öffnen sofort da ist."/>
+        <MenuItem Header="Zwischenspeicher löschen..." Click="CacheLoeschen_Click"
+                  ToolTip="Löscht die Cache-Dateien; beim nächsten Erstellen werden alle Streckenmodule neu eingelesen."/>
+        <Separator/>
         <MenuItem Header="Vergrößeren" Click="VergroessernMenuItem_Click"/>
         <MenuItem Header="Verkleinern" Click="VerkleinernMenuItem_Click"/>
         <MenuItem Header="Ansicht zurücksetzen" Click="SetzeAnsichtZurueckMenuItem_Click"/>
         <Separator/>
         <MenuItem Header="Betriebsstellennamen" IsCheckable="True" IsChecked="True" Name="BetriebsstellennamenMenuItem" Checked="BetriebsstellennamenMenuItem_Checked" Unchecked="BetriebsstellennamenMenuItem_Checked"/>
-        <MenuItem Header="Fahrplan Betriebsstellennamen kennzeichnen" IsCheckable="True" IsChecked="True" Name="BetriebsstellennamenRotMenuItem" Checked="BetriebsstellennamenRotMenuItem_Checked" Unchecked="BetriebsstellennamenRotMenuItem_Checked"/>
+        <MenuItem Header="Betriebsstellen des ausgewählten Zuges rot kennzeichnen" IsCheckable="True" IsChecked="True" Name="BetriebsstellennamenRotMenuItem" Checked="BetriebsstellennamenRotMenuItem_Checked" Unchecked="BetriebsstellennamenRotMenuItem_Checked"/>
+        <!-- 8.8.4-osm.14 -->
+        <MenuItem Header="Nur Bahnhöfe anzeigen" IsCheckable="True" Name="NurBahnhoefeMenuItem"
+                  Checked="NurBahnhoefeMenuItem_Changed" Unchecked="NurBahnhoefeMenuItem_Changed"
+                  ToolTip="Beschriftet nur Bahnhöfe und Haltepunkte; Abzweige, Blockstellen, Überleitstellen, Signale usw. werden ausgeblendet."/>
+        <!-- 8.8.4-osm.67 -->
+        <MenuItem Header="Bahnsteige" IsCheckable="True" Name="BahnsteigeMenuItem"
+                  Checked="BahnsteigeMenuItem_Changed" Unchecked="BahnsteigeMenuItem_Changed"
+                  ToolTip="Zeichnet die Bahnsteige (graue Flächen vom Bahnsteiganfang bis -ende) und die Bahnsteigmitten (Dreiecke)."/>
+        <!-- 8.8.4-osm.69 -->
+        <MenuItem Header="Fahrstraßen" IsCheckable="True" Name="FahrstrassenMenuItem"
+                  Checked="FahrstrassenMenuItem_Changed" Unchecked="FahrstrassenMenuItem_Changed"
+                  ToolTip="Seitenleiste mit allen Fahrstraßen der geladenen Module, gruppiert nach Betriebsstelle. Auswahl hebt den Weg hervor, Doppelklick zoomt darauf."/>
+        <MenuItem Header="Fahrstraßen-Details..." Click="FahrstrassenDetails_Click"
+                  ToolTip="Zeigt Signale, Weichen, Register und Auflösepunkte der gewählten Fahrstraße sowie Vorgänger und Nachfolger."/>
+        <!-- 8.8.4-osm.17: Untermenues werden im Code aufgebaut -->
+        <MenuItem Header="Linien im Fahrplan-Routegraph" Name="LinienFahrplanMenu"/>
+        <MenuItem Header="Linien im ZUSI-Routegraph" Name="LinienZusiMenu"/>
+        <!-- 8.8.4-osm.6 -->
+        <MenuItem Header="Karte dem Zug nachführen" IsCheckable="True" Name="ZugFolgenMenuItem"
+                  Checked="ZugFolgenMenuItem_Changed" Unchecked="ZugFolgenMenuItem_Changed"
+                  ToolTip="Verschiebt die Ansicht, sobald das Fadenkreuz des fahrenden Zuges an den Rand kommt."/>
+        <!-- 8.8.4-osm.7 -->
+        <MenuItem Header="Zug immer in der Mitte" IsCheckable="True" Name="ZugZentriertMenuItem"
+                  Checked="ZugZentriertMenuItem_Changed" Unchecked="ZugZentriertMenuItem_Changed"
+                  ToolTip="Das Fadenkreuz bleibt fest in der Mitte, die Karte bewegt sich darunter."/>
+        <!-- 8.8.4-osm.5 -->
+        <MenuItem Header="Signale im ZUSI-Routegraph" IsCheckable="True" Name="SignaleImZusiNetzMenuItem"
+                  Checked="SignaleImZusiNetzMenuItem_Changed" Unchecked="SignaleImZusiNetzMenuItem_Changed"
+                  ToolTip="Zeigt im Routegraph aller ZUSI-Strecken auch Signale und Aufgleispunkte. Macht den Aufbau deutlich langsamer."/>
+        <!-- 8.8.4-osm.1 -->
+        <Separator/>
+        <MenuItem Header="OpenStreetMap-Hintergrund" IsCheckable="True" Name="OsmHintergrundMenuItem" Checked="OsmHintergrundMenuItem_Changed" Unchecked="OsmHintergrundMenuItem_Changed"/>
+        <MenuItem Header="Deckkraft der Karte" Name="OsmDeckkraftMenu">
+          <MenuItem Header="30 %" Tag="0.3" IsCheckable="True" Click="OsmDeckkraft_Click"/>
+          <MenuItem Header="50 %" Tag="0.5" IsCheckable="True" Click="OsmDeckkraft_Click"/>
+          <MenuItem Header="70 %" Tag="0.7" IsCheckable="True" Click="OsmDeckkraft_Click"/>
+          <MenuItem Header="100 %" Tag="1.0" IsCheckable="True" Click="OsmDeckkraft_Click"/>
+        </MenuItem>
       </MenuItem>
       <MenuItem Header="Hilfe">
                 <MenuItem Header="Über Routegraph..." Click="AboutMenuItem_Click"/>
@@ -47,8 +137,82 @@
     <!--<local:StreckeView x:Name="m_streckeView" Margin="0,22,0,0"/>-->
     <!--<TextBlock x:Name="m_routegraph_message2" Text="RouteGraph wird erstellt ...'" TextWrapping="Wrap" Foreground="Black" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0,5,0,0"/>-->
     <Grid>
+      <!-- 8.8.4-osm.69: rechte Spalte fuer die Fahrstrassen-Seitenleiste -->
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Border x:Name="m_fahrstrassenPanel" Grid.Column="1" Width="280" Margin="0,22,0,0" Visibility="Collapsed"
+              Background="White" BorderBrush="LightGray" BorderThickness="1,0,0,0">
+        <DockPanel Margin="4">
+          <TextBlock DockPanel.Dock="Top" Text="Fahrstraßen" FontWeight="Bold" Margin="0,0,0,4"/>
+          <TextBox DockPanel.Dock="Top" x:Name="m_fahrstrassenFilter" Margin="0,0,0,4"
+                   TextChanged="FahrstrassenFilter_TextChanged" ToolTip="Filter (ohne Groß-/Kleinschreibung)"/>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="m_fahrstrassenStatus" Margin="0,4,0,0" Foreground="Gray" TextWrapping="Wrap"/>
+          <TreeView x:Name="m_fahrstrassenBaum" SelectedItemChanged="FahrstrassenBaum_SelectedItemChanged"
+                    MouseDoubleClick="FahrstrassenBaum_MouseDoubleClick" KeyDown="FahrstrassenBaum_KeyDown"/>
+        </DockPanel>
+      </Border>
       <local:StreckeView x:Name="m_streckeView" Margin="0,22,0,0" Background="Transparent"/>
+      <!-- 8.8.4-osm.18: Hintergrund-Streifen fuer die Legende; die Karte beginnt darunter (Margin wird im Code gesetzt) -->
+      <Border x:Name="m_legendeStreifen" Visibility="Collapsed" Margin="0,22,0,0" Height="26" VerticalAlignment="Top"
+              Background="White" BorderBrush="LightGray" BorderThickness="0,0,0,1"/>
       <Canvas x:Name="m_legendeView" Margin="0,22,0,0" Height="0" VerticalAlignment="Top" Background="#4CFF0000" HorizontalAlignment="Center"/>
+      <!-- 8.8.4-osm.9: Hinweis, wenn Einstellungen geaendert, aber noch nicht angewendet wurden -->
+      <Border x:Name="m_hinweisVeraltet" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Margin="0,28,20,0" Background="#E0FFF8DC" BorderBrush="DarkGoldenrod" BorderThickness="1" Padding="6,2">
+        <TextBlock FontSize="12">
+          Einstellungen geändert –
+          <Hyperlink Click="HinweisVeraltet_Click">jetzt neu zeichnen</Hyperlink>
+        </TextBlock>
+      </Border>
+      <!-- 8.8.4-osm.81: Hinweis waehrend der Routegraph (im Hintergrund) erstellt wird -->
+      <Border x:Name="m_hinweisErstellen" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Background="#E0FFFFFF" BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Padding="16,8">
+        <TextBlock Text="Routegraph wird erstellt..." FontSize="16" Foreground="DimGray"/>
+      </Border>
+      <!-- 8.8.4-osm.79: Zoomregler (0 % = Gesamtansicht, 100 % = maximaler Zoom) und drei Zoomtasten -->
+      <Border x:Name="m_zoomLeiste" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,20"
+              Background="#D0FFFFFF" BorderBrush="LightGray" BorderThickness="1" CornerRadius="3" Padding="4,2">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,4,0"/>
+          <Slider x:Name="m_zoomRegler" Width="150" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                  IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="ZoomRegler_ValueChanged"
+                  ToolTip="Zoom: 0 % = ganze Karte, 100 % = maximaler Zoom"/>
+          <TextBlock x:Name="m_zoomProzent" Text="– %" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,6,0"/>
+          <Button x:Name="m_zoomTaste1" Tag="0" MinWidth="38" Margin="2,0" Padding="4,0" Click="ZoomTaste_Click">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Aktuellen Zoomfaktor übernehmen" Tag="0" Click="ZoomTasteUebernehmen_Click"/>
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+          <Button x:Name="m_zoomTaste2" Tag="1" MinWidth="38" Margin="2,0" Padding="4,0" Click="ZoomTaste_Click">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Aktuellen Zoomfaktor übernehmen" Tag="1" Click="ZoomTasteUebernehmen_Click"/>
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+          <Button x:Name="m_zoomTaste3" Tag="2" MinWidth="38" Margin="2,0" Padding="4,0" Click="ZoomTaste_Click">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Aktuellen Zoomfaktor übernehmen" Tag="2" Click="ZoomTasteUebernehmen_Click"/>
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+          <!-- 8.8.4-osm.84: Vollbild / zurueck -->
+          <Button x:Name="m_vollbildTaste" MinWidth="28" Margin="8,0,0,0" Padding="4,1" Click="Vollbild_Click"
+                  FontFamily="Segoe MDL2 Assets" Content="&#xE740;" ToolTip="Routegraph als Vollbild (Esc: zurück)"/>
+        </StackPanel>
+      </Border>
+      <!-- 8.8.4-osm.1: Quellenhinweis, von der OSM-Lizenz (ODbL) vorgeschrieben -->
+      <Border x:Name="m_osmAttribution" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,20,20" Background="#C0FFFFFF" Padding="4,1">
+        <TextBlock FontSize="11">
+          <Hyperlink NavigateUri="https://www.openstreetmap.org/copyright" RequestNavigate="OsmAttribution_RequestNavigate">© OpenStreetMap-Mitwirkende</Hyperlink>
+        </TextBlock>
+      </Border>
       
 
     </Grid>

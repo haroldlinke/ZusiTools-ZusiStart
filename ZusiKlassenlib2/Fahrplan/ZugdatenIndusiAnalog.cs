@@ -1,4 +1,5 @@
-﻿/*
+﻿// ZugdatenIndusiAnalog.cs - Version: 8.8.4-osm.41 (2026-11-27) - IndusiZugart nicht mehr doppelt schreiben (doppeltes Attribut, Datei nicht lesbar)
+/*
  * Copyright 2018 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -65,13 +66,18 @@ namespace ZusiKlassenLib2.Fahrplan
 #pragma warning restore IDE0052
         #endregion
 
-        private Zugart _indusiZugart;
+        //private Zugart _indusiZugart; // 8.8.4-osm.41: doppelt zur Basisklasse Zugdaten
 
         //---------------------------------------------------------------------
-        public Zugart IndusiZugart
+        //public Zugart IndusiZugart // 8.8.4-osm.41
+        //{ // 8.8.4-osm.41
+            //get => _indusiZugart; // 8.8.4-osm.41
+            //set => _indusiZugart = value; // 8.8.4-osm.41
+        //} // 8.8.4-osm.41
+        public new Zugart IndusiZugart // 8.8.4-osm.41: Wert der Basisklasse Zugdaten verwenden
         {
-            get => _indusiZugart;
-            set => _indusiZugart = value;
+            get => base.IndusiZugart;
+            set => base.IndusiZugart = value;
         }
 
         //---------------------------------------------------------------------
@@ -82,18 +88,18 @@ namespace ZusiKlassenLib2.Fahrplan
         public ZugdatenIndusiAnalog_PZ80(IZusiObjectParent parent, XElement x)
             : base(parent, x)
         {
-            string s = x.GetAttrValue("IndusiZugart", "");
-            if (!string.IsNullOrEmpty(s))
-            {
-                _indusiZugart = (Zugart)int.Parse(s);
-            }
+            //string s = x.GetAttrValue("IndusiZugart", "");
+            //if (!string.IsNullOrEmpty(s))
+            //{
+            //    _indusiZugart = (Zugart)int.Parse(s);
+            //} // 8.8.4-osm.41: macht bereits die Basisklasse Zugdaten (sonst Attribut doppelt)
         }
 
         //---------------------------------------------------------------------
         public ZugdatenIndusiAnalog_PZ80(IZusiObjectParent parent, ZugdatenIndusiAnalog_PZ80 source)
             : base(parent, source)
         {
-            _indusiZugart = source._indusiZugart;
+            //_indusiZugart = source._indusiZugart; // 8.8.4-osm.41: macht bereits die Basisklasse Zugdaten (sonst Attribut doppelt)
         }
 
         //---------------------------------------------------------------------
@@ -101,7 +107,7 @@ namespace ZusiKlassenLib2.Fahrplan
         {
             base.SaveAttributes(writer);
 
-            writer.WriteAttributeIf(_indusiZugart != Zugart.None, "IndusiZugart", (int)_indusiZugart);
+            //writer.WriteAttributeIf(_indusiZugart != Zugart.None, "IndusiZugart", (int)_indusiZugart); // 8.8.4-osm.41: macht bereits die Basisklasse Zugdaten (sonst Attribut doppelt)
         }
     }
 

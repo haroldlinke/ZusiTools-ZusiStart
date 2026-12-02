@@ -1,5 +1,6 @@
-usiStart
-Version 8.5.0
+﻿ZusiStart
+Version 8.8.4
+Document version: 8.8.4-osm.73 (30.11.2026)
 Copyright © 2025 Harold Linke
 Copyright notice: Distribution of this documentation, including excerpts or in other formats or languages, is only permitted with the express consent of the author.
 Text and photos: Harold Linke (unless otherwise stated)
@@ -60,6 +61,7 @@ o    Tools
     Program settings
     Start options
     Regenerate all vehicle images
+    Check timetable files (read/write)…
     Exit
 o    Info
     About ZusiStart
@@ -78,12 +80,22 @@ There are two ways to start a train file with Zusi:
 
 4.2.2.2.    Timetable optimisation
 With complex and large timetables, it can take a very long time for the desired train to start, especially if it departs late in the timetable. Timetable optimisation generates a temporary timetable that only contains trains that are active during the running time of the selected train. This can greatly reduce the number of trains, especially those that run earlier than the selected train, and drastically reduce the waiting time until the selected train starts.
+When ZusiStart writes the temporary timetable and its trains, all data of the original files is kept. This also applies to attributes and elements that ZusiStart does not know itself (e.g. from newer Zusi versions): they are stored when reading and written back unchanged.
 4.2.2.3.    Start picture timetable
 A graphic timetable displays the travel times of all trains in a timetable graphically and provides a quick overview of a timetable. The graphic timetable programme can create a graphic timetable from a Zusi timetable. Once the programme is installed, it can be started when Zusi is launched by enabling this option, and it will then display the graphic timetable for the selected train. 
 4.2.2.4.    Start passenger information system
 ZUSI-Display allows the simulation of a passenger information system. If a train has a passenger information system, this option can be used to set ZusiDisplay to start automatically when Zusi is started.
 4.2.2.5.    Start ZusiMeter
 ZusiMeter allows you to conveniently create and display driver's cab displays and measuring instruments. With this option, ZusiMeter can be started together with Zusi.
+
+4.2.3.    Check timetable files
+‘Tools -> Check timetable files (read/write)…’ reads all timetable (.fpn) and train files (.trn) from the Zusi data directories, writes them again in memory with ZusiStart’s class library and compares the result with the original. Each file is also written via a copy, as the timetable optimisation does. No file is changed.
+The report is saved as %LOCALAPPDATA%\ZusiStart\Roundtrip_<date>.txt and opened. The report is in German; it lists:
+•    FEHLT (missing): data that would be lost when writing (important),
+•    GEÄNDERT (changed): values that would be different,
+•    NEU (new): data that would be added,
+•    KOPIE: (copy): differences that only appear after copying.
+It is useful to run the check after a Zusi update, to see whether new data is handled correctly.
 
 5.    The programme areas
 5.1.    Route-train search-vehicle search
@@ -105,15 +117,30 @@ The timetables found are displayed in the timetable window. When selecting a tim
 5.1.3.    Vehicle search
 
 The vehicle search allows you to search all timetables for a vehicle/locomotive type.
-Before the search can be started, the locomotive list must be created by clicking on the ‘Generate locomotive list’ button. Creating the locomotive list may take a few minutes.
+Before the search can be started, the locomotive list must be created by clicking on the ‘Generate locomotive list’ button.
+The list is created in the background; the programme remains usable. The progress is shown below the button (‘Loading locomotive images x of n’, ‘Generating locomotive images x of n’ for images not yet in the cache). If the vehicle data is still being loaded after the programme start, ‘Waiting for vehicle data’ is shown and the list is created automatically as soon as the data is available.
+Only the entries visible on screen are created, so even long lists appear quickly. The list has its own scroll bar and can be scrolled with the mouse wheel.
 The locomotive list lists all vehicle types available in Zusi and displays an example image.
 The locomotive list can be filtered using the setting buttons according to:
 •    Traction
 •    Vehicle type
 •    Era
+•    Deco (decorative vehicles)
 
 A vehicle type can include several series designations, but they are all of the same type: e.g. E10-12, 112, 113 are different designations for the same locomotive type BR112.
 The timetables found are displayed in the timetable window. When selecting a timetable, only the trains in the timetable that are operated by the locomotive type searched for are displayed in the train list.
+Clicking on a locomotive starts the search for all trains using this locomotive type. The search runs in the background; the progress (‘Searching trains with … x of n checked’) is shown below the ‘Generate locomotive list’ button. If no train is found, a message is displayed.
+Right-clicking on a locomotive opens a context menu with ‘Add to locomotive replacement list’. The locomotive (vehicle file and variant) is then available as a replacement locomotive under Train swap -> Locomotive swap -> Swap locomotive, without having to select it in the expert dialogue.
+
+5.1.4.    Search form
+The ‘Search form’ window (formerly ‘AI train search’) finds trains that meet several conditions at once. All filled-in fields must apply (AND). Several train kinds or several train categories separated by commas are combined with OR. Empty fields are ignored.
+•    Route: ‘From’, ‘To’ and ‘Via’. Several ‘Via’ stations can be added with ‘+’ or Enter and removed with ‘✕’. ‘not’ finds trains that do NOT pass the ‘Via’ stations. The drop-down lists contain the stations where at least one train stops; other operating points (junctions, block posts etc.) can be typed in by hand. Names are found as part of the name, case is ignored.
+•    Train: passenger trains, freight trains, deco trains; train category (e.g. RE, several separated by commas); train number (or part of it).
+•    Vehicle: series exactly as in the vehicle data (list); ‘not’ finds trains WITHOUT this series.
+•    Timetable and running time: timetable year from–to (inclusive), running time min–max in minutes.
+While filling in the form, the number of matching trains is shown next to the ‘Search’ button. ‘Search’ (or Enter) shows the trains in the timetable and train lists, ‘Reset’ clears all fields. ‘Generated search conditions (JSON)’ shows the conditions as they are passed to the search.
+Optional: ‘Fill in with AI (optional, requires Ollama)’. When this area is expanded, ZusiStart checks whether Ollama is running and the language model llama3:8b is available (green dot = ready, orange = model missing, red = Ollama not found). A sentence such as ‘Freight trains from Hagen to Kassel’ is translated by the AI into search conditions and entered in the form; the search itself is started with ‘Search’. Conditions the form cannot show (e.g. unusual routes) appear as ‘further conditions from the AI’ and are included in the search; they can be removed.
+If Ollama is not found, the button ‘Set up Ollama…’ opens a window explaining the installation (download from ollama.com, command ‘ollama pull llama3:8b’). Ollama and the language model are third-party programs. They are not part of ZusiStart; installation and use are at the user’s own risk. All other functions of ZusiStart work without Ollama.
 
 
 
@@ -127,6 +154,9 @@ The window header indicates the criteria used to select the timetables:
 •    The vehicle type used to select the timetables.
 When a timetable is selected, the corresponding trains are listed in the train window.
 Additional information is also displayed in the information window. See below for details.
+The timetables are shown as buttons, sorted by name. All buttons have the same width (the width of the widest one).
+With the option ‘List by year’ (top right of the timetable window) the timetables are shown as a list instead, grouped by timetable year (newest first). The date of the timetable is shown next to the name. If there is enough space, the list is shown in two or three columns. The setting is saved.
+The year is taken from the start time of the timetable; if it is missing, from a year in the timetable name. Timetables without a year are listed under ‘no year’.
 
 Train filter
 
@@ -134,7 +164,7 @@ The train filter allows you to reduce the train list according to various criter
 •    Train type:
 a.    Passenger train (switch on the left)
 b.    Freight train (switch in the middle)
-c.    Decorative train (switch on the right)
+c.    Decorative train (switch on the right) – switched off by default, so decorative trains and timetables that only contain decorative trains are hidden. Switch it on to show them; the setting is saved.
 •    Train number/station (input field on the left)
 Entries in the train filter take effect immediately and change the train list directly.
 Train numbers and stations can also be partial strings.
@@ -190,8 +220,28 @@ It is also possible to add a comment to each train.
 Button:
 ‘Add train’: The train currently selected to start is added to the favourites list.
 ‘Delete train’: The train selected in the favourites list is deleted from the favourites list.
-‘Run selected train’: The train selected in the favourites list is started in Zusi.
+‘Drive marked favourite’: The train selected in the favourites list is started in Zusi. (This button was previously also called ‘Run selected train’; it starts the favourite, not the train selected in the train list.)
 ‘Edit comment’: A comment can be added to each train. After pressing this button, you can either add a new comment to the currently selected favourite or edit the existing comment. Pressing this button again saves the comment. If the comment is empty, it is deleted. 
+
+Groups: Right-clicking on a favourite opens a context menu with ‘Set group…’ and ‘Remove from group’. A group can be selected from the existing groups or entered freely. As soon as at least one favourite has a group, the favourites list is grouped; each group can be expanded or collapsed (the state is saved). Favourites without a group are listed under ‘no group’ at the end.
+Filter: The filter field above the favourites list searches train type and number, timetable, comment and group.
+
+5.6.10.    Route graph
+The ‘RouteGraph’ window draws the Zusi routes as a track plan.
+Menu items:
+•    ‘Erstelle Routegraph für Fahrplan’ (formerly ‘Generate RouteGraph’): draws the routes of the selected timetable.
+•    ‘Erstelle Routegraph für gesamtes ZUSI Streckennetz’ (formerly ‘Generate ZUSI Routegraph’): draws all routes from the Zusi ‘Routes’ directory (official and own data). The first time this takes some time; the network and the finished drawing are then kept for the current session, so showing it again is fast.
+•    ‘Reload ZUSI Routegraph’ (visible after the first load): reads all routes again, e.g. after installing new routes.
+Options in the ‘View’ menu (all settings are saved):
+•    ‘Zwischenspeicher verwenden’ (use cache, default on): the routes read are stored in cache files (%LOCALAPPDATA%\ZusiStart\RoutegraphCache). Next time only changed or new route modules are read again, which makes the complete ZUSI route network much faster. ‘Zwischenspeicher löschen...’ deletes the cache files.
+•    ‘Generate route graph automatically’: if switched on, the route graph is generated when the tab is opened, when a timetable is selected and when settings are changed. Default: off – the route graph is only generated via the menu items. If settings are changed, a note ‘settings changed – redraw now’ appears; clicking it redraws.
+•    ‘Station names’, ‘Mark timetable station names’, ‘Only show stations’ (hides junctions, block posts, signals etc.).
+•    ‘Signals in ZUSI route graph’: shows signals in the large network (makes drawing considerably slower; default off).
+•    ‘Lines in timetable route graph’ / ‘Lines in ZUSI route graph’: line width (1–4 pixels) and line colour. The colour is only used with visualisation ‘None’.
+•    ‘Move map with train’ and ‘Keep train in the centre’: the red crosshair shows the position of the running train. The view follows the train when it reaches the edge, or keeps it permanently in the centre.
+•    ‘OpenStreetMap background’ with adjustable opacity: shows an OpenStreetMap map below the routes. Map tiles are downloaded from tile.openstreetmap.org and cached locally (%LOCALAPPDATA%\ZusiStart\OsmTileCache). The source note ‘© OpenStreetMap contributors’ is shown at the bottom right.
+In the ZUSI route graph, right-clicking on a station name opens ‘Show trains passing this station’; the matching trains are shown in the train list.
+Visualisations (age, speed etc.) show a legend in a separate strip above the map. Note: with ‘Track function/No track function’ switched on, tracks without track function are shown in light grey regardless of the visualisation.
 
 5.7.    Status and button bar
 5.7.1.    Track conditions

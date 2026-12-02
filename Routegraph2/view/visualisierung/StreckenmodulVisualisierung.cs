@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
+﻿// StreckenmodulVisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media;
-using ZusiCLIProject.FileLibrary.Zusi3;
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using ZusiStart.Data;
 using ZusiStart.KlLib2;

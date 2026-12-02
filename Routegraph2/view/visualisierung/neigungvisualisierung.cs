@@ -1,4 +1,6 @@
-using ZusiCLIProject.FileLibrary.Zusi3;
+// neigungvisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using Color = System.Windows.Media.Color;
 using ZusiCLIProject.Routegraph2;
 using System;
@@ -23,7 +25,7 @@ namespace ZusiCLIProject.Routegraph2
         {
             int neigungIndex = Math.Max(0, Math.Min(AnzahlNeigungsStufen - 1, (int)(Math.Abs(Math.Truncate(item.Start.ParentBuffer.Neigung / NeigungAbstufung)))));
 
-            if (item.Start.ParentBuffer.HasFunktion(FileLibrary.Zusi3.Strecke.Element.Elementfunktion.KeineGleisfunktion))
+            if (item.Start.ParentBuffer.HasFunktion(Strecke.Element.Elementfunktion.KeineGleisfunktion)) // 8.8.4-osm.65
                 item.Stroke = new SolidColorBrush(Colors.LightGray);
             else
                 item.Stroke = new SolidColorBrush(colormap_[neigungIndex]);

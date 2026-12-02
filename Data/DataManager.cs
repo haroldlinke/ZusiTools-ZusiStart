@@ -1,4 +1,18 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.4-osm.80 (2026-12-01) - Ereignis ZuegeGeladen (Ende von Phase 2, z.B. fuer das Vorladen des Routegraph)
+// DataManager.cs - Version: 8.8.4-osm.75 (2026-11-30) - CurrentTrain: Betriebsstellen des Zuges fuer die rote Kennzeichnung im Routegraph uebertragen
+// DataManager.cs - Version: 8.8.4-osm.45 (2026-11-27) - Zeitmessung beim Laden der Zuege (Lesen / Deko-Pruefung), Datei-Cache beim Neuladen leeren
+// DataManager.cs - Version: 8.8.4-osm.43 (2026-11-27) - schnellerer Start: Zuege parallel laden ohne blockierende Fortschrittsanzeige, Fahrzeugdaten parallel, Ersatzloks im Hintergrund, weniger Log
+// DataManager.cs - Version: 8.8.4-osm.38 (2026-11-26) - Suchformular: Ergebnisanzeige, Baureihenliste, KI fuellt nur das Formular aus, Protokoll im Hintergrund stumm
+// DataManager.cs - Version: 8.8.4-osm.35 (2026-11-26) - KI-Suche prueft vorher Ollama und bietet die Installationsanleitung an
+// DataManager.cs - Version: 8.8.4-osm.29 (2026-11-26) - Zugsuche nach Lok: Fortschritt und Meldungen in der Statuszeile, Zeitmessung Anzeige
+// DataManager.cs - Version: 8.8.4-osm.28 (2026-11-26) - Zugsuche nach Lok im Hintergrund (vorher ~30 s UI-Blockade)
+// DataManager.cs - Version: 8.8.4-osm.27 (2026-11-26) - Lokliste wartet auf das Laden der Fahrzeugdaten (vorher leere Liste)
+// DataManager.cs - Version: 8.8.4-osm.26 (2026-11-26) - Lokliste: Fortschritt beim Laden der Bilder, Status bis zur Anzeige
+// DataManager.cs - Version: 8.8.4-osm.25 (2026-11-25) - Kompilierfehler CS0104 (Task mehrdeutig) behoben
+// DataManager.cs - Version: 8.8.4-osm.24 (2026-11-25) - Lokliste im Hintergrund erstellen (ErzeugeLoklisteAsync), Status-Anzeige
+// DataManager.cs - Version: 8.8.4-osm.21 (2026-11-25) - Deko-Zuege (und damit reine Deko-Fahrplaene) standardmaessig aus, einmalige Migration
+// DataManager.cs - Version: 8.8.4-osm.13 (2026-11-25) - ZeigeZuegeUeberBetriebsstelle() fuer das Kontextmenue im ZUSI-Routegraph
 
 //using CefSharp.DevTools.Page;
 //using ZusiCLIProject.FileLibrary.Zusi3;
@@ -161,6 +175,8 @@ namespace ZusiStart.Data
     public bool RO_use_nachlaufzeit { get; set; }
     public int RO_nachlaufzeit { get; set; } = 0;
     public string Buchfahrplanlayout { get; set; }
+    // 8.8.4-osm.21: Stand der einmaligen Umstellungen der gespeicherten Optionen (fehlt in alten config.json -> 0)
+    public int OptionenMigration { get; set; } = 0;
 
     public Options()
     {
@@ -188,7 +204,8 @@ namespace ZusiStart.Data
       Show_ZusiMeter_Data = false;
       ZusiMeter_Standard_Layoutfile = "";
       CurrentTrainCat = "all";
-      IsDecoTrainsAllowed = true;
+      //IsDecoTrainsAllowed = true; // 8.8.4-osm.21
+      IsDecoTrainsAllowed = false;   // 8.8.4-osm.21: Deko-Zuege standardmaessig ausblenden
       IsFreightTrainsAllowed = true;
       IsPersonTrainsAllowed = true;
       RO_starttime_no_decotrains = false;
@@ -420,10 +437,10 @@ namespace ZusiStart.Data
 
     //---------------------------------------------------------------------
     public static readonly DependencyProperty IsDecoTrainsAllowedProperty = DependencyProperty.Register(
-        "IsDecoTrainsAllowed",
+        "IsDecoTrainsAllowed", // 8.8.4-osm.21: Standardwert auf false
         typeof(bool),
         typeof(DataManager),
-        new PropertyMetadata(true, OnIsDecoTrainsAllowedChanged));
+        new PropertyMetadata(false, OnIsDecoTrainsAllowedChanged)); // 8.8.4-osm.21: war true
     public bool IsDecoTrainsAllowed
     {
       get => (bool)GetValue(IsDecoTrainsAllowedProperty);
@@ -548,7 +565,8 @@ namespace ZusiStart.Data
         "CurrentTrain",
         typeof(Zug),
         typeof(DataManager),
-        new PropertyMetadata(null));
+        //new PropertyMetadata(null)); // 8.8.4-osm.75
+        new PropertyMetadata(null, (d, e) => ZusiStart.Controls.BeadsControl.UebertrageBetriebsstellen(e.NewValue as Zug))); // 8.8.4-osm.75: Betriebsstellen fuer den Routegraph
     public Zug? CurrentTrain
     {
       get { return (Zug)GetValue(CurrentTrainProperty); }
@@ -865,6 +883,8 @@ namespace ZusiStart.Data
     public event EventHandler SelectedTimeTableChanged;
     public event NotifyDataLoadStartedEventHandler NotifyDataLoadStarted;
     public event EventHandler NotifyDataLoadCompleted;
+    /// <summary>8.8.4-osm.80: alle Zuege sind geladen (Ende von Phase 2; im UI-Thread).</summary>
+    public event EventHandler? ZuegeGeladen;
     private List<string> favorite_timetables;
     //public event ProgressChangedEventHandler ProgressChanged;
 
@@ -934,7 +954,8 @@ namespace ZusiStart.Data
 
       LoadExcludedFolders();
       ReadReplacementTrains();
-      ReadReplacementLocos();
+      //ReadReplacementLocos(); // 8.8.4-osm.43: dauerte ~2 s im UI-Thread vor dem Anzeigen des Hauptfensters
+      LiesErsatzloksImHintergrund(); // 8.8.4-osm.43
 
       string zusistartdocu_relativePath = "help/" + LocalizationManager.Translate("ZusiStart_Docu_Deutsch.pdf");
       string zusistartdoc_absolutePath = Path.GetFullPath(zusistartdocu_relativePath);
@@ -1056,9 +1077,70 @@ namespace ZusiStart.Data
       }
     }
 
+    // 8.8.4-osm.43: Ersatzloks im Hintergrund lesen (die Fahrzeug- und Fuehrerstandsdateien zu lesen dauert ~2 s)
+    private bool _ersatzlokGeladen;          // true, sobald die Datei gelesen und die Liste gefuellt ist
+    private bool _ersatzlokSpeichernNachLaden; // Speichern wurde angefordert, bevor das Lesen fertig war
+
+    private async void LiesErsatzloksImHintergrund()
+    {
+      _log.Debug("LiesErsatzloksImHintergrund: start, _locosPath='" + _locosPath + "'");
+      var gelesen = new List<ReplacementLoco>();
+      try
+      {
+        await System.Threading.Tasks.Task.Run(() =>
+        {
+          if (!System.IO.File.Exists(_locosPath))
+            return;
+          ReplacementLocoFile file = new(_locosPath);
+          file.ParseDocument += (sender, e) =>
+          {
+            foreach (XElement x in e.Locos.Elements("loco"))
+            {
+              try
+              {
+                gelesen.Add(new ReplacementLoco(x));
+              }
+              catch (ReplacementLocoException ex)
+              {
+                _log.Warn(ex.Message);
+              }
+              catch (Exception ex)
+              {
+                _log.Error(ex.ToString());
+              }
+            }
+          };
+          file.Parse();
+        });
+      }
+      catch (Exception ex)
+      {
+        _log.Error("LiesErsatzloksImHintergrund: " + ex);
+      }
+
+      // zurueck im UI-Thread: vor den inzwischen im Programm hinzugefuegten Loks einfuegen (Reihenfolge wie in der Datei)
+      for (int i = 0; i < gelesen.Count; i++)
+        _replacementLocos.Insert(i, gelesen[i]);
+      _ersatzlokGeladen = true;
+      _log.Debug($"LiesErsatzloksImHintergrund: {gelesen.Count} Ersatzloks gelesen");
+
+      if (_ersatzlokSpeichernNachLaden)
+      {
+        _ersatzlokSpeichernNachLaden = false;
+        SaveReplacementLocos();
+      }
+    }
+
     //---------------------------------------------------------------------
     public void SaveReplacementLocos()
     {
+      // 8.8.4-osm.43: nicht speichern, solange die Datei noch gelesen wird - sonst fehlen die Loks aus der Datei
+      if (!_ersatzlokGeladen)
+      {
+        _log.Debug("SaveReplacementLocos: Ersatzloks werden noch gelesen - Speichern danach");
+        _ersatzlokSpeichernNachLaden = true;
+        return;
+      }
       _log.Debug("SaveReplacementLocos called with _locosPath='" + _locosPath + "'");
       ReplacementLocoFile file = new(_locosPath);
       file.SaveDocument += File_SaveDocument;
@@ -1362,6 +1444,7 @@ namespace ZusiStart.Data
     {
 #if true || !DEBUG
       _log.Debug("InitializeData called - starting data loading sequence");
+      ZusiKlassenLib2.Zusi.LeereDateiCache(); // 8.8.4-osm.45: nach "Fahrplaene neu laden" Dateien neu suchen
       _allTimeTables.Clear();
       _allTrains.Clear();
       _allTimeTableTrains.Clear();
@@ -1462,6 +1545,15 @@ namespace ZusiStart.Data
         options = new Options();
       }
       main_window.SetCurrentTrainCat(options.CurrentTrainCat);
+
+      // 8.8.4-osm.21: einmalige Migration - Deko-Zuege (und damit reine Deko-Fahrplaene) standardmaessig aus.
+      // Wer sie danach wieder einschaltet, behaelt die Einstellung (Migration laeuft nur einmal).
+      if (options.OptionenMigration < 1)
+      {
+        options.IsDecoTrainsAllowed = false;
+        options.OptionenMigration = 1;
+        _log.Info("Optionen migriert: Dekozuege standardmaessig ausgeblendet");
+      }
 
       IsDecoTrainsAllowed = options.IsDecoTrainsAllowed;
       IsPersonTrainsAllowed = options.IsPersonTrainsAllowed;
@@ -2280,8 +2372,16 @@ Keine Erklärungen außerhalb des JSON.
       public List<string> Strecke { get; set; } = new();
     }
 
+    /// <summary>8.8.4-osm.38: true im Hintergrund-Thread der Live-Trefferzahl, damit das Protokoll nicht bei jedem Tastendruck waechst.</summary>
+    [ThreadStatic] public static bool KiProtokollStumm;
+
+    /// <summary>8.8.4-osm.38: KI-Engine (enthaelt auch die lokale Suche, wird vom Suchformular benutzt).</summary>
+    public ZusiLocalKiEngine KiEngine => _ki ??= new ZusiLocalKiEngine();
+
     public void AddKIResultMessage(string message)
     {
+      if (KiProtokollStumm) // 8.8.4-osm.38
+        return;
       Application.Current.Dispatcher.InvokeAsync(() =>
       {
         main_window.tbxKIResult.AppendText("\n" + message);
@@ -2290,11 +2390,97 @@ Keine Erklärungen außerhalb des JSON.
       });
     }
 
+    /******************************************
+     * 8.8.4-osm.38: ZeigeSuchergebnis
+     * Zeigt die gefundenen Zuege (IDs) in Fahrplan- und Zugliste an, wie die KI-Suche.
+     * Muss im UI-Thread aufgerufen werden.
+     * *************************************/
+    public void ZeigeSuchergebnis(HashSet<ulong> ids)
+    {
+      FoundTimeTableIds = ids;
+      var trains = _allTrains
+          .Where(z => ids.Contains(z.ID))
+          .GroupBy(z => z.BelongsToTimeTable)
+          .Select(g => new { TimeTable = _allTimeTables.FirstOrDefault(tt => tt.ID == g.Key), Trains = g.ToList() })
+          .Where(x => x.TimeTable != null)
+          .Select(x => new FoundTimeTable() { TimeTable = x.TimeTable, Trains = x.Trains })
+          .ToList();
+      UpdateFoundTimetables(trains);
+      SearchTrainValue = null;
+    }
+
+    /******************************************
+     * 8.8.4-osm.38: HoleBaureihen
+     * Alle Baureihen (BR) der geladenen Fahrzeugdaten, fuer die Auswahlliste im Suchformular.
+     * Leer, solange die Fahrzeugdaten noch nicht geladen sind. Im UI-Thread aufrufen.
+     * *************************************/
+    public List<string> HoleBaureihen()
+    {
+      if (!AllVehicles_loaded)
+        return new List<string>();
+      var gruppen = _allVehicles.ToList();
+      return gruppen
+          .SelectMany(g => g.AllVariants ?? Enumerable.Empty<FahrzeugVariante>())
+          .Select(v => v?.BR)
+          .Where(br => !string.IsNullOrWhiteSpace(br))
+          .Select(br => br.Trim())
+          .Distinct(StringComparer.OrdinalIgnoreCase)
+          .OrderBy(br => br, StringComparer.CurrentCultureIgnoreCase)
+          .ToList();
+    }
+
+    /******************************************
+     * 8.8.4-osm.13: ZeigeZuegeUeberBetriebsstelle
+     * Zeigt in der Zugliste alle Zuege, deren Fahrplan diese Betriebsstelle enthaelt.
+     * Nutzt dieselbe lokale Suche wie die KI-Suche ("ueber"), ohne Ollama.
+     * *************************************/
+    public void ZeigeZuegeUeberBetriebsstelle(string betriebsstelle)
+    {
+      if (string.IsNullOrWhiteSpace(betriebsstelle))
+        return;
+      try
+      {
+        if (_allTrains.IsEmpty)
+        {
+          MessageBox.Show("Die Zugdaten sind noch nicht geladen. Bitte später erneut versuchen.", "Züge über " + betriebsstelle);
+          return;
+        }
+
+        _ki ??= new ZusiLocalKiEngine();
+        HashSet<ulong> ids = _ki.FindZuegeUeberStationen2(new[] { betriebsstelle });
+        _log.Debug($"ZeigeZuegeUeberBetriebsstelle('{betriebsstelle}'): {ids.Count} Züge");
+
+        if (ids.Count == 0)
+        {
+          MessageBox.Show($"Es wurden keine Züge gefunden, die \"{betriebsstelle}\" durchfahren.", "Züge über " + betriebsstelle);
+          return;
+        }
+
+        // Anzeige wie bei der KI-Suche (ProcessQuestionAsync2)
+        FoundTimeTableIds = ids;
+        var trains = _allTrains
+            .Where(z => ids.Contains(z.ID))
+            .GroupBy(z => z.BelongsToTimeTable)
+            .Select(g => new { TimeTable = _allTimeTables.FirstOrDefault(tt => tt.ID == g.Key), Trains = g.ToList() })
+            .Where(x => x.TimeTable != null)
+            .Select(x => new FoundTimeTable() { TimeTable = x.TimeTable, Trains = x.Trains })
+            .ToList();
+
+        UpdateFoundTimetables(trains);
+        SearchTrainValue = null;
+      }
+      catch (Exception ex)
+      {
+        _log.Error("ZeigeZuegeUeberBetriebsstelle: " + ex);
+        MessageBox.Show("Fehler bei der Suche: " + ex.Message, "Züge über " + betriebsstelle);
+      }
+    }
+
     public async void OnSearchKI(object sender, ExecutedRoutedEventArgs e)
     {
       try
       {
-        main_window.tbxKIResult.Text = "...Suche gestartet...";
+        //main_window.tbxKIResult.Text = "...Suche gestartet..."; // 8.8.4-osm.35: erst nach der Pruefung
 
         string question = main_window.tbxKISearchText.Text;
 
@@ -2304,18 +2490,51 @@ Keine Erklärungen außerhalb des JSON.
           return;
         }
 
+        // 8.8.4-osm.35: vor der Suche pruefen, ob Ollama laeuft und das Modell vorhanden ist
+        main_window.KiSucheLaeuft = true;
+        CommandManager.InvalidateRequerySuggested();
+        var ollama = await main_window.PruefeOllamaAsync();
+        if (ollama.Zustand != ZusiStart.KI.OllamaZustand.Bereit)
+        {
+          string grund = ollama.Zustand == ZusiStart.KI.OllamaZustand.ModellFehlt
+              ? "Ollama läuft, aber das Sprachmodell " + ZusiStart.KI.OllamaPruefung.Modell + " ist nicht vorhanden."
+              : "Ollama wurde nicht gefunden. Es ist nicht installiert oder nicht gestartet.";
+          main_window.tbxKIResult.Text = grund;
+          var antwort = MessageBox.Show(grund + "\n\nFür die KI-Suche wird Ollama benötigt. Soll die Anleitung zur Installation angezeigt werden?",
+              "KI-Zugsuche", MessageBoxButton.YesNo, MessageBoxImage.Information);
+          if (antwort == MessageBoxResult.Yes)
+            main_window.ZeigeOllamaHilfe();
+          return;
+        }
+
+        //main_window.tbxKIResult.Text = "...Suche gestartet..."; // 8.8.4-osm.35 / osm.38
+        main_window.tbxKIResult.Text = "... KI wertet den Satz aus ..."; // 8.8.4-osm.38
+        _ki ??= new ZusiLocalKiEngine(); // 8.8.4-osm.35
+
         // KI starten
         //var answer = await System.Threading.Tasks.Task.Run(() => _ki.ProcessQuestionAsync(question));
 
-        var answer = await System.Threading.Tasks.Task.Run(() => _ki.ProcessQuestionAsync2(question));
+        //var answer = await System.Threading.Tasks.Task.Run(() => _ki.ProcessQuestionAsync2(question)); // 8.8.4-osm.38
 
         // Antwort anzeigen
         //main_window.tbxKIResult.Text = answer;
-        AddKIResultMessage("\n\n****************\n"+answer);
+        //AddKIResultMessage("\n\n****************\n"+answer); // 8.8.4-osm.38
+
+        // 8.8.4-osm.38: die KI erzeugt nur die Suchbedingungen; sie werden ins Formular uebernommen,
+        //   der Anwender prueft sie und startet die Suche selbst mit "Suchen".
+        var ki = _ki;
+        var analyse = await System.Threading.Tasks.Task.Run(() => ki.AnalyzeQuestionAsync(question));
+        main_window.ZsFuelleAusKi(analyse);
       }
       catch (Exception ex)
       {
         MessageBox.Show("Fehler bei der KI-Abfrage: " + ex.Message);
+      }
+      finally
+      {
+        // 8.8.4-osm.35: Button wieder freigeben
+        main_window.KiSucheLaeuft = false;
+        CommandManager.InvalidateRequerySuggested();
       }
     }
 
@@ -2630,9 +2849,32 @@ Keine Erklärungen außerhalb des JSON.
     }
 
     //---------------------------------------------------------------------
+    // 8.8.4-osm.43: Fortschritt beim Laden der Zuege (von den Arbeits-Threads hochgezaehlt, per Timer angezeigt)
+    private int _zuegeGeladen;
+    private int _zuegeGesamt;
+    // 8.8.4-osm.45: Zeitmessung (Summe ueber alle Threads, in Stopwatch-Ticks)
+    private long _ticksLesen;
+    private long _ticksDeko;
+    private volatile string _zuegeFahrplan = "";
+
     private async void LoadTimeTableDataAsync2()
     {
       _log.Debug("LoadTimeTableDataAsync2 called");
+
+      // 8.8.4-osm.43: Fahrzeugdaten gleichzeitig laden statt erst nach den Zuegen
+      LoadVehicleDataAsync2();
+
+      // 8.8.4-osm.43: Fortschrittsanzeige ueber einen Timer im UI-Thread; die Arbeits-Threads warten nicht mehr auf den UI-Thread
+      var fortschritt = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+      fortschritt.Tick += (s, e) =>
+      {
+        if (_zuegeGesamt > 0)
+          LoadingStatus = $"Loading trains {Volatile.Read(ref _zuegeGeladen)} of {_zuegeGesamt} - {_zuegeFahrplan}";
+      };
+      fortschritt.Start();
+
+      try
+      {
       await System.Threading.Tasks.Task.Run(() =>
       {
         DataLoaderResult result;
@@ -2657,89 +2899,118 @@ Keine Erklärungen außerhalb des JSON.
           {
             continue;
           }
-          int n = _allTimeTables.Count;
-          total_tt_no = n;
-          _allTimeTables.ForEach(tt =>
-                {
+          // 8.8.4-osm.43: bisher ein ThreadPool-Auftrag pro Zug mit Dispatcher.Invoke fuer den Fortschritt
+          //   (Threads warteten auf den UI-Thread, der ThreadPool wuchs nur langsam) und ein Zaehler, der zu frueh 0
+          //   werden konnte (_queueFinished zu frueh gesetzt). Jetzt: Liste sammeln, Parallel.ForEach, blockiert bis fertig.
+//          int n = _allTimeTables.Count;
+//          total_tt_no = n;
+//          _allTimeTables.ForEach(tt =>
+//                {
 
-                  if (tt != null)
-                  {
-                    _log.Debug($"load time tables asynch 2: {tt.Name}");
-                    if ((i == 2) ^ (isFavoriteTimetable(tt.Name) == true))
-                    {
-                      var q = from t in tt.Trains
-                              where t.Link != null | t.Train != null
-                              select t;
-                      foreach (var train in q)
-                      {
-#if SEQ
-                                try
-                                {
-                                    ZugDatei zd = new(train.Link, train.Link.Datei.FullPath);
-                                    zd.Parse();
-                                    Zug z = zd.Root;
-                                    z.BelongsToTimeTable = tt.ID;
-                                    z.CheckDecoTrain();
-                                    _allTrains.Add(z);
-                                }
-                                catch (Exception ex)
-                                {
-                                    _log.Error(ex.ToString());
-                                }
-#else
-                        Interlocked.Increment(ref _nQueuedItems);
+//                  if (tt != null)
+//                  {
+//                    _log.Debug($"load time tables asynch 2: {tt.Name}");
+//                    if ((i == 2) ^ (isFavoriteTimetable(tt.Name) == true))
+//                    {
+//                      var q = from t in tt.Trains
+//                              where t.Link != null | t.Train != null
+//                              select t;
+//                      foreach (var train in q)
+//                      {
+//#if SEQ
+//                                try
+//                                {
+//                                    ZugDatei zd = new(train.Link, train.Link.Datei.FullPath);
+//                                    zd.Parse();
+//                                    Zug z = zd.Root;
+//                                    z.BelongsToTimeTable = tt.ID;
+//                                    z.CheckDecoTrain();
+//                                    _allTrains.Add(z);
+//                                }
+//                                catch (Exception ex)
+//                                {
+//                                    _log.Error(ex.ToString());
+//                                }
+//#else
+//                        Interlocked.Increment(ref _nQueuedItems);
 
-                        ThreadPool.QueueUserWorkItem(new WaitCallback(EvaluateTimetable), new TimeTableState() { TimeTable = tt, Reference = train });
-#endif
-                      }
+//                        ThreadPool.QueueUserWorkItem(new WaitCallback(EvaluateTimetable), new TimeTableState() { TimeTable = tt, Reference = train });
+//#endif
+//                      }
 
-                      // Process modules
-                      TimeTable? timetable = null; // tt; do not analyse modules!! Takes too much time
-                      if (timetable != null)
-                      {
-                        // Englische Kultur für die korrekte Erkennung von '.'
-                        CultureInfo englishCulture = CultureInfo.InvariantCulture;
+//                      // Process modules
+//                      TimeTable? timetable = null; // tt; do not analyse modules!! Takes too much time
+//                      if (timetable != null)
+//                      {
+//                        // Englische Kultur für die korrekte Erkennung von '.'
+//                        CultureInfo englishCulture = CultureInfo.InvariantCulture;
 
-                        foreach (StrModul strmodul in timetable.StrModules)
-                        {
-                          Point point = strmodul.Strecke.Utm.ToLatLon();
-                          double longitude = Math.Round(point.X, 1);
-                          double latitude = Math.Round(point.Y, 1);
+//                        foreach (StrModul strmodul in timetable.StrModules)
+//                        {
+//                          Point point = strmodul.Strecke.Utm.ToLatLon();
+//                          double longitude = Math.Round(point.X, 1);
+//                          double latitude = Math.Round(point.Y, 1);
 
-                          // Wieder in einen String umwandeln
-                          string roundedCoordinates = $"{longitude.ToString("F1", englishCulture)}/{latitude.ToString("F1", englishCulture)}";
+//                          // Wieder in einen String umwandeln
+//                          string roundedCoordinates = $"{longitude.ToString("F1", englishCulture)}/{latitude.ToString("F1", englishCulture)}";
 
-                          string modul_filename = strmodul.Datei.FullPath;
-                          string modulename = Path.GetFileName(modul_filename);
+//                          string modul_filename = strmodul.Datei.FullPath;
+//                          string modulename = Path.GetFileName(modul_filename);
 
-                          DataManager.Instance.ZSK_locationGroupId_dict[roundedCoordinates] = modulename;
-                          //System.Diagnostics.Debug.WriteLine($"***** Filename for {roundedCoordinates}: {modulename} *****");
+//                          DataManager.Instance.ZSK_locationGroupId_dict[roundedCoordinates] = modulename;
+//                          //System.Diagnostics.Debug.WriteLine($"***** Filename for {roundedCoordinates}: {modulename} *****");
 
-                        }
+//                        }
 
-                      }
-
-
-                    }
-                    //DataLoaderResult result = RebuildFilter();
-
-                    //Application.Current.Dispatcher.Invoke(() =>
-                    //{
-                    //  CountTimeTables = _allTimeTables.Count;
-                    //  CountFreightTrains = result.CountFreightTrains;
-                    //  CountWindowTrains = result.CountWindowTrains;
-                    //  _groupedTimeTables.Clear();
-                    //  result.TimeTableGroups.ForEach(t => _groupedTimeTables.Add(t));
-                    //  // Update your UI elements here
-                    //  //main_window.UpdateLayout();
-                    //  //main_window.NotifyCanExecuteChanged(); // Notify that the CanExecute state has changed
-                    //});
-                    ////ProgressChanged?.Invoke(this, new ProgressChangedEventArgs(72.0 / n));
-                  }
-                });
+//                      }
 
 
-          _queueFinished.WaitOne();
+//                    }
+//                    //DataLoaderResult result = RebuildFilter();
+
+//                    //Application.Current.Dispatcher.Invoke(() =>
+//                    //{
+//                    //  CountTimeTables = _allTimeTables.Count;
+//                    //  CountFreightTrains = result.CountFreightTrains;
+//                    //  CountWindowTrains = result.CountWindowTrains;
+//                    //  _groupedTimeTables.Clear();
+//                    //  result.TimeTableGroups.ForEach(t => _groupedTimeTables.Add(t));
+//                    //  // Update your UI elements here
+//                    //  //main_window.UpdateLayout();
+//                    //  //main_window.NotifyCanExecuteChanged(); // Notify that the CanExecute state has changed
+//                    //});
+//                    ////ProgressChanged?.Invoke(this, new ProgressChangedEventArgs(72.0 / n));
+//                  }
+//                });
+
+
+//          _queueFinished.WaitOne();
+
+          var arbeit = new List<TimeTableState>();
+          foreach (var tt in _allTimeTables.ToList())
+          {
+            if (tt == null)
+              continue;
+            if ((i == 2) ^ (isFavoriteTimetable(tt.Name) == true))
+            {
+              foreach (var train in tt.Trains.Where(t => t.Link != null | t.Train != null))
+                arbeit.Add(new TimeTableState() { TimeTable = tt, Reference = train });
+            }
+          }
+          total_tt_no = _allTimeTables.Count;
+          Volatile.Write(ref _zuegeGeladen, 0);
+          _zuegeGesamt = arbeit.Count;
+          _log.Debug($"load time tables asynch 2: Phase {i}, {arbeit.Count} Zuege");
+
+          Interlocked.Exchange(ref _ticksLesen, 0); // 8.8.4-osm.45
+          Interlocked.Exchange(ref _ticksDeko, 0);
+          var phasenUhr = System.Diagnostics.Stopwatch.StartNew();
+          var optionen = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+          System.Threading.Tasks.Parallel.ForEach(arbeit, optionen, LadeZug);
+          // 8.8.4-osm.45: wo bleibt die Zeit? (Summen ueber alle Threads)
+          double ms(long t) => t * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+          _log.Info($"Zuege laden Phase {i}: {arbeit.Count} Zuege in {phasenUhr.ElapsedMilliseconds} ms mit {Environment.ProcessorCount} Threads; " +
+                    $"Summe Lesen {ms(Interlocked.Read(ref _ticksLesen)):F0} ms, Summe Deko-Pruefung (Fahrzeugdateien) {ms(Interlocked.Read(ref _ticksDeko)):F0} ms");
 
           ////ProgressChanged?.Invoke(this, new ProgressChangedEventArgs(72.0 / n));
           if (i == 1)
@@ -2792,12 +3063,19 @@ Keine Erklärungen außerhalb des JSON.
 
         _log.Debug($"loading time tables  asynch 2 completed ({duration.TotalMilliseconds} ms)");
       });
+      }
+      finally
+      {
+        fortschritt.Stop(); // 8.8.4-osm.43
+        _zuegeGesamt = 0;
+      }
+      ZuegeGeladen?.Invoke(this, EventArgs.Empty); // 8.8.4-osm.80
 
       // continue with vehicle data, if not switched off
-      if (true)
-      {
-        LoadVehicleDataAsync2();
-      }
+      //if (true)                  // 8.8.4-osm.43: wird jetzt am Anfang gestartet
+      //{
+      //  LoadVehicleDataAsync2();
+      //}
 
       if (false) // continue with KI-data, if not switched off
       {
@@ -2807,6 +3085,57 @@ Keine Erklärungen außerhalb des JSON.
       //_waitTimeTables.Set();
     }
 
+    // 8.8.4-osm.43: einen Zug laden (aus Parallel.ForEach), ohne auf den UI-Thread zu warten
+    private void LadeZug(TimeTableState tts)
+    {
+      try
+      {
+        _zuegeFahrplan = tts.TimeTable.Name;
+        if (tts.Reference.Link != null)
+        {
+          if (!string.IsNullOrEmpty(tts.Reference.Link.Datei.FullPath))
+          {
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); // 8.8.4-osm.45
+            ZugDatei zd = new(tts.Reference.Link, tts.Reference.Link.Datei.FullPath);
+            zd.Parse();
+            Zug z = zd.Root;
+            long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
+            Interlocked.Add(ref _ticksLesen, t1 - t0);
+            if (z != null)
+            {
+              z.BelongsToTimeTable = tts.TimeTable.ID;
+              z.CheckDecoTrain();
+              Interlocked.Add(ref _ticksDeko, System.Diagnostics.Stopwatch.GetTimestamp() - t1); // 8.8.4-osm.45
+              _allTrains.Add(z);
+            }
+          }
+          else
+          {
+            _log.Error("tts.Reference.Link.Datei.FullPath is empty:" + tts.TimeTable.Name);
+          }
+        }
+        else
+        {
+          Zug z = tts.Reference.Train;
+          if (z != null)
+          {
+            z.BelongsToTimeTable = tts.TimeTable.ID;
+            z.CheckDecoTrain();
+            _allTrains.Add(z);
+          }
+        }
+      }
+      catch (Exception ex)
+      {
+        _log.Error(ex.ToString());
+      }
+      finally
+      {
+        Interlocked.Increment(ref _zuegeGeladen);
+      }
+    }
+
+    // 8.8.4-osm.43: nicht mehr verwendet (ersetzt durch LadeZug)
     private void EvaluateTimetable(object state)
     {
       if (state is TimeTableState tts)
@@ -2928,6 +3257,8 @@ Keine Erklärungen außerhalb des JSON.
       await System.Threading.Tasks.Task.Run(async () =>
       {
         Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+        try // 8.8.4-osm.43: Prioritaet am Ende zuruecksetzen (ThreadPool-Thread wird wiederverwendet)
+        {
         _log.Debug("load vehicle data 2 asynch");
 
         DateTime dtStart = DateTime.Now;
@@ -2942,7 +3273,7 @@ Keine Erklärungen außerhalb des JSON.
         //foreach (Fahrzeug f in vehicles
         //          .Where(v => (v.Kind & VehicleKind.IsPowered) != 0 && v.Name == "611" && !IsBlacklistedClass(v)))
         {
-          _log.Debug("load vehicle data 2 asynch - Vehicle:" + f.Name);
+          //_log.Debug("load vehicle data 2 asynch - Vehicle:" + f.Name); // 8.8.4-osm.43: zu viel Log beim Start
           f.Varianten.ForEach(fv =>
                 {
                   if (/*!fv.Dekozug &&*/ !fv.DateiFuehrerstand[0].IsEmpty)
@@ -2953,7 +3284,7 @@ Keine Erklärungen außerhalb des JSON.
                 });
         }
         // Yield control to UI thread
-        await System.Threading.Tasks.Task.Delay(10);
+        //await System.Threading.Tasks.Task.Delay(10); // 8.8.4-osm.43: im Hintergrund-Thread unnoetig; ohne await bleibt alles auf einem Thread (Prioritaet wird sicher zurueckgesetzt)
 
         //ProgressChanged?.Invoke(this, new ProgressChangedEventArgs(12));
 
@@ -2972,6 +3303,11 @@ Keine Erklärungen außerhalb des JSON.
         DateTime dtEnd = DateTime.Now;
         TimeSpan duration = dtEnd - dtStart;
         _log.Debug($"loading vehicle data 2 asynch completed ({duration.TotalMilliseconds} ms)");
+        }
+        finally
+        {
+          Thread.CurrentThread.Priority = ThreadPriority.Normal; // 8.8.4-osm.43
+        }
       });
 
 
@@ -3296,8 +3632,134 @@ Keine Erklärungen außerhalb des JSON.
     //---------------------------------------------------------------------
     private void OnFilterChanged()
     {
-      FilteredVehicles = FilterVehicles();
-      CountFilteredVehicles = FilteredVehicles.Count();
+      //FilteredVehicles = FilterVehicles();           // 8.8.4-osm.24: blockierte den UI-Thread und baute alles doppelt
+      //CountFilteredVehicles = FilteredVehicles.Count(); // 8.8.4-osm.24
+      ErzeugeLoklisteAsync(); // 8.8.4-osm.24
+    }
+
+    // ------------------------------------------------------------ 8.8.4-osm.24: Lokliste im Hintergrund
+    public static readonly DependencyProperty LoklisteStatusProperty = DependencyProperty.Register(
+        "LoklisteStatus", typeof(string), typeof(DataManager), new PropertyMetadata(""));
+    /// <summary>Fortschrittstext neben "Erzeuge Lokliste" (leer, wenn nichts laeuft).</summary>
+    public string LoklisteStatus
+    {
+      get => (string)GetValue(LoklisteStatusProperty);
+      set => SetValue(LoklisteStatusProperty, value);
+    }
+
+    public bool LoklisteWirdErstellt { get; private set; } = false;
+    private int m_loklisteGeneration = 0;
+    private bool m_loklisteWartetAufFahrzeuge = false; // 8.8.4-osm.27
+
+    /// <summary>
+    /// Baut die Lokliste auf, ohne den UI-Thread zu blockieren:
+    /// 1. Filtern und Bilder aus dem Cache laden im Hintergrund-Thread (die Liste wird nur einmal erzeugt),
+    /// 2. fehlende Bilder (Renderer-DLL) im UI-Thread einzeln mit Pausen dazwischen, damit die Oberflaeche bedienbar bleibt.
+    /// Aendert sich der Filter waehrenddessen, wird der laufende Aufbau verworfen.
+    /// </summary>
+    public async void ErzeugeLoklisteAsync()
+    {
+      // 8.8.4-osm.27: Fahrzeugdaten werden nach dem Start im Hintergrund geladen. Ist das noch nicht fertig,
+      // auf AllVehicles_loaded warten und dann automatisch weitermachen (vorher entstand eine leere Lokliste).
+      if (!AllVehicles_loaded)
+      {
+        LoklisteWirdErstellt = true;
+        CommandManager.InvalidateRequerySuggested();
+        LoklisteStatus = "Warte auf Fahrzeugdaten …";
+        if (!m_loklisteWartetAufFahrzeuge)
+        {
+          m_loklisteWartetAufFahrzeuge = true;
+          EventHandler? geladen = null;
+          geladen = (s, e) =>
+          {
+            AllVehicles_loaded_eh -= geladen;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+              m_loklisteWartetAufFahrzeuge = false;
+              ErzeugeLoklisteAsync();
+            }));
+          };
+          AllVehicles_loaded_eh += geladen;
+          _log.Debug("ErzeugeLoklisteAsync: Fahrzeugdaten noch nicht geladen - warte");
+        }
+        return;
+      }
+
+      int generation = ++m_loklisteGeneration;
+      LoklisteWirdErstellt = true;
+      CommandManager.InvalidateRequerySuggested();
+      LoklisteStatus = "Lokliste wird erstellt …";
+      var stopwatch = Stopwatch.StartNew();
+      try
+      {
+        // Filterwerte sind DependencyProperties -> hier im UI-Thread lesen
+        uint traktion = TractionKind, zugart = TrainKind, epoche = Epoche, deko = TrainkindDeco;
+        var gruppen = _allVehicles.Where(vg => PasstZumLokFilter(vg, traktion, zugart, epoche, deko)).ToList(); // 8.8.4-osm.26: Filtern ist billig, vorab
+        int gesamt = gruppen.Count;
+        int geladen = 0;
+
+        // 8.8.4-osm.26: Fortschritt aus dem Hintergrund-Thread alle 200 ms anzeigen
+        var fortschrittTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(200) };
+        fortschrittTimer.Tick += (s, e) =>
+        {
+          if (generation == m_loklisteGeneration)
+            LoklisteStatus = $"Lade Lokbilder {System.Threading.Volatile.Read(ref geladen)} von {gesamt} …";
+        };
+        fortschrittTimer.Start();
+        List<VehicleContainer> liste;
+        try
+        {
+          liste = await System.Threading.Tasks.Task.Run(() => // 8.8.4-osm.25: voll qualifiziert (using static SystemProperties.System)
+              gruppen.Select(vg =>
+                     {
+                       var vc = new VehicleContainer(this, vg, true);
+                       System.Threading.Interlocked.Increment(ref geladen);
+                       return vc;
+                     })
+                     .OrderBy(vc => vc.DisplayName)
+                     .ToList());
+        }
+        finally
+        {
+          fortschrittTimer.Stop();
+        }
+        if (generation != m_loklisteGeneration)
+          return;
+
+        var fehlend = liste.Where(vc => vc.BrauchtRendern).ToList();
+        for (int i = 0; i < fehlend.Count; i++)
+        {
+          LoklisteStatus = $"Erzeuge Lokbilder {i + 1} von {fehlend.Count} …";
+          await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background); // Oberflaeche zwischendurch bedienen
+          if (generation != m_loklisteGeneration)
+            return;
+          fehlend[i].RendereFehlendeBilder(this);
+        }
+
+        LoklisteStatus = "Lokliste wird angezeigt …"; // 8.8.4-osm.26
+        long msAufbau = stopwatch.ElapsedMilliseconds;
+        FilteredVehicles = liste;
+        CountFilteredVehicles = liste.Count;
+        // 8.8.4-osm.26: Status erst loeschen, wenn die Liste wirklich gezeichnet ist
+        await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        if (generation == m_loklisteGeneration)
+          LoklisteStatus = "";
+        _log.Info($"Lokliste erstellt: {liste.Count} Einträge, {fehlend.Count} Bilder neu gerendert, Aufbau {msAufbau} ms, bis sichtbar {stopwatch.ElapsedMilliseconds} ms");
+      }
+      catch (Exception ex)
+      {
+        _log.Error("ErzeugeLoklisteAsync: " + ex);
+        if (generation == m_loklisteGeneration)
+          LoklisteStatus = "Fehler beim Erstellen der Lokliste (siehe Log)";
+      }
+      finally
+      {
+        if (generation == m_loklisteGeneration)
+        {
+          LoklisteWirdErstellt = false;
+          CommandManager.InvalidateRequerySuggested();
+        }
+      }
     }
 
     //---------------------------------------------------------------------
@@ -3305,8 +3767,16 @@ Keine Erklärungen außerhalb des JSON.
     {
       _log.Debug("FilterVehicles called");
       int Fahrzeug_num = 0;
-      return _allVehicles.Where(vg =>
-          {
+      // 8.8.4-osm.24: Filter in PasstZumLokFilter ausgelagert (auch fuer ErzeugeLoklisteAsync)
+      // Filterwerte wie bisher erst beim Durchlaufen lesen (Aufruf kann ausserhalb des UI-Threads erfolgen)
+      return _allVehicles.Where(vg => PasstZumLokFilter(vg, TractionKind, TrainKind, Epoche, TrainkindDeco))
+          .Select(vg => new VehicleContainer(this, vg))
+          .OrderBy(vc => vc.DisplayName);
+    }
+
+    // 8.8.4-osm.24: thread-sicher (keine DependencyProperties), Filterwerte werden uebergeben
+    private static bool PasstZumLokFilter(VehicleGroup vg, uint TractionKind, uint TrainKind, uint Epoche, uint TrainkindDeco)
+    {
             bool res = true;
             Fahrzeug v = vg.Vehicle;
             //DataManager.Instance.dataLoaderWindow.pbLoaded.Value = Fahrzeug_num*100/_allVehicles.Count;
@@ -3370,9 +3840,6 @@ Keine Erklärungen außerhalb des JSON.
             }
 
             return res;
-          })
-          .Select(vg => new VehicleContainer(this, vg))
-          .OrderBy(vc => vc.DisplayName);
     }
 
     private bool Save_allvehicles()
@@ -3409,9 +3876,12 @@ Keine Erklärungen außerhalb des JSON.
     }
 
     //---------------------------------------------------------------------
-    private void OnCurrentVehicleContainerChanged(VehicleContainer value)
+    private int m_lokSucheGeneration = 0; // 8.8.4-osm.28
+
+    private async void OnCurrentVehicleContainerChanged(VehicleContainer value) // 8.8.4-osm.28: async
     {
       _log.Debug("OnCurrentVehicleContainerChanged called with value=" + (value != null ? value.DisplayName : "null"));
+      int generation = ++m_lokSucheGeneration; // 8.8.4-osm.28: spaetere Auswahl gewinnt
       _foundTimeTables.Clear();
 
       if (value != null)
@@ -3420,13 +3890,74 @@ Keine Erklärungen außerhalb des JSON.
         SearchTrainValue = null;
         main_window.setgroupboxcolor("ExpFpl", "GrpFpl", System.Windows.Media.Brushes.Red, newtitle: value.DisplayName);
 
-        var trains = _allTrains.Where(z => z.Fahrzeuge.ContainsVehicle(SearchVehicleGroupValue.AllVariants))
-            .GroupBy(g => g.BelongsToTimeTable)
-            .Select(g => new FoundTimeTable()
-            {
-              TimeTable = _allTimeTables.First(tt => tt.ID == g.Key),
-              Trains = g.ToList()
-            });
+        //var trains = _allTrains.Where(z => z.Fahrzeuge.ContainsVehicle(SearchVehicleGroupValue.AllVariants)) // 8.8.4-osm.28: lief im UI-Thread
+        //    .GroupBy(g => g.BelongsToTimeTable)
+        //    .Select(g => new FoundTimeTable()
+        //    {
+        //      TimeTable = _allTimeTables.First(tt => tt.ID == g.Key),
+        //      Trains = g.ToList()
+        //    });
+        // 8.8.4-osm.28: Durchsuchen aller Zuege im Hintergrund-Thread (auf Momentaufnahmen der Listen)
+        var varianten = value.Group.AllVariants;
+        var zuege = _allTrains.ToList();
+        var fahrplaene = _allTimeTables.ToList();
+        var stopwatch = Stopwatch.StartNew();
+        string lokName = value.DisplayName; // 8.8.4-osm.29
+        int gesamt = zuege.Count;          // 8.8.4-osm.29
+        int geprueft = 0;                  // 8.8.4-osm.29
+        LoklisteStatus = $"Suche Züge mit {lokName} …"; // 8.8.4-osm.29
+        // 8.8.4-osm.29: Fortschritt aus dem Hintergrund-Thread alle 200 ms anzeigen
+        var fortschrittTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(200) };
+        fortschrittTimer.Tick += (s, e) =>
+        {
+          if (generation == m_lokSucheGeneration)
+            LoklisteStatus = $"Suche Züge mit {lokName}: {System.Threading.Volatile.Read(ref geprueft)} von {gesamt} geprüft …";
+        };
+        fortschrittTimer.Start();
+        List<FoundTimeTable> trains;
+        try
+        {
+          trains = await System.Threading.Tasks.Task.Run(() =>
+              zuege.Where(z =>
+                   {
+                     bool treffer = z.Fahrzeuge.ContainsVehicle(varianten);
+                     System.Threading.Interlocked.Increment(ref geprueft); // 8.8.4-osm.29
+                     return treffer;
+                   })
+                   .GroupBy(g => g.BelongsToTimeTable)
+                   .Select(g => new FoundTimeTable()
+                   {
+                     TimeTable = fahrplaene.First(tt => tt.ID == g.Key),
+                     Trains = g.ToList()
+                   })
+                   .ToList());
+        }
+        catch (Exception ex)
+        {
+          _log.Error("Zugsuche nach Lok fehlgeschlagen: " + ex);
+          if (generation == m_lokSucheGeneration)
+            ZeigeLokSucheMeldung(generation, $"Fehler bei der Suche nach Zügen mit {lokName} (siehe Log).");
+          return;
+        }
+        finally
+        {
+          fortschrittTimer.Stop(); // 8.8.4-osm.29
+        }
+        if (generation != m_lokSucheGeneration)
+          return; // inzwischen andere Lok gewaehlt
+        long msSuche = stopwatch.ElapsedMilliseconds; // 8.8.4-osm.29
+        if (trains.Count == 0) // 8.8.4-osm.29
+        {
+          ZeigeLokSucheMeldung(generation, $"Keine Züge mit {lokName} gefunden.");
+          _log.Info($"Zugsuche nach Lok '{lokName}': keine Treffer, {gesamt} Züge in {msSuche} ms geprüft");
+        }
+        else
+        {
+          LoklisteStatus = $"Zeige {trains.Count} Fahrpläne an …"; // 8.8.4-osm.29
+          await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background); // Text zeichnen lassen
+          if (generation != m_lokSucheGeneration)
+            return;
+        }
 
         FoundTimeTableViewModel vm = FoundTimeTableViewModel.BuildViewModel(trains);
         vm.Children.ForEach(c => _foundTimeTables.Add(c));
@@ -3451,7 +3982,30 @@ Keine Erklärungen außerhalb des JSON.
           }
         }
 
+        // 8.8.4-osm.29: Status erst loeschen, wenn die Fahrplanliste gezeichnet ist; Dauer protokollieren
+        if (trains.Count > 0)
+        {
+          long msListe = stopwatch.ElapsedMilliseconds;
+          await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ContextIdle);
+          _log.Info($"Zugsuche nach Lok '{lokName}': {trains.Count} Fahrpläne, {gesamt} Züge geprüft; Suche {msSuche} ms, Liste füllen {msListe - msSuche} ms, bis sichtbar {stopwatch.ElapsedMilliseconds} ms");
+          if (generation == m_lokSucheGeneration)
+            LoklisteStatus = "";
+        }
       }
+    }
+
+    /// <summary>8.8.4-osm.29: Meldung in der Statuszeile der Lokliste, verschwindet nach 5 s (sofern nichts Neues kam).</summary>
+    private void ZeigeLokSucheMeldung(int generation, string text)
+    {
+      LoklisteStatus = text;
+      var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+      timer.Tick += (s, e) =>
+      {
+        timer.Stop();
+        if (generation == m_lokSucheGeneration && LoklisteStatus == text)
+          LoklisteStatus = "";
+      };
+      timer.Start();
     }
 
     //---------------------------------------------------------------------

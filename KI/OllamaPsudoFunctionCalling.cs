@@ -1,4 +1,5 @@
-﻿
+﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.4-osm.36 (2026-11-26) - ONNX-Modell erst bei Bedarf laden; fehlt es, laeuft die KI-Suche trotzdem
+
 
 using GMap.NET.MapProviders;
 using log4net;
@@ -705,8 +706,52 @@ Frage: {question}
        + (z?.Abgleiszeit?.Second ?? 0) / 3600f;
     }
 
-    private readonly AnomalyOnnxService _anomalyService =
-        new AnomalyOnnxService("D:\\Development\\ZUSI-Tools\\_updated_sources\\_net8\\ZusiStart\\KI-Python\\zusi_anomaly_model.onnx");
+    // 8.8.4-osm.36: das ONNX-Modell wurde beim Erzeugen der KI-Engine geladen (fester Entwicklerpfad).
+    //   Fehlte die Datei, schlug jede KI-Suche fehl. Jetzt wird es erst bei Bedarf gesucht und geladen.
+    //private readonly AnomalyOnnxService _anomalyService =
+    //    new AnomalyOnnxService("D:\\Development\\ZUSI-Tools\\_updated_sources\\_net8\\ZusiStart\\KI-Python\\zusi_anomaly_model.onnx");
+    private AnomalyOnnxService? _anomalyService;      // 8.8.4-osm.36
+    private bool _anomalyServiceVersucht;              // 8.8.4-osm.36
+
+    private const string AnomalyModellDatei = "zusi_anomaly_model.onnx"; // 8.8.4-osm.36
+
+    /******************************************
+     * 8.8.4-osm.36: HoleAnomalyService
+     * Sucht das ONNX-Modell neben der Programmdatei (KI\, Programmordner) und im alten Entwicklerpfad.
+     * Gibt null zurueck, wenn es nicht vorhanden ist oder nicht geladen werden kann.
+     * *************************************/
+    private AnomalyOnnxService? HoleAnomalyService()
+    {
+      if (_anomalyServiceVersucht)
+        return _anomalyService;
+      _anomalyServiceVersucht = true;
+
+      string basis = AppContext.BaseDirectory;
+      var kandidaten = new[]
+      {
+        System.IO.Path.Combine(basis, "KI", AnomalyModellDatei),
+        System.IO.Path.Combine(basis, AnomalyModellDatei),
+        System.IO.Path.Combine(basis, "KI-Python", AnomalyModellDatei),
+        "D:\\Development\\ZUSI-Tools\\_updated_sources\\_net8\\ZusiStart\\KI-Python\\" + AnomalyModellDatei,
+      };
+      foreach (var pfad in kandidaten)
+      {
+        if (!System.IO.File.Exists(pfad))
+          continue;
+        try
+        {
+          _anomalyService = new AnomalyOnnxService(pfad);
+          _log.Info("ML-Modell geladen: " + pfad);
+          return _anomalyService;
+        }
+        catch (Exception ex)
+        {
+          _log.Error("ML-Modell konnte nicht geladen werden: " + pfad + " - " + ex.Message);
+        }
+      }
+      _log.Warn("ML-Modell " + AnomalyModellDatei + " nicht gefunden. Gesucht in: " + string.Join("; ", kandidaten));
+      return null;
+    }
 
     private readonly RouteClusterService _routeService
     = new RouteClusterService();
@@ -734,7 +779,15 @@ Frage: {question}
       }).ToList();
 
 
-      var pred = _anomalyService.Predict(features);
+      //var pred = _anomalyService.Predict(features); // 8.8.4-osm.36
+      var dienst = HoleAnomalyService();                // 8.8.4-osm.36
+      if (dienst == null)                               // 8.8.4-osm.36
+      {
+        DataManager.Instance.AddKIResultMessage("* Hinweis: Die Suche nach ungewöhnlichen Zügen ist nicht verfügbar, weil das ML-Modell "
+            + AnomalyModellDatei + " fehlt. Diese Bedingung liefert keine Züge.");
+        return new HashSet<ulong>();
+      }
+      var pred = dienst.Predict(features);              // 8.8.4-osm.36
 
       var ids = new HashSet<ulong>();
 

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LayoutRoot>
+  <RootPanel Orientation="Vertical">
+    <LayoutPanel Orientation="Horizontal" DockHeight="1.6610169491525424*">
+      <LayoutAnchorablePane Id="41e8ff12-43fb-4268-b4e8-042d3da51000" DockWidth="0.6242138364779874*" />
+      <LayoutAnchorablePaneGroup Orientation="Vertical" DockWidth="1.8679245283018866*">
+        <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="0.20308483290488433*" FloatingWidth="218" FloatingHeight="794" FloatingLeft="352" FloatingTop="399">
+          <LayoutAnchorablePane Id="bca65313-15b5-494b-905d-d6b532a65359" FloatingWidth="218" FloatingHeight="794" FloatingLeft="352" FloatingTop="399" />
+        </LayoutAnchorablePaneGroup>
+        <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="1.7969151670951158*">
+          <LayoutAnchorablePane Id="d62c1384-3fc8-4fd3-bb7d-06fd6af41d36" DockWidth="0.7136886102403344*" DockHeight="1.7969151670951158*">
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Information" IsSelected="True" ContentId="IdInformation" LastActivationTimeStamp="08/08/2026 11:27:41" />
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Favorites" ContentId="IdFavorites" FloatingLeft="714" FloatingTop="622" FloatingWidth="389" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:40" />
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Tracking" ContentId="IdTracking" FloatingLeft="338" FloatingTop="519" FloatingWidth="244" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:39" />
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="RouteGraph" ContentId="IdRouteGraph" FloatingLeft="388" FloatingTop="619" FloatingWidth="501" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:38" />
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Bildfahrplan" ContentId="IdBildfahrplan" FloatingLeft="962" FloatingTop="510" FloatingWidth="325" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:31" PreviousContainerId="d62c1384-3fc8-4fd3-bb7d-06fd6af41d36" PreviousContainerIndex="4" />
+          </LayoutAnchorablePane>
+        </LayoutAnchorablePaneGroup>
+      </LayoutAnchorablePaneGroup>
+      <LayoutAnchorablePaneGroup Orientation="Vertical" DockWidth="0.5078616352201258*">
+        <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="0.2159383033419023*" FloatingWidth="485" FloatingHeight="794" FloatingLeft="1595" FloatingTop="401">
+          <LayoutAnchorablePane Id="dae49d79-ea67-46d5-9aa2-788746a176a3" FloatingWidth="485" FloatingHeight="794" FloatingLeft="1595" FloatingTop="401" />
+        </LayoutAnchorablePaneGroup>
+        <LayoutAnchorablePane Id="b22fcca0-2a49-42a8-b6f5-efafc393f005" DockHeight="1.7840616966580978*" />
+      </LayoutAnchorablePaneGroup>
+    </LayoutPanel>
+    <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="0.3389830508474576*" FloatingWidth="197" FloatingHeight="960" FloatingLeft="954" FloatingTop="974">
+      <LayoutAnchorablePane Id="f25dd6ea-fbe8-4b5a-b976-2d9195097117" FloatingWidth="197" FloatingHeight="960" FloatingLeft="954" FloatingTop="974" />
+    </LayoutAnchorablePaneGroup>
+  </RootPanel>
+  <TopSide />
+  <RightSide />
+  <LeftSide />
+  <BottomSide />
+  <FloatingWindows />
+  <Hidden>
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Fahrplangruppen" IsSelected="True" ContentId="IdFahrplanGruppen" FloatingLeft="194" FloatingTop="433" FloatingWidth="407" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="41e8ff12-43fb-4268-b4e8-042d3da51000" PreviousContainerIndex="0" />
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Zugsuche" IsSelected="True" ContentId="IdZugsuche" FloatingLeft="79" FloatingTop="521" FloatingWidth="164" FloatingHeight="960" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="41e8ff12-43fb-4268-b4e8-042d3da51000" PreviousContainerIndex="0" />
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Fahrzeugsuche" IsSelected="True" ContentId="IdFahrzeugsuche" FloatingLeft="90" FloatingTop="509" FloatingWidth="179" FloatingHeight="960" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="41e8ff12-43fb-4268-b4e8-042d3da51000" PreviousContainerIndex="0" />
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZugFilter" IsSelected="True" ContentId="IdZugFilter" FloatingLeft="1595" FloatingTop="401" FloatingWidth="485" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="dae49d79-ea67-46d5-9aa2-788746a176a3" PreviousContainerIndex="0" />
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Züge" IsSelected="True" ContentId="IdZugListe" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="b22fcca0-2a49-42a8-b6f5-efafc393f005" PreviousContainerIndex="0" />
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Fahrpläne" IsSelected="True" ContentId="IdFahrplaene" FloatingLeft="352" FloatingTop="399" FloatingWidth="218" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="bca65313-15b5-494b-905d-d6b532a65359" PreviousContainerIndex="0" />
+    <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZugInfo" IsSelected="True" ContentId="IdZugInfo" FloatingLeft="954" FloatingTop="974" FloatingWidth="197" FloatingHeight="960" LastActivationTimeStamp="08/08/2026 11:26:41" PreviousContainerId="f25dd6ea-fbe8-4b5a-b976-2d9195097117" PreviousContainerIndex="0" />
+  </Hidden>
+</LayoutRoot>

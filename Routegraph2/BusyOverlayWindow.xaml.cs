@@ -1,4 +1,5 @@
-﻿using System;
+﻿// BusyOverlayWindow.xaml.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -12,7 +13,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using ZusiCLIProject.FileLibrary.Zusi3;
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 //using ZusiCLIProject.FileLibrary.Zusi3;
 using ZusiCLIProject.Routegraph2;
 using ZusiStart.Data;

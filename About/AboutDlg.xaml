@@ -1,10 +1,12 @@
-﻿<Window x:Class="ZusiStart.About.AboutDlg"
+﻿<!-- AboutDlg.xaml - Version: 8.8.4-osm.54 (2026-11-27) - Info zeigt die Build-Version (z.B. 8.8.4.54) -->
+<Window x:Class="ZusiStart.About.AboutDlg"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ZusiStart.About"
         xmlns:s="clr-namespace:Sovoma;assembly=Sovoma"
+        xmlns:zp="clr-namespace:ZusiStart.Properties"
         xmlns:b="clr-namespace:Sovoma.ControlsKit.Behaviors;assembly=Sovoma.ControlsKit"
         xmlns:sl="clr-namespace:Sovoma.WPF.Converter;assembly=Sovoma.WPF"      
         mc:Ignorable="d"
@@ -56,7 +58,8 @@
         </TextBlock>
         <TextBlock HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="16" FontWeight="Bold" Grid.Row="1">
                     <Run>Version</Run>
-                    <Run Text="{Binding ConverterParameter=%V, Converter={StaticResource VersionStringConverter}, Source={x:Static s:AsmInfo.Version}, Mode=OneWay}"/>
+                    <!--<Run Text="{Binding ConverterParameter=%V, Converter={StaticResource VersionStringConverter}, Source={x:Static s:AsmInfo.Version}, Mode=OneWay}"/>  8.8.4-osm.54 -->
+                    <Run Text="{Binding Source={x:Static zp:AsmInfo.VersionText}, Mode=OneWay}"/> <!-- 8.8.4-osm.54 -->
         </TextBlock>
         <TextBlock HorizontalAlignment="Left" Text="{Binding Source={x:Static s:AsmInfo.Copyright}, Mode=OneWay}" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Grid.Row="2"/>
         <TextBlock HorizontalAlignment="Left" Text="{Binding Source={x:Static s:AsmInfo.SupportEMail}, Mode=OneWay}" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Grid.Row="3"/>

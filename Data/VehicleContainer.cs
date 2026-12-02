@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// VehicleContainer.cs - Version: 8.8.4-osm.24 (2026-11-25) - Aufbau "nur aus Cache" fuer den Hintergrund-Thread, fehlende Bilder nachrendern
+using log4net;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,14 +37,45 @@ namespace ZusiStart.Data
     public ImageSource[] Sources { get => _sources; }
     public Fahrzeug Vehicle { get => _vehicle; }
 
+    /// <summary>8.8.4-osm.24: true, wenn beim Aufbau "nur aus Cache" ein Bild fehlte und noch gerendert werden muss.</summary>
+    public bool BrauchtRendern { get; private set; }
+
     //---------------------------------------------------------------------
     public VehicleContainer(DataManager data, VehicleGroup vgroup)
+      : this(data, vgroup, false) // 8.8.4-osm.24
+    {
+    }
+
+    //---------------------------------------------------------------------
+    /// <param name="nurAusCache">8.8.4-osm.24: true = nur vorhandene Cache-Bilder laden (thread-sicher, fuer den
+    /// Hintergrund-Thread); fehlende Bilder spaeter im UI-Thread mit <see cref="RendereFehlendeBilder"/> erzeugen.</param>
+    public VehicleContainer(DataManager data, VehicleGroup vgroup, bool nurAusCache)
     {
       _group = vgroup;
       _vehicle = vgroup.Vehicle;
 
       AssembleDisplayName(vgroup.VClass);
-      AssemblePictures(data, vgroup);
+      AssemblePictures(data, vgroup, nurAusCache); // 8.8.4-osm.24: nurAusCache
+    }
+
+    /// <summary>8.8.4-osm.24: fehlende Bilder mit dem Renderer erzeugen (nur im UI-Thread aufrufen).</summary>
+    public void RendereFehlendeBilder(DataManager data)
+    {
+      if (!BrauchtRendern)
+        return;
+      BrauchtRendern = false;
+      AssemblePictures(data, _group, false);
+    }
+
+    /// <summary>8.8.4-osm.24: Bild holen - entweder ueber den Renderer (wie bisher) oder nur aus dem Cache.</summary>
+    private BitmapImage? HoleBild(PictureManager pictureManager, Fahrzeug f, FahrzeugVariante fv, bool gedreht, string cachepath, bool nurAusCache)
+    {
+      if (!nurAusCache)
+        return pictureManager.getPicture(f, fv, gedreht, cachepath);
+      BitmapImage? bild = PictureManager.LadeCacheBild(PictureManager.CacheDateiname(f, fv, gedreht, cachepath));
+      if (bild == null)
+        BrauchtRendern = true;
+      return bild;
     }
 
     //---------------------------------------------------------------------
@@ -108,7 +140,7 @@ namespace ZusiStart.Data
 
 
     //---------------------------------------------------------------------
-    private void AssemblePictures(DataManager data, VehicleGroup vgroup)
+    private void AssemblePictures(DataManager data, VehicleGroup vgroup, bool nurAusCache = false) // 8.8.4-osm.24: nurAusCache
     {
       try
       {
@@ -157,12 +189,13 @@ namespace ZusiStart.Data
                 FahrzeugVariante fv = filtered.ElementAt(0);
                 Fahrzeug f = fv.FindParent<Fahrzeug>();
                 bool rotated = c.Rotation;
-                image = pictureManager.getPicture(f, fv, !rotated, cachepath);
+                //image = pictureManager.getPicture(f, fv, !rotated, cachepath); // 8.8.4-osm.24
+                image = HoleBild(pictureManager, f, fv, !rotated, cachepath, nurAusCache); // 8.8.4-osm.24
                 //if (overhangData != null)
                 //{
                 //  _margins[i] = overhangData.GetThickness(rotated);
                 //}
-                if (fv.Grunddaten != null)
+                if (fv.Grunddaten != null && image != null) // 8.8.4-osm.24: image != null
                 {
                   _margins[i] = pictureManager.Calculate_Margin(image, fv.Grunddaten.Laenge, !rotated);
                 }
@@ -174,8 +207,11 @@ namespace ZusiStart.Data
             rotateFirst = vc.Rotation;
           }
         }
-        image = pictureManager.getPicture(_vehicle, vgroup.Variant, !rotateFirst, cachepath);
+        //image = pictureManager.getPicture(_vehicle, vgroup.Variant, !rotateFirst, cachepath); // 8.8.4-osm.24
+        image = HoleBild(pictureManager, _vehicle, vgroup.Variant, !rotateFirst, cachepath, nurAusCache); // 8.8.4-osm.24
         _sources[0] = image;
+        if (image == null)
+          return; // 8.8.4-osm.24: kein Bild -> keine Raender berechnen (vorher Ausnahme im Log)
         //if (overhangData != null)
         //{
         //  _margins[0] = overhangData.GetThickness(rotateFirst);

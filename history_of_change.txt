@@ -1,4 +1,60 @@
 ﻿
+8.8.5 - 02.12.2026
+Hinweise:
+- Nach dem Update können die bisherigen Einstellungen fehlen, wenn ZusiStart in einen anderen Ordner entpackt wird; Fensterlayout und Optionen müssen dann neu gesetzt werden.
+- Wird das neue "Suchformular" oder ein anderes Fenster nicht angezeigt: Ansicht -> "Standard Layout A laden" oder Ansicht -> "Alle Fenster öffnen".
+- Der OpenStreetMap-Hintergrund im Routegraph ist standardmäßig ausgeschaltet: Routegraph -> Ansicht -> "OpenStreetMap-Hintergrund".
+
+Neu:
+- Neues "Suchformular" (ersetzt den Reiter "KI-Zugsuche"): Züge nach mehreren Bedingungen gleichzeitig suchen - Von/Nach/Über (auch "nicht über"), Personen-/Güter-/Dekozüge, Gattung, Zugnummer, Baureihe (auch "nicht"), Fahrplanjahr und Fahrzeit von-bis. Die Auswahllisten enthalten Bahnhöfe, Gattungen und Baureihen aus den eigenen Zusi-Daten, die Trefferzahl wird schon beim Ausfüllen angezeigt.
+- Suchformular optional "Mit KI ausfüllen": Man schreibt einen Satz, z.B. "Personenzüge über Altenbeken mit Baureihe 218", und die KI trägt die Bedingungen ins Formular ein. Dafür muss Ollama installiert sein; eine Anleitung gibt es direkt im Suchformular. Die Installation erfolgt auf eigene Verantwortung, ohne Ollama funktioniert das Formular ganz normal.
+- Deutlich schnellerer Start: Fahrpläne, Züge und Fahrzeuge werden parallel auf allen Prozessorkernen eingelesen, z.B. ca. 8 s statt ca. 26 s für 27.000 Züge.
+- Routegraph:
+  - "Erstelle Routegraph für gesamtes ZUSI Streckennetz" zeichnet alle Strecken aus dem Zusi-Verzeichnis; der bisherige Menüpunkt "Generate RouteGraph" heißt jetzt "Erstelle Routegraph für Fahrplan"
+  - Zwischenspeicher: eingelesene Streckenmodule werden gespeichert, beim nächsten Erstellen werden nur geänderte oder neue Module neu eingelesen - das gesamte ZUSI-Streckennetz ist dadurch deutlich schneller da (abschaltbar und löschbar unter "Ansicht")
+  - Option "Gesamtes Netz beim Start im Hintergrund laden" (Ansicht): nach dem Laden der Fahrpläne wird der Routegraph des gesamten ZUSI-Streckennetzes im Hintergrund erstellt und ist beim Öffnen sofort da
+  - während der Routegraph im Hintergrund erstellt wird, steht auf der Karte "Routegraph wird erstellt..."
+  - Option "Routegraph für einzelnen Fahrplan" (Ansicht): ausgeschaltet verschwindet der Menüpunkt "Erstelle Routegraph für Fahrplan" und bei der Fahrplanwahl wird kein Fahrplan-Routegraph mehr erzeugt
+  - Option "Routegraph automatisch erzeugen" (Standard aus)
+  - deutlich schnelleres Zeichnen und Zoomen großer Netze, weil die Gleise eines Streckenmoduls gemeinsam gezeichnet werden (der Tooltip "Element ...ff." auf den Gleisen entfällt)
+  - nach geänderten Einstellungen wird nur neu gezeichnet, ohne die Module neu einzulesen; Ausschnitt und Zoom bleiben erhalten
+  - "Aktualisieren" liest die angezeigten Streckenmodule neu ein (z.B. nach Änderungen im Streckeneditor), Ausschnitt und Zoom bleiben
+  - optionaler OpenStreetMap-Hintergrund mit einstellbarer Deckkraft - ist standardmäßig ausgeschaltet und muss im Routegraph unter "Ansicht -> OpenStreetMap-Hintergrund" eingeschaltet werden (Internetverbindung nötig)
+  - Zoomregler mit Prozentanzeige (0 % = ganze Karte, 100 % = maximaler Zoom) und drei Zoomtasten (0 %, 50 %, 80 %); per Rechtsklick übernimmt eine Taste den aktuellen Zoom
+  - Taste "Vollbild" in der Zoomleiste: der Routegraph füllt den ganzen Bildschirm; dieselbe Taste, Esc oder Schließen des Fensters holt ihn zurück
+  - die zuletzt benutzte Kartenposition und Zoomstufe werden gespeichert und nach dem Erstellen der Karte wiederhergestellt, sofern die Stelle in der neuen Karte liegt
+  - die Karte folgt dem fahrenden Zug (optional "Zug immer in der Mitte")
+  - "Nur Bahnhöfe anzeigen", Signale abschaltbar, Strichbreite und Linienfarbe einstellbar
+  - in "Ansicht" ist das Linien-Menü der gerade angezeigten Karte mit "(angezeigt)" gekennzeichnet; breite Linien werden deutlich schneller gezeichnet, weil beim Herauszoomen unsichtbar kleine Gleisstücke zusammengefasst werden
+  - die gewählte Visualisierung und "Gleise ohne Gleisfunktion zeigen" (vorher "Gleisfunktion/Keine Gleisfunktion") werden gespeichert
+  - Menüpunkt "Fahrplan Betriebsstellennamen kennzeichnen" heißt jetzt "Betriebsstellen des ausgewählten Zuges rot kennzeichnen" und gilt auch im gesamten Streckennetz
+  - Rechtsklick auf eine Betriebsstelle: "Züge anzeigen, die diese Betriebsstelle durchfahren"
+  - Bahnsteige werden angezeigt (graue Flächen, Dreieck für die Bahnsteigmitte), abschaltbar unter "Ansicht -> Bahnsteige"
+  - Rechtsklick an einer Modulgrenze: das angrenzende Streckenmodul kann nachgeladen werden
+  - Fahrstraßen (Ansicht -> "Fahrstraßen"): Seitenleiste mit allen Fahrstraßen, nach Betriebsstelle gruppiert und filterbar; die gewählte Fahrstraße wird orange hervorgehoben, Doppelklick zoomt darauf
+  - Fahrstraßen-Details (Ansicht -> "Fahrstraßen-Details..."): Signale, Weichen, Register und Auflösepunkte der Fahrstraße sowie Vorgänger und Nachfolger; ein Klick markiert das Element in der Karte
+- Fahrpläne: Option "Liste nach Jahr" - gruppiert nach Fahrplanjahr, neueste zuerst.
+- Favoriten: können in Gruppen eingeteilt werden (auf-/zuklappbar, mit Filterfeld).
+- Favoriten: mit "Zug direkt übernehmen" wird ein gewählter Favorit sofort zum ausgewählten Zug und kann wie jeder andere Zug mit "Ausgewählten Zug fahren" gestartet werden.
+- Info -> "Logdatei öffnen" und "Log-Ordner öffnen": die Logdatei lässt sich bei Problemen schnell finden und weitergeben.
+- Lokliste: wird im Hintergrund mit Fortschrittsanzeige erstellt; Rechtsklick -> "Zur Loktauschliste hinzufügen".
+- Deko-Züge sind jetzt standardmäßig ausgeblendet (Schalter "D" im Zugfilter).
+- Tools -> "Fahrplandateien prüfen (Lesen/Schreiben)...": prüft für Fahrplanbauer, ob ZusiStart alle .fpn/.trn-Dateien verlustfrei lesen und schreiben kann. Es wird keine Datei verändert.
+- Die Info zeigt jetzt die genaue Build-Nummer.
+
+Korrekturen:
+- Routegraph: die Betriebsstellen des ausgewählten Zuges werden wieder zuverlässig rot gekennzeichnet.
+- Fahrplanoptimierung / Speichern von Zügen: Etliche Angaben gingen bisher verloren oder wurden verändert, z.B. Bremsstellung, Zuglänge, Indusi-Rechnerdaten, ETCS-Modus und Verweise auf Fahrzeugvarianten-Dateien. Züge mit Indusi PZ80 konnten gar nicht gespeichert werden. Unbekannte Angaben aus neueren Zusi-Versionen bleiben jetzt erhalten.
+- Fahrzeuge: Einsatzzeiten nur mit Jahr und Monat (z.B. "2009-01") wurden nicht erkannt.
+- Routegraph: Beim Fahrplanwechsel werden die Ansicht und das Fadenkreuz wieder auf den Fahrplan gesetzt.
+- Routegraph: Reiterwechsel und Zoomen waren sehr langsam.
+- Routegraph: Ist "Gleise ohne Gleisfunktion zeigen" ausgeschaltet, werden Elemente ohne Gleisfunktion (z.B. Straßen) nicht mehr als schwarze Gleise gezeichnet, sondern weggelassen.
+- ZusiStart beendete sich nach "Erstelle Routegraph für gesamtes ZUSI Streckennetz" nicht mehr.
+- Zugbilder: Nach einem Lok- oder Richtungswechsel wurde manchmal ein falsches Bild angezeigt.
+- Bahnhofslisten: Betriebsstellen wie Blockstellen oder BÜ-Posten tauchen nicht mehr als Bahnhof auf; Bahnhöfe wie Büchen oder Bückeburg fehlten fälschlich.
+- Lokliste: Beim Erzeugen startete ungewollt eine lange Zugsuche.
+- Fahrplanliste: Die Buttons standen nach einer Suche manchmal untereinander.
+
 8.7.15 - 07.06.2026
 - trains with replace locos will now be saved in temp\trn folder, to avoid issues when starting the train
 

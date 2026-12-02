@@ -1,4 +1,5 @@
-﻿/*
+﻿// TimeTable.cs - Version: 8.8.4-osm.41 (2026-11-27) - trnDateien nur schreiben, wenn es in der Datei stand
+/*
  * Copyright 2018-2021 Holger Maaß
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -126,6 +127,7 @@ namespace ZusiKlassenLib2.TimeTable
     [NonSerialized]
         private readonly string _name;
         private readonly bool _referencedSchedules;
+        private readonly bool _trnDateienVorhanden; // 8.8.4-osm.41
         private readonly bool _chaosVorschlagen;
         private readonly float _chaosVorschlag = float.NaN;
 
@@ -198,6 +200,7 @@ namespace ZusiKlassenLib2.TimeTable
             _startTime = ZusiDate.Parse(x.GetAttrValue("AnfangsZeit", ""));
             _zeitModus = x.GetAttrValue("Zeitmodus", "");
             _referencedSchedules = x.GetAttrValue("trnDateien", false);
+            _trnDateienVorhanden = x.Attribute("trnDateien") != null; // 8.8.4-osm.41
             _chaosVorschlagen = x.GetAttrValue("ChaosVorschlagen", false);
             _chaosVorschlag = x.GetAttrValue("ChaosVorschlag", float.NaN);
 
@@ -252,6 +255,7 @@ namespace ZusiKlassenLib2.TimeTable
       _strebuPDF = source._strebuPDF;
       _ersatzfahrplaenePDF = source._ersatzfahrplaenePDF;
       _referencedSchedules = source._referencedSchedules;
+      _trnDateienVorhanden = source._trnDateienVorhanden; // 8.8.4-osm.41
             _chaosVorschlagen = source._chaosVorschlagen;
             _chaosVorschlag = source._chaosVorschlag;
 
@@ -302,7 +306,8 @@ namespace ZusiKlassenLib2.TimeTable
             base.SaveAttributes(writer);
             writer.WriteAttributeDateTimeIf(_startTime != null, "AnfangsZeit", _startTime.Value, "yyyy-MM-dd HH:mm:ss");
             writer.WriteAttributeIf(!string.IsNullOrEmpty(_zeitModus), "Zeitmodus", _zeitModus);
-            writer.WriteAttributeIf(_referencedSchedules, "trnDateien", 1);
+            //writer.WriteAttributeIf(_referencedSchedules, "trnDateien", 1); // 8.8.4-osm.41: wurde auch ergaenzt, wo es fehlte
+            writer.WriteAttributeIf(_referencedSchedules && _trnDateienVorhanden, "trnDateien", 1); // 8.8.4-osm.41
             writer.WriteAttributeIf(_chaosVorschlagen, "ChaosVorschlagen", 1);
             writer.WriteAttributeFloatIf(!float.IsNaN(_chaosVorschlag), "ChaosVorschlag", _chaosVorschlag, 3);
         }

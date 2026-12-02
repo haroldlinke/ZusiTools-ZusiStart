@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// StrElement.cs - Version: 8.8.4-osm.65 (2026-11-28) - Getter fuer Ueberh, Oberbau, Drahthoehe, Anschluss und Nachfolger (Routegraph)
+using Sovoma;
 using System;
 using System.Collections.Generic;
 using System.Xml;
@@ -109,6 +110,16 @@ namespace ZusiKlassenLib2.Route
         public Signal Signal => GetSignal();
 
         public int Volt => _volt;
+
+        // 8.8.4-osm.65: fuer den Routegraph (Rohwerte wie in der Datei)
+        public string Ueberh => _ueberh;
+        public string Oberbau => _oberbau;
+        public string Drahthoehe => _drahtHoehe;
+        public string Anschluss => _anschluss;
+        public IReadOnlyList<Nach> NachNorm => _nachNorm;
+        public IReadOnlyList<Nach> NachGegen => _nachGegen;
+        public IReadOnlyList<NachModul> NachNormModul => _nachNormModul;
+        public IReadOnlyList<NachModul> NachGegenModul => _nachGegenModul;
 
         //---------------------------------------------------------------------
         public StrElement(IZusiObjectParent parent, XElement x)

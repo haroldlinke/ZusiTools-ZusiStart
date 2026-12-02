@@ -1,4 +1,19 @@
-﻿<Window x:Class="ZusiStart.MainWindow"
+﻿<!-- MainWindow.xaml - Version: 8.8.4-osm.72 (2026-11-30) - Menue Info: "Logdatei öffnen", "Log-Ordner öffnen" -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.71 (2026-11-28) - Favoriten: Checkbox "Zug direkt übernehmen" -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.40 (2026-11-27) - Menue Tools: Fahrplandateien pruefen (Roundtrip) -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.38 (2026-11-26) - KI-Zugsuche ersetzt durch Zugsuche-Formular, KI optional zum Ausfuellen -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.37 (2026-11-26) - KI-Zugsuche: Beispiele 2 und 3 neu formuliert -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.35 (2026-11-26) - KI-Zugsuche neu gestaltet, Statuszeile Ollama mit Button "Ollama einrichten …" -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.34 (2026-11-26) - Liste nach Jahr bei genug Platz zwei- oder dreispaltig -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.32 (2026-11-26) - Fahrplan-Buttons: Panels als Ressourcen, GroupStyle nur in der Listenansicht -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.30 (2026-11-26) - Fahrplanliste fuellt den Bereich (aeusserer WrapPanel entfernt, Breite stimmte manchmal nicht) -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.28 (2026-11-26) - Lokliste ohne automatische Auswahl, Statustext in eigener Zeile -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.26 (2026-11-26) - Lokliste virtualisiert (aeusserer Bereich scrollt nicht mehr senkrecht) -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.24 (2026-11-25) - Fortschrittsanzeige beim Erstellen der Lokliste -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.22 (2026-11-25) - Favoriten: Gruppen, Filter, Kontextmenue -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.21 (2026-11-25) - Mausrad in der Lokliste, Favoriten-Startbutton eindeutig, Lokliste-Kontextmenue "Zur Loktauschliste hinzufuegen" -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.15 (2026-11-25) - Fahrplaene wahlweise als Liste nach Jahr -->
+<Window x:Class="ZusiStart.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -323,6 +338,9 @@
         <MenuItem x:Name="TrainStartSettings" Command="{x:Static local:MainWindow.TrainStartSettingsCommand}"/>
         <MenuItem x:Name="MenuItemShowAll" Command="{x:Static local:MainWindow.ResetViewCommand}" />
         <MenuItem x:Name="MenuItemReload" Command="{x:Static local:MainWindow.ReloadCommand}" />
+        <!-- 8.8.4-osm.40: Roundtrip-Pruefung der Fahrplandateien -->
+        <MenuItem Header="Fahrplandateien prüfen (Lesen/Schreiben)…" Click="RoundtripPruefung_Click"
+                  ToolTip="Prüft, ob beim Lesen und Wiederschreiben von .fpn/.trn-Dateien Daten verloren gehen. Es wird keine Datei verändert."/>
         <MenuItem x:Name="MenuItemQuit" Command="{x:Static local:MainWindow.CommandQuit}" />
       </MenuItem>
       <MenuItem Header="_Zugtausch">
@@ -350,6 +368,12 @@
       </MenuItem>
 
       <MenuItem Header="_Info">
+        <!-- 8.8.4-osm.72: Logdatei oeffnen -->
+        <MenuItem Header="Logdatei öffnen" Click="LogdateiOeffnen_Click"
+                  ToolTip="Öffnet die aktuelle Logdatei von ZusiStart im Editor, z.B. um sie bei Problemen weiterzugeben."/>
+        <MenuItem Header="Log-Ordner öffnen" Click="LogOrdnerOeffnen_Click"
+                  ToolTip="Öffnet den Ordner mit den Logdateien im Explorer (ältere Tage liegen als ZusiStart.log.JJJJ-MM-TT daneben)."/>
+        <Separator/>  <!-- 8.8.4-osm.72 -->
         <MenuItem Command="{x:Static local:MainWindow.CommandAbout}"/>
       </MenuItem>
     </Menu>
@@ -467,8 +491,11 @@
           <!--<TabItem Header="{Binding Source='Fahrzeugsuche', Converter={StaticResource Loc}}" IsEnabled="{Binding AllVehicles_loaded}" ToolTip="{Binding Source='Suche nach Fahrzeugtyp in allen Strecken', Converter={StaticResource Loc}}">-->
           <ad:LayoutAnchorablePane x:Name="S1Z1T3">
             <ad:LayoutAnchorable x:Name="FahrzeugsucheAnchorable" Title="Fahrzeugsuche" ContentId="IdFahrzeugsuche">
-              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                <Grid VerticalAlignment="Top">
+              <!-- 8.8.4-osm.26: senkrecht kein aeusseres Scrollen mehr, damit die Lokliste eine begrenzte Hoehe bekommt und
+                   virtualisieren kann (vorher wurden alle Eintraege mit Bildern auf einmal im UI-Thread erzeugt).
+                   war: <ScrollViewer VerticalScrollBarVisibility="Auto" ...> und <Grid VerticalAlignment="Top"> -->
+              <ScrollViewer VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto">
+                <Grid VerticalAlignment="Stretch">
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -547,17 +574,46 @@
                     </Border>
                   </Grid>
                   <DockPanel Grid.Row="3">
-                    <Grid DockPanel.Dock="Top" Height="40">
+                    <!-- 8.8.4-osm.28: Hoehe automatisch, Statustext in eigener Zeile unter dem Button (war Height="40", Text rechts daneben) -->
+                    <Grid DockPanel.Dock="Top">
                       <Grid.RowDefinitions>
                         <RowDefinition Height="40"/>
+                        <RowDefinition Height="Auto"/>
                       </Grid.RowDefinitions>
                       <Button Command="{x:Static local:MainWindow.CreateVehicleListCommand}" CommandTarget="{Binding ElementName=window}" Content="Erzeuge Lokliste" HorizontalAlignment="Center" Style="{DynamicResource ZusiStartButtonStyle}" Visibility="Visible" Width="300"/>
+                      <!-- 8.8.4-osm.24/28: Fortschritt beim Erstellen im Hintergrund; ohne Text ausgeblendet -->
+                      <TextBlock Grid.Row="1" Text="{Binding LoklisteStatus}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                 Margin="6,0,6,4" Foreground="AntiqueWhite" IsHitTestVisible="False">
+                        <TextBlock.Style>
+                          <Style TargetType="{x:Type TextBlock}">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding LoklisteStatus}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
                     </Grid>
 
                     <Border Grid.Row="1" CornerRadius="6" Background="{DynamicResource Blue.Transparent.Background}" Padding="3" Margin="0,3,3,0">
-                      <ListBox Background="{x:Null}" IsSynchronizedWithCurrentItem="True" ItemsSource="{Binding FilteredVehicles, Mode=OneWay}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Auto" 
+                      <!-- 8.8.4-osm.21: PreviewMouseWheel reicht das Mausrad an den aeusseren ScrollViewer weiter -->
+                      <!-- 8.8.4-osm.28: IsSynchronizedWithCurrentItem="False" - sonst wird beim Fuellen automatisch die erste Lok gewaehlt
+                           und eine Zugsuche ausgeloest (ersetzt die Fahrplanliste, dauerte ~30 s); war "True" -->
+                      <ListBox x:Name="lbLokliste" Background="{x:Null}" IsSynchronizedWithCurrentItem="False" ItemsSource="{Binding FilteredVehicles, Mode=OneWay}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Auto" PreviewMouseWheel="MausradWeiterreichen_PreviewMouseWheel" PreviewMouseRightButtonDown="Lokliste_PreviewMouseRightButtonDown" 
                                  ItemContainerStyle="{DynamicResource ListBoxItemStyle}" BorderThickness="0"
-                                 SelectedItem="{Binding CurrentVehicleContainer}">
+                                 SelectedItem="{Binding CurrentVehicleContainer}"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="True"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 VirtualizingPanel.ScrollUnit="Pixel">
+                        <!-- 8.8.4-osm.26: eigene Scrollleiste + Virtualisierung (nur sichtbare Eintraege werden erzeugt) -->
+                        <!-- 8.8.4-osm.21: Loktausch direkt aus der Lokliste -->
+                        <ListBox.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="Zur Loktauschliste hinzufügen" Click="LokZurTauschliste_Click"
+                                      ToolTip="Die Lok erscheint danach unter Zugtausch → Loktausch → Lok tauschen als Austauschlok."/>
+                          </ContextMenu>
+                        </ListBox.ContextMenu>
                         <ListBox.ItemTemplate>
                           <DataTemplate>
                             <Border CornerRadius="6" Background="{DynamicResource Bright.Transparent.Background}" Padding="3">
@@ -611,38 +667,426 @@
           <!-- ============================= Zugsuche mit KI ======================= -->
 
           <ad:LayoutAnchorablePane x:Name="S1Z1T4">
-            <ad:LayoutAnchorable x:Name="KiSucheAnchorable" Title="KI-Zugsuche" ContentId="IdKIsuche">
+            <!-- 8.8.4-osm.38: war Title="KI-Zugsuche" -->
+            <ad:LayoutAnchorable x:Name="KiSucheAnchorable" Title="Suchformular" ContentId="IdKIsuche">
 
-              <!--<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">-->
-
+              <!-- 8.8.4-osm.35: KI-Zugsuche neu gestaltet (Statuszeile Ollama, Hilfe-Button, Beispiele, Ergebnis fuellt den Rest).
+                   Alter Aufbau (StackPanel mit festen Groessen):
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
               <StackPanel Orientation="Vertical" HorizontalAlignment="Left" Margin="0,13,0,0">
-                <TextBlock Text="{Binding Source='Einen Zug über KI suchen', Converter={StaticResource Loc}}" TextWrapping="Wrap" Foreground="AntiqueWhite" FontSize="14" HorizontalAlignment="Left" Padding="0,5,0,0" Margin="12,0,0,11"/>
-
-                <Label Content="Suchen nach" VerticalAlignment="Top" HorizontalContentAlignment="Left" Foreground="White" Margin="12,0,0,0" FontSize="14"/>
-
-                <TextBox x:Name="tbxKISearchText" Width="300" Foreground="black" HorizontalAlignment="Left" Text="" VerticalAlignment="Top" Margin="10,10,0,0" Visibility="Visible" Height="280" TextWrapping="Wrap"/>
-
-                <Button Command="{x:Static local:MainWindow.SearchKICommand}" HorizontalAlignment="Left" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Style="{DynamicResource ZusiStartButtonStyle}" IsDefault="True" Margin="0,0,0,0" VerticalAlignment="Center"/>
-
-                <!--<ScrollViewer
+              <TextBlock Text="{Binding Source='Einen Zug über KI suchen', Converter={StaticResource Loc}}" TextWrapping="Wrap" Foreground="AntiqueWhite" FontSize="14" HorizontalAlignment="Left" Padding="0,5,0,0" Margin="12,0,0,11"/>
+              <Label Content="Suchen nach" VerticalAlignment="Top" HorizontalContentAlignment="Left" Foreground="White" Margin="12,0,0,0" FontSize="14"/>
+              <TextBox x:Name="tbxKISearchText" Width="300" Foreground="black" HorizontalAlignment="Left" Text="" VerticalAlignment="Top" Margin="10,10,0,0" Visibility="Visible" Height="280" TextWrapping="Wrap"/>
+              <Button Command="{x:Static local:MainWindow.SearchKICommand}" HorizontalAlignment="Left" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Style="{DynamicResource ZusiStartButtonStyle}" IsDefault="True" Margin="0,0,0,0" VerticalAlignment="Center"/>
+              <ScrollViewer
               VerticalScrollBarVisibility="Auto"
               HorizontalScrollBarVisibility="Disabled"
               Margin="20"
               Height="150">
-                  <TextBlock x:Name="tbxKIResult" Foreground="black" Background="White"  HorizontalAlignment="Left" Text="" VerticalAlignment="Top" Margin="20,20,20,20" Visibility="Visible" Width="200" Height="250" TextWrapping="Wrap" Padding="10,10,10,10"/>
-                </ScrollViewer>-->
-                <TextBox x:Name="tbxKIResult"
-         Foreground="black"
-         Text=""
-         TextWrapping="Wrap"
-         VerticalScrollBarVisibility="Auto"
-         HorizontalScrollBarVisibility="Auto"
-         Margin="20"
-         Height="150"
-         IsReadOnly="True"
-         BorderThickness="0"
-         Background="White"/>
+              <TextBlock x:Name="tbxKIResult" Foreground="black" Background="White"  HorizontalAlignment="Left" Text="" VerticalAlignment="Top" Margin="20,20,20,20" Visibility="Visible" Width="200" Height="250" TextWrapping="Wrap" Padding="10,10,10,10"/>
+              </ScrollViewer>
+              <TextBox x:Name="tbxKIResult"
+              Foreground="black"
+              Text=""
+              TextWrapping="Wrap"
+              VerticalScrollBarVisibility="Auto"
+              HorizontalScrollBarVisibility="Auto"
+              Margin="20"
+              Height="150"
+              IsReadOnly="True"
+              BorderThickness="0"
+              Background="White"/>
               </StackPanel>
+              -->
+              <!-- 8.8.4-osm.38: KI-Zugsuche ersetzt durch "Zugsuche (Formular)". Die KI ist optional und fuellt nur das Formular aus.
+                   Die Felder erzeugen dieselbe JSON-Struktur wie die KI und werden von der vorhandenen CombineEngine ausgewertet.
+                   Ausgabe der Version osm.35 (ersetzt):
+              <Grid x:Name="grdKiSuche" Margin="6,8,6,6" Loaded="KiSuche_Loaded">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*" MinHeight="80"/>
+                </Grid.RowDefinitions>
+
+                 Titel 
+                <TextBlock Grid.Row="0" Text="{Binding Source='Einen Zug über KI suchen', Converter={StaticResource Loc}}" Foreground="AntiqueWhite" FontSize="16" FontWeight="SemiBold" Margin="4,0,0,8" TextWrapping="Wrap"/>
+
+                 Statuszeile Ollama 
+                <Border Grid.Row="1" CornerRadius="6" Padding="8,5" Background="{DynamicResource Blue.Transparent.Background}" BorderBrush="AntiqueWhite" BorderThickness="1">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Ellipse x:Name="ellKiStatus" Width="12" Height="12" Fill="Gray" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="tbKiStatus" Grid.Column="1" Text="Prüfe Ollama …" Foreground="White" FontSize="13" Margin="8,0,8,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button x:Name="btnOllamaHilfe" Content="Ollama einrichten …" Click="OllamaHilfe_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="6,2" Visibility="Collapsed"
+                              ToolTip="Erklärt, wie Ollama und das Sprachmodell installiert werden"/>
+                      <Button Content="↻" Click="OllamaPruefen_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="6,2" Margin="4,0,0,0" ToolTip="Ollama erneut prüfen"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                 Frage 
+                <TextBlock Grid.Row="2" Text="Frage" Foreground="White" FontSize="14" Margin="4,12,0,4"/>
+                <Border Grid.Row="3" CornerRadius="6" Background="White" BorderBrush="AntiqueWhite" BorderThickness="1" Padding="2">
+                  <Grid>
+                    <TextBox x:Name="tbxKISearchText" Foreground="Black" Background="Transparent" BorderThickness="0" FontSize="14" Padding="4"
+                             TextWrapping="Wrap" AcceptsReturn="False" MinHeight="70" MaxHeight="160" VerticalScrollBarVisibility="Auto"
+                             PreviewKeyDown="KiFrage_PreviewKeyDown"/>
+                    <TextBlock IsHitTestVisible="False" Foreground="Gray" FontSize="13" Margin="8,6,8,6" TextWrapping="Wrap"
+                               Text="Frage in normaler Sprache eingeben, z. B. „Güterzüge von Hagen nach Kassel“ – Enter startet die Suche.">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=tbxKISearchText}" Value="">
+                              <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </Grid>
+                </Border>
+
+                 Beispiele 
+                <WrapPanel Grid.Row="4" Margin="2,6,0,0">
+                  <TextBlock Text="Beispiele:" Foreground="AntiqueWhite" FontSize="12" Margin="2,2,6,2" VerticalAlignment="Center"/>
+                  <TextBlock Margin="0,2,10,2" FontSize="12"><Hyperlink Foreground="LightSkyBlue" Click="KiBeispiel_Click">Güterzüge von Hagen nach Kassel</Hyperlink></TextBlock>
+                  <TextBlock Margin="0,2,10,2" FontSize="12"><Hyperlink Foreground="LightSkyBlue" Click="KiBeispiel_Click">Personenzüge über Altenbeken mit Baureihe 218</Hyperlink></TextBlock>  8.8.4-osm.37: war "Personenzüge über Altenbeken mit einer 218" 
+                  <TextBlock Margin="0,2,10,2" FontSize="12"><Hyperlink Foreground="LightSkyBlue" Click="KiBeispiel_Click">RE-Züge nach 1990 mit mindestens 60 Minuten Fahrzeit</Hyperlink></TextBlock>  8.8.4-osm.37: war "RE-Züge nach 1990 mit mehr als einer Stunde Fahrzeit" 
+                </WrapPanel>
+
+                 Buttons 
+                <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,10,0,10">
+                  <Button x:Name="btnKiSuchen" Command="{x:Static local:MainWindow.SearchKICommand}" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}"
+                          Style="{DynamicResource ZusiStartButtonStyle}" IsDefault="True" MinWidth="120"/>
+                  <Button Content="Leeren" Click="KiLeeren_Click" Style="{DynamicResource ZusiStartButtonStyle}" Margin="8,0,0,0" ToolTip="Frage und Protokoll löschen"/>
+                </StackPanel>
+
+                 Ergebnis / Protokoll 
+                <DockPanel Grid.Row="6">
+                  <TextBlock DockPanel.Dock="Top" Text="Ergebnis und Protokoll" Foreground="White" FontSize="14" Margin="4,0,0,4"/>
+                  <Border CornerRadius="6" Background="White" BorderBrush="AntiqueWhite" BorderThickness="1" Padding="2">
+                    <TextBox x:Name="tbxKIResult" Foreground="Black" Background="Transparent" BorderThickness="0" Text="" IsReadOnly="True"
+                             FontFamily="Consolas" FontSize="12" Padding="4" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+                  </Border>
+                </DockPanel>
+              </Grid>
+              -->
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <Grid x:Name="grdKiSuche" Margin="6,8,6,6" Loaded="KiSuche_Loaded">
+                <Grid.Resources>
+                  <Style x:Key="ZfAbschnitt" TargetType="Border">
+                    <Setter Property="CornerRadius" Value="6"/>
+                    <Setter Property="Padding" Value="8,6,8,8"/>
+                    <Setter Property="Margin" Value="0,0,0,8"/>
+                    <Setter Property="Background" Value="{DynamicResource Blue.Transparent.Background}"/>
+                    <Setter Property="BorderBrush" Value="AntiqueWhite"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                  </Style>
+                  <Style x:Key="ZfTitel" TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="AntiqueWhite"/>
+                    <Setter Property="FontSize" Value="14"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="Margin" Value="0,0,0,4"/>
+                  </Style>
+                  <Style x:Key="ZfLabel" TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="Margin" Value="0,3,6,3"/>
+                  </Style>
+                  <Style x:Key="ZfText" TargetType="TextBox">
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="Height" Value="26"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <Setter Property="Margin" Value="0,3,0,3"/>
+                  </Style>
+                  <Style x:Key="ZfCombo" TargetType="ComboBox">
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="Height" Value="26"/>
+                    <Setter Property="IsEditable" Value="True"/>
+                    <Setter Property="IsTextSearchEnabled" Value="True"/>
+                    <Setter Property="IsTextSearchCaseSensitive" Value="False"/>
+                    <Setter Property="StaysOpenOnEdit" Value="True"/>
+                    <Setter Property="Margin" Value="0,3,0,3"/>
+                    <Setter Property="ItemsPanel">
+                      <Setter.Value>
+                        <ItemsPanelTemplate>
+                          <VirtualizingStackPanel/>
+                        </ItemsPanelTemplate>
+                      </Setter.Value>
+                    </Setter>
+                  </Style>
+                  <Style x:Key="ZfCheck" TargetType="CheckBox">
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="Margin" Value="0,3,12,3"/>
+                  </Style>
+                </Grid.Resources>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Titel -->
+                <TextBlock Grid.Row="0" Text="Züge nach mehreren Bedingungen suchen" Foreground="AntiqueWhite" FontSize="16" FontWeight="SemiBold" Margin="4,0,0,8" TextWrapping="Wrap"/>
+
+                <!-- optional: Formular mit KI ausfuellen -->
+                <Expander x:Name="expKi" Grid.Row="1" Margin="0,0,0,8" Foreground="AntiqueWhite" Expanded="KiExpander_Expanded" IsExpanded="False">
+                  <Expander.Header>
+                    <TextBlock Text="Mit KI ausfüllen (optional, benötigt Ollama)" Foreground="AntiqueWhite" FontSize="13"/>
+                  </Expander.Header>
+                  <Border Style="{StaticResource ZfAbschnitt}" Margin="0,6,0,0">
+                    <StackPanel>
+                      <!-- Statuszeile Ollama -->
+                      <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="ellKiStatus" Width="12" Height="12" Fill="Gray" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="tbKiStatus" Grid.Column="1" Text="Prüfe Ollama …" Foreground="White" FontSize="13" Margin="8,0,8,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                          <Button x:Name="btnOllamaHilfe" Content="Ollama einrichten …" Click="OllamaHilfe_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="6,2" Visibility="Collapsed"
+                                  ToolTip="Erklärt, wie Ollama und das Sprachmodell installiert werden"/>
+                          <Button Content="↻" Click="OllamaPruefen_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="6,2" Margin="4,0,0,0" ToolTip="Ollama erneut prüfen"/>
+                        </StackPanel>
+                      </Grid>
+
+                      <!-- Frage -->
+                      <Border CornerRadius="6" Background="White" BorderBrush="AntiqueWhite" BorderThickness="1" Padding="2">
+                        <Grid>
+                          <TextBox x:Name="tbxKISearchText" Foreground="Black" Background="Transparent" BorderThickness="0" FontSize="13" Padding="4"
+                                   TextWrapping="Wrap" AcceptsReturn="False" MinHeight="50" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                                   PreviewKeyDown="KiFrage_PreviewKeyDown"/>
+                          <TextBlock IsHitTestVisible="False" Foreground="Gray" FontSize="13" Margin="8,6,8,6" TextWrapping="Wrap"
+                                     Text="Suche als Satz eingeben, z. B. „Güterzüge von Hagen nach Kassel“. Die KI füllt damit das Formular aus.">
+                            <TextBlock.Style>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding Text, ElementName=tbxKISearchText}" Value="">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
+                        </Grid>
+                      </Border>
+
+                      <!-- Beispiele -->
+                      <WrapPanel Margin="2,6,0,0">
+                        <TextBlock Text="Beispiele:" Foreground="AntiqueWhite" FontSize="12" Margin="2,2,6,2" VerticalAlignment="Center"/>
+                        <TextBlock Margin="0,2,10,2" FontSize="12"><Hyperlink Foreground="LightSkyBlue" Click="KiBeispiel_Click">Güterzüge von Hagen nach Kassel</Hyperlink></TextBlock>
+                        <TextBlock Margin="0,2,10,2" FontSize="12"><Hyperlink Foreground="LightSkyBlue" Click="KiBeispiel_Click">Personenzüge über Altenbeken mit Baureihe 218</Hyperlink></TextBlock>
+                        <TextBlock Margin="0,2,10,2" FontSize="12"><Hyperlink Foreground="LightSkyBlue" Click="KiBeispiel_Click">RE-Züge nach 1990 mit mindestens 60 Minuten Fahrzeit</Hyperlink></TextBlock>
+                      </WrapPanel>
+
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
+                        <Button x:Name="btnKiSuchen" Command="{x:Static local:MainWindow.SearchKICommand}" Content="Formular ausfüllen"
+                                Style="{DynamicResource ZusiStartButtonStyle}" MinWidth="120" ToolTip="Die KI wandelt den Satz in Suchbedingungen um und trägt sie unten ein"/>
+                        <Button Content="Leeren" Click="KiLeeren_Click" Style="{DynamicResource ZusiStartButtonStyle}" Margin="8,0,0,0" ToolTip="Satz und Protokoll löschen"/>
+                      </StackPanel>
+
+                      <!-- Protokoll -->
+                      <TextBlock Text="Protokoll" Foreground="White" FontSize="12" Margin="2,2,0,2"/>
+                      <Border CornerRadius="6" Background="White" BorderBrush="AntiqueWhite" BorderThickness="1" Padding="2">
+                        <TextBox x:Name="tbxKIResult" Foreground="Black" Background="Transparent" BorderThickness="0" Text="" IsReadOnly="True"
+                                 FontFamily="Consolas" FontSize="11" Padding="4" TextWrapping="Wrap" Height="110"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </Expander>
+
+                <!-- Formular: alle Eingaben loesen die Live-Trefferzahl aus -->
+                <StackPanel x:Name="spZugsucheFormular" Grid.Row="2"
+                            TextBoxBase.TextChanged="ZsFormular_Geaendert"
+                            ToggleButton.Checked="ZsFormular_Geaendert" ToggleButton.Unchecked="ZsFormular_Geaendert"
+                            PreviewKeyDown="ZsFormular_PreviewKeyDown">
+
+                  <!-- Strecke -->
+                  <Border Style="{StaticResource ZfAbschnitt}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.ColumnSpan="3" Text="Strecke" Style="{StaticResource ZfTitel}"/>
+                      <TextBlock Grid.Row="1" Text="Von" Style="{StaticResource ZfLabel}"/>
+                      <ComboBox x:Name="cbZsVon" Grid.Row="1" Grid.Column="1" Style="{StaticResource ZfCombo}" DropDownOpened="ZsListe_DropDownOpened"
+                                ToolTip="Betriebsstelle, an der der Zug vorbeikommt, bevor er „Nach“ erreicht"/>
+                      <TextBlock Grid.Row="2" Text="Nach" Style="{StaticResource ZfLabel}"/>
+                      <ComboBox x:Name="cbZsNach" Grid.Row="2" Grid.Column="1" Style="{StaticResource ZfCombo}" DropDownOpened="ZsListe_DropDownOpened"/>
+                      <TextBlock Grid.Row="3" Text="Über" Style="{StaticResource ZfLabel}"/>
+                      <ComboBox x:Name="cbZsUeber" Grid.Row="3" Grid.Column="1" Style="{StaticResource ZfCombo}" DropDownOpened="ZsListe_DropDownOpened"
+                                ToolTip="Betriebsstelle eingeben und mit + oder Enter hinzufügen; mehrere sind möglich"/>
+                      <StackPanel Grid.Row="3" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="+" Click="ZsUeberHinzufuegen_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="6,0" Margin="4,0,6,0" ToolTip="Betriebsstelle hinzufügen"/>
+                        <CheckBox x:Name="chkZsNichtUeber" Content="nicht" Style="{StaticResource ZfCheck}" Margin="0" ToolTip="Züge, die NICHT über diese Betriebsstellen fahren"/>
+                      </StackPanel>
+                      <ItemsControl x:Name="icZsUeber" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border CornerRadius="4" Background="#FFD6E6FA" Padding="6,1,2,1" Margin="0,2,4,2">
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding}" FontSize="12" Foreground="#FF0C447C" VerticalAlignment="Center"/>
+                                <Button Content="✕" Click="ZsUeberEntfernen_Click" Tag="{Binding}" FontSize="10" Padding="3,0" Margin="4,0,0,0"
+                                        Background="Transparent" BorderThickness="0" Foreground="#FF0C447C" Cursor="Hand" ToolTip="Entfernen"/>
+                              </StackPanel>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Grid>
+                  </Border>
+
+                  <!-- Zug -->
+                  <Border Style="{StaticResource ZfAbschnitt}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.ColumnSpan="2" Text="Zug" Style="{StaticResource ZfTitel}"/>
+                      <WrapPanel Grid.Row="1" Grid.ColumnSpan="2">
+                        <CheckBox x:Name="chkZsPersonen" Content="Personenzüge" Style="{StaticResource ZfCheck}"/>
+                        <CheckBox x:Name="chkZsGueter" Content="Güterzüge" Style="{StaticResource ZfCheck}"/>
+                        <CheckBox x:Name="chkZsDeko" Content="Dekozüge" Style="{StaticResource ZfCheck}"/>
+                      </WrapPanel>
+                      <TextBlock Grid.Row="2" Text="Gattung" Style="{StaticResource ZfLabel}"/>
+                      <ComboBox x:Name="cbZsGattung" Grid.Row="2" Grid.Column="1" Style="{StaticResource ZfCombo}" DropDownOpened="ZsListe_DropDownOpened"
+                                ToolTip="z. B. RE; mehrere mit Komma trennen: RE, RB"/>
+                      <TextBlock Grid.Row="3" Text="Nummer" Style="{StaticResource ZfLabel}"/>
+                      <TextBox x:Name="tbxZsNummer" Grid.Row="3" Grid.Column="1" Style="{StaticResource ZfText}"
+                               ToolTip="Zugnummer oder Teil davon, z. B. 2134 oder RE 4711; mehrere mit Komma trennen"/>
+                    </Grid>
+                  </Border>
+
+                  <!-- Fahrzeug -->
+                  <Border Style="{StaticResource ZfAbschnitt}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.ColumnSpan="3" Text="Fahrzeug" Style="{StaticResource ZfTitel}"/>
+                      <TextBlock Grid.Row="1" Text="Baureihe" Style="{StaticResource ZfLabel}"/>
+                      <ComboBox x:Name="cbZsBaureihe" Grid.Row="1" Grid.Column="1" Style="{StaticResource ZfCombo}" DropDownOpened="ZsListe_DropDownOpened"
+                                ToolTip="Baureihe genau wie in den Fahrzeugdaten (Liste), z. B. 218"/>
+                      <CheckBox x:Name="chkZsNichtBaureihe" Grid.Row="1" Grid.Column="2" Content="nicht" Style="{StaticResource ZfCheck}" Margin="6,0,0,0"
+                                ToolTip="Züge OHNE diese Baureihe"/>
+                    </Grid>
+                  </Border>
+
+                  <!-- Fahrplan und Fahrzeit -->
+                  <Border Style="{StaticResource ZfAbschnitt}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="70"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="70"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.ColumnSpan="5" Text="Fahrplan und Fahrzeit" Style="{StaticResource ZfTitel}"/>
+                      <TextBlock Grid.Row="1" Text="Jahr" Style="{StaticResource ZfLabel}"/>
+                      <TextBox x:Name="tbxZsJahrVon" Grid.Row="1" Grid.Column="1" Style="{StaticResource ZfText}" ToolTip="Fahrplanjahr ab (einschließlich)"/>
+                      <TextBlock Grid.Row="1" Grid.Column="2" Text="–" Style="{StaticResource ZfLabel}" Margin="6,3,6,3"/>
+                      <TextBox x:Name="tbxZsJahrBis" Grid.Row="1" Grid.Column="3" Style="{StaticResource ZfText}" ToolTip="Fahrplanjahr bis (einschließlich)"/>
+                      <TextBlock Grid.Row="2" Text="Fahrzeit" Style="{StaticResource ZfLabel}"/>
+                      <TextBox x:Name="tbxZsDauerMin" Grid.Row="2" Grid.Column="1" Style="{StaticResource ZfText}" ToolTip="mindestens … Minuten"/>
+                      <TextBlock Grid.Row="2" Grid.Column="2" Text="–" Style="{StaticResource ZfLabel}" Margin="6,3,6,3"/>
+                      <TextBox x:Name="tbxZsDauerMax" Grid.Row="2" Grid.Column="3" Style="{StaticResource ZfText}" ToolTip="höchstens … Minuten"/>
+                      <TextBlock Grid.Row="2" Grid.Column="4" Text="min" Style="{StaticResource ZfLabel}" Margin="6,3,0,3"/>
+                    </Grid>
+                  </Border>
+
+                  <!-- weitere Bedingungen aus der KI, die das Formular nicht darstellen kann -->
+                  <Border x:Name="brdZsZusatz" Style="{StaticResource ZfAbschnitt}" Visibility="Collapsed" BorderBrush="Orange">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock x:Name="tbZsZusatz" Foreground="White" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                      <Button Grid.Column="1" Content="Entfernen" Click="ZsZusatzEntfernen_Click" Style="{DynamicResource ZusiStartButtonStyle}" FontSize="12" Padding="6,2" Margin="6,0,0,0"/>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+
+                <!-- Suchen / Zuruecksetzen / Trefferzahl -->
+                <Grid Grid.Row="3" Margin="0,2,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Button x:Name="btnZsSuchen" Content="Suchen" Click="ZsSuchen_Click" Style="{DynamicResource ZusiStartGreenButtonStyle}" MinWidth="100"
+                          ToolTip="Gefundene Züge in Fahrplan- und Zugliste anzeigen (Enter)"/>
+                  <Button Grid.Column="1" Content="Zurücksetzen" Click="ZsZuruecksetzen_Click" Style="{DynamicResource ZusiStartButtonStyle}" Margin="8,0,0,0"/>
+                  <TextBlock x:Name="tbZsTreffer" Grid.Column="2" Text="" Foreground="AntiqueWhite" FontSize="13" Margin="10,0,0,0"
+                             VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right"/>
+                </Grid>
+
+                <!-- erzeugtes JSON (zur Kontrolle) -->
+                <Expander Grid.Row="4" Foreground="AntiqueWhite">
+                  <Expander.Header>
+                    <TextBlock Text="Erzeugte Suchbedingungen (JSON)" Foreground="AntiqueWhite" FontSize="12"/>
+                  </Expander.Header>
+                  <Border CornerRadius="6" Background="White" BorderBrush="AntiqueWhite" BorderThickness="1" Padding="2" Margin="0,4,0,0">
+                    <TextBox x:Name="tbxZsJson" IsReadOnly="True" FontFamily="Consolas" FontSize="11" Padding="4" BorderThickness="0" Background="Transparent"
+                             TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto"/>
+                  </Border>
+                </Expander>
+              </Grid>
+              </ScrollViewer>
 
               <!--</ScrollViewer>-->
             </ad:LayoutAnchorable>
@@ -690,7 +1134,14 @@
                         </Style>
                       </Expander.Style>-->
 
-              <WrapPanel Orientation="Horizontal">
+              <!-- 8.8.4-osm.15: Schalter "Liste nach Jahr" ueber der Fahrplanliste -->
+              <DockPanel LastChildFill="True">
+              <CheckBox x:Name="chkFahrplanListe" DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,1,8,1"
+                        Content="Liste nach Jahr" Foreground="{DynamicResource Generic.Foreground}"
+                        ToolTip="Fahrpläne als Liste anzeigen, nach Fahrplanjahr gruppiert (neueste zuerst)"
+                        Checked="ChkFahrplanListe_Changed" Unchecked="ChkFahrplanListe_Changed"/>
+              <!-- 8.8.4-osm.30: <WrapPanel Orientation="Horizontal"> entfernt - er ordnete die Liste nur in ihrer gewuenschten Breite an,
+                   die nach dem Leeren/Neufuellen manchmal zu schmal blieb (ein Fahrplan pro Zeile). Die Liste fuellt jetzt den Bereich. -->
                 <ListBox x:Name="ListTimeTables" ItemsSource="{Binding Relations}" SelectedItem="{Binding SelectedTimeTableRelation}" BorderThickness="0" Margin="1,0,0,1" Background="{x:Null}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" Grid.Row="1" IsSynchronizedWithCurrentItem="True" 
                              Visibility="{Binding Relations.Count, ConverterParameter=0, Converter={StaticResource CountToVisibilityConverter}, Mode=OneWay}"
@@ -700,6 +1151,54 @@
                     <TextBlock Text="{Binding}" />
                   </ListBox.ToolTip>
                   <ListBox.Resources>
+                    <!-- 8.8.4-osm.15: Ressourcen fuer die Listenansicht (werden im Code umgeschaltet) -->
+                    <ItemsPanelTemplate x:Key="FplPanelListe">
+                      <StackPanel IsItemsHost="True" Orientation="Vertical"/>
+                    </ItemsPanelTemplate>
+                    <!-- 8.8.4-osm.32: Button-Ansicht ebenfalls als Ressource (wird bei jedem Umschalten gesetzt) -->
+                    <ItemsPanelTemplate x:Key="FplPanelButtons">
+                      <WrapPanel IsItemsHost="True" Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                    <DataTemplate x:Key="FplListeTemplate">
+                      <StackPanel Orientation="Horizontal" ToolTip="{Binding Hint}">
+                        <TextBlock Text="{Binding TimeTableName}"/>
+                        <TextBlock Text="{Binding Hint}" Margin="12,0,0,0" Opacity="0.65"/>
+                      </StackPanel>
+                    </DataTemplate>
+                    <Style x:Key="FplListeItemStyle" TargetType="{x:Type ListBoxItem}">
+                      <Setter Property="Tag" Value="{Binding Tag, ElementName=ListTimeTables}" />
+                      <Setter Property="Foreground" Value="{DynamicResource Generic.Foreground}"/>
+                      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                      <Setter Property="ContextMenu">
+                        <Setter.Value>
+                          <ContextMenu>
+                            <MenuItem Header="Pfad kopieren"
+                                  Command="{Binding PlacementTarget.Tag.TTcopyPathCommand,
+                                  RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}" />
+                          </ContextMenu>
+                        </Setter.Value>
+                      </Setter>
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                            <Border x:Name="brd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="6,1,3,1" Margin="0,0,0,1">
+                              <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" SnapsToDevicePixels="True"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" TargetName="brd" Value="{DynamicResource Bright2.Transparent.Background}"/>
+                              </Trigger>
+                              <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" TargetName="brd" Value="{DynamicResource Bright2.Transparent.Background}"/>
+                                <Setter Property="BorderBrush" TargetName="brd" Value="Gold"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
                     <Style TargetType="{x:Type ListBoxItem}">
                       <Setter Property="Tag" Value="{Binding Tag, ElementName=ListTimeTables}" />
                       <Setter Property="Background" Value="{x:Null}"/>
@@ -738,6 +1237,22 @@
 
                     </Style>
                   </ListBox.Resources>
+                  <!-- 8.8.4-osm.15: Jahres-Ueberschriften, nur aktiv wenn im Code gruppiert wird ("Liste nach Jahr") -->
+                  <ListBox.GroupStyle>
+                    <GroupStyle>
+                      <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="Gold" Margin="2,6,0,2"/>
+                        </DataTemplate>
+                      </GroupStyle.HeaderTemplate>
+                      <!-- 8.8.4-osm.34: Eintraege eines Jahres in Spalten (ItemWidth wird im Code gesetzt, 1-3 Spalten) -->
+                      <GroupStyle.Panel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                      </GroupStyle.Panel>
+                    </GroupStyle>
+                  </ListBox.GroupStyle>
                   <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
                       <WrapPanel IsItemsHost="True" Orientation="Horizontal"/>
@@ -766,7 +1281,8 @@
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-              </WrapPanel>
+              <!-- </WrapPanel> 8.8.4-osm.30 entfernt -->
+              </DockPanel> <!-- 8.8.4-osm.15 -->
               <!--</Expander>
                   </Border>
 
@@ -844,13 +1360,27 @@ Map data from
                   <Button Command="{x:Static local:MainWindow.StartFavTrainCommand}" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Style="{DynamicResource DialogButtonStyle}" Margin="6,6,6,6"/>
                   <!--<Button x:Name="BtnEditComment"  Command="{x:Static local:MainWindow.EditFavoriteCommentCommand}" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Style="{DynamicResource DialogButtonStyle}" Margin="6,6,6,6" HorizontalAlignment="Right"/>-->
                   <Button x:Name="BtnEditComment"  Command="{x:Static local:MainWindow.EditFavoriteCommentCommand}" Content="{Binding EditCommentButtonText, ElementName=window}" Style="{DynamicResource DialogButtonStyle}" Margin="6,6,6,6" HorizontalAlignment="Right"/>
+                  <!-- 8.8.4-osm.71: gewaehlten Favoriten direkt als ausgewaehlten Zug uebernehmen -->
+                  <CheckBox x:Name="chkFavZugDirekt" Content="Zug direkt übernehmen" Foreground="White" VerticalAlignment="Center" Margin="6,6,6,6"
+                            Checked="FavZugDirekt_Changed" Unchecked="FavZugDirekt_Changed"
+                            ToolTip="Ein gewählter Favorit wird sofort als ausgewählter Zug übernommen und kann mit &quot;Ausgewählten Zug fahren&quot; gestartet werden."/>
 
                 </StackPanel>
+                <!-- 8.8.4-osm.22: Filter ueber der Favoritenliste -->
+                <DockPanel DockPanel.Dock="Top" Margin="6,0,6,4">
+                  <TextBlock Text="Filter:" Foreground="White" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                  <Button DockPanel.Dock="Right" Content="✕" Padding="6,0" Margin="4,0,0,0" Click="FavoritenFilterLeeren_Click" ToolTip="Filter leeren"/>
+                  <TextBox x:Name="tbFavoritenFilter" VerticalContentAlignment="Center" TextChanged="FavoritenFilter_TextChanged"
+                           ToolTip="Durchsucht Zug, Fahrplan, Kommentar und Gruppe"/>
+                </DockPanel>
                 <Border x:Name="brdRecent" Panel.ZIndex="1" Background="{DynamicResource Blue.Transparent.Background}" CornerRadius="6" Padding="0,1,0,3"
         Visibility="Visible" >
-                  <ListBox BorderThickness="0" Background="Transparent"
+                  <!-- 8.8.4-osm.22: Name, Rechtsklick waehlt aus, Kontextmenue und Gruppierung -->
+                  <ListBox x:Name="lbFavoriten" BorderThickness="0" Background="Transparent"
+             PreviewMouseRightButtonDown="Lokliste_PreviewMouseRightButtonDown"
              ItemsSource="{Binding RecentTrains}"
              SelectedItem="{Binding SelectedRecentTrain, Mode=TwoWay}"
+             SelectionChanged="LbFavoriten_SelectionChanged"
              HorizontalContentAlignment="Stretch"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.Resources>
@@ -878,6 +1408,37 @@ Map data from
                         </Setter>
                       </Style>
                     </ListBox.Resources>
+                    <!-- 8.8.4-osm.22 -->
+                    <ListBox.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Gruppe festlegen…" Click="FavoritGruppeFestlegen_Click"/>
+                        <MenuItem Header="Aus Gruppe entfernen" Click="FavoritGruppeEntfernen_Click"/>
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.GroupStyle>
+                      <GroupStyle>
+                        <GroupStyle.ContainerStyle>
+                          <Style TargetType="{x:Type GroupItem}">
+                            <Setter Property="Template">
+                              <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type GroupItem}">
+                                  <Expander IsExpanded="True" Foreground="White" Margin="0,2,0,2"
+                                            Loaded="FavoritenGruppe_Loaded" Expanded="FavoritenGruppe_Umgeschaltet" Collapsed="FavoritenGruppe_Umgeschaltet">
+                                    <Expander.Header>
+                                      <TextBlock FontWeight="Bold" Foreground="Gold">
+                                        <Run Text="{Binding Name, Mode=OneWay}"/>
+                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='({0})'}"/>
+                                      </TextBlock>
+                                    </Expander.Header>
+                                    <ItemsPresenter/>
+                                  </Expander>
+                                </ControlTemplate>
+                              </Setter.Value>
+                            </Setter>
+                          </Style>
+                        </GroupStyle.ContainerStyle>
+                      </GroupStyle>
+                    </ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                       <DataTemplate>
                         <ctrls:TimeTableInfoControl3 Source="{Binding Train}" UseCounter="{Binding Used}" TimeTableName="{Binding TimeTableName}" Comment="{Binding Comment, Mode=TwoWay}"/>

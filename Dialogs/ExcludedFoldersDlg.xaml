@@ -29,12 +29,13 @@
       </Border>
 
       <TextBlock Grid.Row="1" TextWrapping="Wrap" MaxWidth="450" Margin="0,12,0,0" FontSize="10"
-                 Text="{Binding Source='Hier können beliebige Ordner angegeben werden, die bei der Suche nach Zusi-Daten (z. B. Fahrplänen) übersprungen werden sollen.', Converter={StaticResource Loc}}"/>
+                 Text="{Binding Source='Hier können beliebige Ordner/Fahrpläne angegeben werden, die bei der Suche nach Zusi-Daten übersprungen werden sollen.', Converter={StaticResource Loc}}"/>
 
       <ListBox x:Name="ListBox_ExcludedFolders" Grid.Row="3" Margin="0,12,0,0" MinWidth="450" Background="White" SelectionChanged="ListBox_ExcludedFolders_SelectionChanged"/>
 
       <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
         <Button Click="AddFolder_Click" Content="{Binding Source='Ordner hinzufügen...', Converter={StaticResource Loc}}" Style="{StaticResource ZusiStartGreenButtonStyle}" Margin="0,0,6,0"/>
+        <Button Click="AddFile_Click" Content="{Binding Source='Fahrplandatei hinzufügen...', Converter={StaticResource Loc}}" Style="{StaticResource ZusiStartGreenButtonStyle}" Margin="0,0,6,0"/>
         <Button x:Name="Button_Remove" Click="RemoveFolder_Click" Content="{Binding Source='Entfernen', Converter={StaticResource Loc}}" Style="{StaticResource ZusiStartRedButtonStyle}" IsEnabled="False"/>
       </StackPanel>
 

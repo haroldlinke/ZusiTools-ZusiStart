@@ -1,4 +1,8 @@
-﻿using System;
+﻿// LoadingWindow.xaml.cs
+// Version: 8.8.4-osm.65 (2026-11-28) - Strecken werden mit der ZusiKlassenlib2 gelesen (NetzLader, parallel) statt mit ZusiBfpl.dll
+// Version: 8.8.4-osm.16 (2026-11-25) - beide Ladefenster werden immer geschlossen (sonst beendet sich ZusiStart nicht mehr)
+// Version: 8.8.4-osm.5 (2026-11-24) - Fortschrittsbalken mit Prozentwert (BerechneFortschritt)
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -13,7 +17,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 //using ZusiCLIProject.FileLibrary.Zusi3;
 using ZusiCLIProject.Routegraph2;
-using ZusiCLIProject.FileLibrary.Zusi3;
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell;   // 8.8.4-osm.65
 
 
 namespace Z8Routegraph2n
@@ -65,6 +70,8 @@ namespace Z8Routegraph2n
 
 
 		/** Liefert eine Liste von ST3-Dateien in diesem Verzeichnis zurueck. */
+		// 8.8.4-osm.65: ohne ZusiBfpl.Datei - liegt ein Ordner in einem Datenverzeichnis, wird derselbe relative Ordner
+		// in allen Datenverzeichnissen durchsucht (offizielle und eigene Daten)
 		private IEnumerable<string>? FindeSt3Rekursiv(IEnumerable<string> zusiDataDirs, IEnumerable<string>? ordnernamen, string filter)
 		{
 			if (ordnernamen == null)
@@ -72,39 +79,77 @@ namespace Z8Routegraph2n
 			var value = new List<string>();
 			foreach (var dateiname in ordnernamen)
 			{
-				var dat = new Datei();
-				dat.Dateiname = dateiname;
+				if (m_canceling)
+					return null;
+				string? relativ = null;
 				foreach (var pfad1 in zusiDataDirs)
 				{
-					if (m_canceling)
-						return null;
-					if (!dat.Dateiname.ToLower().StartsWith(pfad1.ToLower()))
-						continue;
-					dat.Dateiname = dateiname.Substring(pfad1.Length);
-					if (dat.Dateiname.StartsWith("\\"))
-						dat.Dateiname = dat.Dateiname.Substring(1);
-
-					foreach (var pfad2 in zusiDataDirs)
+					string basis = pfad1.TrimEnd('\\') + "\\";
+					if (dateiname.StartsWith(basis, StringComparison.OrdinalIgnoreCase) || string.Equals(dateiname.TrimEnd('\\'), pfad1.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
 					{
-						if (m_canceling)
-							return null;
-						var pfad3 = System.IO.Path.Combine(pfad2, dat.Dateiname);
-						if (!System.IO.Directory.Exists(pfad3))
-							continue;
-						FindeSt3RekursivIntern(pfad3, filter, value);
+						relativ = dateiname.Length > basis.Length ? dateiname.Substring(basis.Length) : "";
+						break;
 					}
-					goto exitForDateiname;
 				}
+				if (relativ == null)
+				{
+					FindeSt3RekursivIntern(dateiname, filter, value);
+					continue;
+				}
+				foreach (var pfad2 in zusiDataDirs)
 				{
 					if (m_canceling)
 						return null;
-					FindeSt3RekursivIntern(dateiname, filter, value);
+					var pfad3 = System.IO.Path.Combine(pfad2, relativ);
+					if (!System.IO.Directory.Exists(pfad3))
+						continue;
+					FindeSt3RekursivIntern(pfad3, filter, value);
 				}
-				exitForDateiname:
-				;
 			}
 			return value;
 		}
+		// 8.8.4-osm.65: bisherige Fassung mit ZusiCLIProject.FileLibrary.Zusi3.Datei:
+//		/** Liefert eine Liste von ST3-Dateien in diesem Verzeichnis zurueck. */
+//		private IEnumerable<string>? FindeSt3Rekursiv(IEnumerable<string> zusiDataDirs, IEnumerable<string>? ordnernamen, string filter)
+//		{
+//			if (ordnernamen == null)
+//				return null;
+//			var value = new List<string>();
+//			foreach (var dateiname in ordnernamen)
+//			{
+//				var dat = new Datei();
+//				dat.Dateiname = dateiname;
+//				foreach (var pfad1 in zusiDataDirs)
+//				{
+//					if (m_canceling)
+//						return null;
+//					if (!dat.Dateiname.ToLower().StartsWith(pfad1.ToLower()))
+//						continue;
+//					dat.Dateiname = dateiname.Substring(pfad1.Length);
+//					if (dat.Dateiname.StartsWith("\\"))
+//						dat.Dateiname = dat.Dateiname.Substring(1);
+//
+//					foreach (var pfad2 in zusiDataDirs)
+//					{
+//						if (m_canceling)
+//							return null;
+//						var pfad3 = System.IO.Path.Combine(pfad2, dat.Dateiname);
+//						if (!System.IO.Directory.Exists(pfad3))
+//							continue;
+//						FindeSt3RekursivIntern(pfad3, filter, value);
+//					}
+//					goto exitForDateiname;
+//				}
+//				{
+//					if (m_canceling)
+//						return null;
+//					FindeSt3RekursivIntern(dateiname, filter, value);
+//				}
+//				exitForDateiname:
+//				;
+//			}
+//			return value;
+//		}
 		private void FindeSt3RekursivIntern(string dir, string filter, List<string> value)
 		{
 			if (m_canceling)
@@ -122,189 +167,219 @@ namespace Z8Routegraph2n
 
 
 		/** Oeffnet Streckendateien und fuegt sie zur Liste der offenen Strecken hinzu. */
-		private void OeffneStrecken(IEnumerable<string> zusiDataDirs, IEnumerable<string> dateinamen, Streckennetz streckennetz, bool anfuegen, System.Threading.SynchronizationContext synchronizationContext)
+		// 8.8.4-osm.65: Lesen und Verknuepfen ueber NetzLader (ZusiKlassenlib2) statt ZusiBfpl.dll
+		private void OeffneStrecken(IEnumerable<string> zusiDataDirs, IEnumerable<string> dateinamen, Streckennetz streckennetz, bool anfuegen, bool ausDatenverzeichnis, System.Threading.SynchronizationContext synchronizationContext)
 		{
 			m_sucheStrNum = dateinamen.Count();
 			m_sucheStrAt = DateTime.Now;
 			m_sucheStrDone = true;
 			var messages = new List<string>();
-			bool hasErrors = false;
 
-			var datList = new List<Datei>();
-			var bufA = new Dictionary<string, Task<Zusi>>(System.StringComparer.InvariantCultureIgnoreCase);
-			if (anfuegen)
-				foreach (var kv in streckennetz)
-					bufA.Add(kv.Key, Task<Zusi>.FromResult(kv.Value.ParentBuffer));
-			foreach (var dateiname in dateinamen)
-			{
-				if (m_canceling)
-					return;
-				var dat = new ZusiCLIProject.FileLibrary.Zusi3.Datei();
-				dat.Dateiname = dateiname;
-				foreach (var pfad1 in zusiDataDirs)
-				{
-					if (!dat.Dateiname.ToLower().StartsWith(pfad1.ToLower()))
-						continue;
-					dat.Dateiname = dateiname.Substring(pfad1.Length);
-					if (dat.Dateiname.StartsWith("\\"))
-						dat.Dateiname = dat.Dateiname.Substring(1);
-					if (dateiname.ToLower() != Datei.TryFindFirstExistingFile(zusiDataDirs, dat.Dateiname).ToLower())
-						messages.Add("Datei " + dat.Dateiname + " wird aus den Eigenen Daten geladen.");
-					if (bufA.ContainsKey(dat.Dateiname))
-						messages.Add("Datei " + dat.Dateiname + " bereits geladen.");
-					break;
-				}
-				datList.Add(dat);
-			}
-			var datListNoAddList = new List<Datei>();
-			while ((datListNoAddList.Count + datList.Count) > 0)
-			{
-				if (m_canceling)
-					return;
-				while (datList.Count > 0)
-				{
-					if (m_canceling)
-						return;
-					Datei dat = datList[0];
-					datList.RemoveAt(0);
-					dat.LoadAsync(zusiDataDirs, bufA);
-					datListNoAddList.Add(dat);
-				}
-				if (datListNoAddList.Count > 0)
-				{
-					Datei dat = datListNoAddList[0];
-					datListNoAddList.RemoveAt(0);
-
-					try
-					{
-						if (dat.Content.Fahrplaene.Length > 0)
-							m_ladeFpnNum++;
-						else
-							m_ladeStrNum++;
-						foreach (var f1 in dat.Content.Fahrplaene) //Der Aufruf von dat.Content sorgt dafür, dass das Loading finalisiert wird.
-						{
-							foreach (var fs1 in f1.Streckendateien)
-							{
-								++m_sucheStrNum;
-								datList.Add(fs1.Datei);
-							}
-						}
-					}
-					catch (Exception ex)
-					{
-						messages.Add("Fehler beim Laden von " + dat.Dateiname + " (" + ex.Message + ")");
-						hasErrors = true;
-					}
-
-				}
-			}
+			m_fortschritt = new NetzLadeFortschritt { Gefunden = m_sucheStrNum, Abbrechen = () => m_canceling };
+			bool ok = NetzLader.Lade(dateinamen, streckennetz, anfuegen, ausDatenverzeichnis, m_fortschritt, messages, out bool hasErrors);
 			m_ladeStrAt = DateTime.Now;
 			m_ladeStrDone = true;
-			var buf = new Dictionary<string, Zusi>(System.StringComparer.InvariantCultureIgnoreCase);
-			foreach (var kv in bufA)
-			{
-				if (!kv.Value.IsFaulted)
-					buf.Add(kv.Key, kv.Value.Result);
-			}
-			var clearBuf = new List<string>();
-			foreach (var b in buf)
-			{
-				if (m_canceling)
-					return;
-				try
-				{
-					var sub = b.Value.CollectDateiSubmemberExceptHauptlandschaft();
-					foreach (var dat1 in sub)
-					{
-						dat1.Peek(buf);
-					}
-					b.Value.FillParentBuffer();
-				}
-				catch (Exception ex)
-				{
-					messages.Add("Fehler beim Vorbereiten von " + b.Key + " (" + ex.Message + ")");
-					hasErrors = true;
-					clearBuf.Add(b.Key);
-				}
-				++m_linkStrNum;
-			}
-			foreach (string b in clearBuf)
-				buf.Remove(b);
-			clearBuf.Clear();
-			foreach (var b in buf)
-			{
-				try
-				{
-					foreach (Strecke s in b.Value.Strecken)
-					{
-						s.UpdateBufferIfInvalidated();
-						s.LoadReferenzenDestinationBuffer();
-						foreach (Strecke.Referenz.Eintrag e in b.Value.CollectReferenzSubmember())
-						{
-							e.TryLoad(s);
-						}
-					}
-				}
-				catch (Exception ex)
-				{
-					messages.Add("Fehler beim Linken von " + b.Key + " (" + ex.Message + ")");
-					hasErrors = true;
-					clearBuf.Add(b.Key);
-				}
-				++m_linkStrNum;
-			}
-			foreach (var b in buf)
-			{
-				try
-				{
-					foreach (Strecke s in b.Value.Strecken)
-					{
-						s.RefreshStreckenelementNachfolgerBuffer(delegate (int src, Datei d1, int target) { });
-					}
-				}
-				catch (Exception ex)
-				{
-					messages.Add("Fehler beim Linken von " + b.Key + " (" + ex.Message + ")");
-					hasErrors = true;
-					clearBuf.Add(b.Key);
-				}
-				++m_linkStrNum;
-			}
-			foreach (string b in clearBuf)
-				buf.Remove(b);
-			clearBuf.Clear();
-			var streckenMitUtmPunkt = new Dictionary<string, Zusi>(System.StringComparer.InvariantCultureIgnoreCase);
-			foreach (var b in buf)
-			{
-				foreach (Strecke s in b.Value.Strecken)
-				{
-					if (s.UTMPoint.Zone != 0 && !streckenMitUtmPunkt.ContainsKey(b.Key))
-						streckenMitUtmPunkt.Add(b.Key, b.Value);
-				}
-			}
-
-
 			m_linkStrAt = DateTime.Now;
 			m_linkStrAfterDialogAt = m_linkStrAt;
 			m_linkStrDone = true;
-			var timeDiff = m_linkStrAt.Subtract(m_sucheStrAt);
-			System.Diagnostics.Debug.WriteLine("Lesen + Linken der Strecke in {0}", timeDiff);
+			System.Diagnostics.Debug.WriteLine("Lesen + Linken der Strecke in {0}", m_linkStrAt.Subtract(m_sucheStrAt));
+			if (!ok)
+				return;
 
 			if (messages.Count > 0)
 				//WPF bekommt es offenbar nicht hin, die MessageBox mit Visuellen Stilen zu zeichnen...
-				//System.Windows.Application.Current.Dispatcher.Invoke(delegate ()
 				synchronizationContext.Send(delegate(object? o)
 				{
-					System.Windows.Forms.MessageBox.Show((hasErrors ? "Fehler beim Laden:" : "Hinweis:") + "\r\n" + string.Join("\r\n", messages.ToArray()), hasErrors ? "Fehler beim Laden:" : "Hinweis:");
+					System.Windows.Forms.MessageBox.Show((hasErrors ? "Fehler beim Laden:" : "Hinweis:") + "\r\n" + string.Join("\r\n", messages.Take(40)) + (messages.Count > 40 ? "\r\n..." : ""), hasErrors ? "Fehler beim Laden:" : "Hinweis:");
 				}, null);
 			m_linkStrAfterDialogAt = DateTime.Now;
-			if (!anfuegen)
-				streckennetz.Clear();
-			streckennetz.AddByBuffer((streckenMitUtmPunkt.Count > 0) ? streckenMitUtmPunkt : buf);
-
-			//ActionModulAnfuegen.IsEnabled = !m_streckennetz.IsEmpty;
-			//ActionOrdnerAnfuegen.IsEnabled = !m_streckennetz.IsEmpty;
 		}
+		private NetzLadeFortschritt? m_fortschritt; // 8.8.4-osm.65
+		// 8.8.4-osm.65: bisherige Fassung mit ZusiBfpl.dll (Datei.LoadAsync, FillParentBuffer, RefreshStreckenelementNachfolgerBuffer):
+//		/** Oeffnet Streckendateien und fuegt sie zur Liste der offenen Strecken hinzu. */
+//		private void OeffneStrecken(IEnumerable<string> zusiDataDirs, IEnumerable<string> dateinamen, Streckennetz streckennetz, bool anfuegen, System.Threading.SynchronizationContext synchronizationContext)
+//		{
+//			m_sucheStrNum = dateinamen.Count();
+//			m_sucheStrAt = DateTime.Now;
+//			m_sucheStrDone = true;
+//			var messages = new List<string>();
+//			bool hasErrors = false;
+//
+//			var datList = new List<Datei>();
+//			var bufA = new Dictionary<string, Task<Zusi>>(System.StringComparer.InvariantCultureIgnoreCase);
+//			if (anfuegen)
+//				foreach (var kv in streckennetz)
+//					bufA.Add(kv.Key, Task<Zusi>.FromResult(kv.Value.ParentBuffer));
+//			foreach (var dateiname in dateinamen)
+//			{
+//				if (m_canceling)
+//					return;
+//				var dat = new ZusiCLIProject.FileLibrary.Zusi3.Datei();
+//				dat.Dateiname = dateiname;
+//				foreach (var pfad1 in zusiDataDirs)
+//				{
+//					if (!dat.Dateiname.ToLower().StartsWith(pfad1.ToLower()))
+//						continue;
+//					dat.Dateiname = dateiname.Substring(pfad1.Length);
+//					if (dat.Dateiname.StartsWith("\\"))
+//						dat.Dateiname = dat.Dateiname.Substring(1);
+//					if (dateiname.ToLower() != Datei.TryFindFirstExistingFile(zusiDataDirs, dat.Dateiname).ToLower())
+//						messages.Add("Datei " + dat.Dateiname + " wird aus den Eigenen Daten geladen.");
+//					if (bufA.ContainsKey(dat.Dateiname))
+//						messages.Add("Datei " + dat.Dateiname + " bereits geladen.");
+//					break;
+//				}
+//				datList.Add(dat);
+//			}
+//			var datListNoAddList = new List<Datei>();
+//			while ((datListNoAddList.Count + datList.Count) > 0)
+//			{
+//				if (m_canceling)
+//					return;
+//				while (datList.Count > 0)
+//				{
+//					if (m_canceling)
+//						return;
+//					Datei dat = datList[0];
+//					datList.RemoveAt(0);
+//					dat.LoadAsync(zusiDataDirs, bufA);
+//					datListNoAddList.Add(dat);
+//				}
+//				if (datListNoAddList.Count > 0)
+//				{
+//					Datei dat = datListNoAddList[0];
+//					datListNoAddList.RemoveAt(0);
+//
+//					try
+//					{
+//						if (dat.Content.Fahrplaene.Length > 0)
+//							m_ladeFpnNum++;
+//						else
+//							m_ladeStrNum++;
+//						foreach (var f1 in dat.Content.Fahrplaene) //Der Aufruf von dat.Content sorgt dafür, dass das Loading finalisiert wird.
+//						{
+//							foreach (var fs1 in f1.Streckendateien)
+//							{
+//								++m_sucheStrNum;
+//								datList.Add(fs1.Datei);
+//							}
+//						}
+//					}
+//					catch (Exception ex)
+//					{
+//						messages.Add("Fehler beim Laden von " + dat.Dateiname + " (" + ex.Message + ")");
+//						hasErrors = true;
+//					}
+//
+//				}
+//			}
+//			m_ladeStrAt = DateTime.Now;
+//			m_ladeStrDone = true;
+//			var buf = new Dictionary<string, Zusi>(System.StringComparer.InvariantCultureIgnoreCase);
+//			foreach (var kv in bufA)
+//			{
+//				if (!kv.Value.IsFaulted)
+//					buf.Add(kv.Key, kv.Value.Result);
+//			}
+//			var clearBuf = new List<string>();
+//			foreach (var b in buf)
+//			{
+//				if (m_canceling)
+//					return;
+//				try
+//				{
+//					var sub = b.Value.CollectDateiSubmemberExceptHauptlandschaft();
+//					foreach (var dat1 in sub)
+//					{
+//						dat1.Peek(buf);
+//					}
+//					b.Value.FillParentBuffer();
+//				}
+//				catch (Exception ex)
+//				{
+//					messages.Add("Fehler beim Vorbereiten von " + b.Key + " (" + ex.Message + ")");
+//					hasErrors = true;
+//					clearBuf.Add(b.Key);
+//				}
+//				++m_linkStrNum;
+//			}
+//			foreach (string b in clearBuf)
+//				buf.Remove(b);
+//			clearBuf.Clear();
+//			foreach (var b in buf)
+//			{
+//				try
+//				{
+//					foreach (Strecke s in b.Value.Strecken)
+//					{
+//						s.UpdateBufferIfInvalidated();
+//						s.LoadReferenzenDestinationBuffer();
+//						foreach (Strecke.Referenz.Eintrag e in b.Value.CollectReferenzSubmember())
+//						{
+//							e.TryLoad(s);
+//						}
+//					}
+//				}
+//				catch (Exception ex)
+//				{
+//					messages.Add("Fehler beim Linken von " + b.Key + " (" + ex.Message + ")");
+//					hasErrors = true;
+//					clearBuf.Add(b.Key);
+//				}
+//				++m_linkStrNum;
+//			}
+//			foreach (var b in buf)
+//			{
+//				try
+//				{
+//					foreach (Strecke s in b.Value.Strecken)
+//					{
+//						s.RefreshStreckenelementNachfolgerBuffer(delegate (int src, Datei d1, int target) { });
+//					}
+//				}
+//				catch (Exception ex)
+//				{
+//					messages.Add("Fehler beim Linken von " + b.Key + " (" + ex.Message + ")");
+//					hasErrors = true;
+//					clearBuf.Add(b.Key);
+//				}
+//				++m_linkStrNum;
+//			}
+//			foreach (string b in clearBuf)
+//				buf.Remove(b);
+//			clearBuf.Clear();
+//			var streckenMitUtmPunkt = new Dictionary<string, Zusi>(System.StringComparer.InvariantCultureIgnoreCase);
+//			foreach (var b in buf)
+//			{
+//				foreach (Strecke s in b.Value.Strecken)
+//				{
+//					if (s.UTMPoint.Zone != 0 && !streckenMitUtmPunkt.ContainsKey(b.Key))
+//						streckenMitUtmPunkt.Add(b.Key, b.Value);
+//				}
+//			}
+//
+//
+//			m_linkStrAt = DateTime.Now;
+//			m_linkStrAfterDialogAt = m_linkStrAt;
+//			m_linkStrDone = true;
+//			var timeDiff = m_linkStrAt.Subtract(m_sucheStrAt);
+//			System.Diagnostics.Debug.WriteLine("Lesen + Linken der Strecke in {0}", timeDiff);
+//
+//			if (messages.Count > 0)
+//				//WPF bekommt es offenbar nicht hin, die MessageBox mit Visuellen Stilen zu zeichnen...
+//				//System.Windows.Application.Current.Dispatcher.Invoke(delegate ()
+//				synchronizationContext.Send(delegate(object? o)
+//				{
+//					System.Windows.Forms.MessageBox.Show((hasErrors ? "Fehler beim Laden:" : "Hinweis:") + "\r\n" + string.Join("\r\n", messages.ToArray()), hasErrors ? "Fehler beim Laden:" : "Hinweis:");
+//				}, null);
+//			m_linkStrAfterDialogAt = DateTime.Now;
+//			if (!anfuegen)
+//				streckennetz.Clear();
+//			streckennetz.AddByBuffer((streckenMitUtmPunkt.Count > 0) ? streckenMitUtmPunkt : buf);
+//
+//			//ActionModulAnfuegen.IsEnabled = !m_streckennetz.IsEmpty;
+//			//ActionOrdnerAnfuegen.IsEnabled = !m_streckennetz.IsEmpty;
+//		}
 
 
 		private bool OeffneDateienIntern(IEnumerable<string> zusiDataDirs, IEnumerable<string> ausgewaehlteDateien, Streckennetz streckennetz, bool anfuegen, bool findeSt3Rekursiv, System.Threading.SynchronizationContext synchronizationContext)
@@ -319,7 +394,7 @@ namespace Z8Routegraph2n
 
 			if (dateinamen != null && dateinamen.GetEnumerator().MoveNext())
 			{
-				OeffneStrecken(zusiDataDirs, dateinamen, streckennetz, anfuegen, synchronizationContext);
+				OeffneStrecken(zusiDataDirs, dateinamen, streckennetz, anfuegen, findeSt3Rekursiv, synchronizationContext); // 8.8.4-osm.65 findeSt3Rekursiv = aus Datenverzeichnis
 				return true;
 			}
 			else
@@ -352,6 +427,10 @@ namespace Z8Routegraph2n
 
 			if (loadingTask.Wait(500))
 			{
+				// 8.8.4-osm.16: nie angezeigte Fenster trotzdem schliessen - WPF zaehlt sie ab dem Konstruktor als offen,
+				// die Anwendung wuerde sich sonst beim Schliessen des Hauptfensters nicht beenden
+				value.Close();
+				reference.Close();
 				if (success)
 					beforeCloseDialog(null);
 				return success;
@@ -376,6 +455,7 @@ namespace Z8Routegraph2n
 							beforeCloseDialog(value);
 						value.m_refreshingTimer.Stop();
 						value.Close();
+						reference.Close(); // 8.8.4-osm.16: wurde nie geschlossen
 					});
 					refreshingTimer.Start();
 				}, null);
@@ -391,6 +471,19 @@ namespace Z8Routegraph2n
 		private bool AktualisiereGui(LoadingWindow reference)
 		{
 			var now = DateTime.Now;
+			if (m_fortschritt != null) // 8.8.4-osm.65 Zaehler aus dem NetzLader
+			{
+				m_sucheStrNum = Math.Max(m_sucheStrNum, m_fortschritt.Gefunden);
+				m_ladeFpnNum = m_fortschritt.FahrplaeneGeladen;
+				m_ladeStrNum = m_fortschritt.StreckenGeladen;
+				m_linkStrNum = m_fortschritt.Verknuepft;
+				if (!m_ladeStrDone && m_fortschritt.Verknuepft > 0)
+				{
+					m_ladeStrDone = true;
+					m_ladeStrAt = now;
+				}
+			}
+			pbFortschritt.Value = BerechneFortschritt(); // 8.8.4-osm.5
 			if (!m_sucheStrDone)
 			{
 				lblSuchen.Content = $"{reference.lblSuchen.Content} ({m_sucheStrNum} gefunden, {now.Subtract(m_startedAt).ToString("%m\\:ss")}, {m_sucheStrAktuell})";
@@ -417,7 +510,7 @@ namespace Z8Routegraph2n
 			{ }
 			else if (!m_linkStrDone)
 			{
-				lblLink.Content = $"{reference.lblLink.Content} ({((double)m_linkStrNum / m_sucheStrNum / 3.0 * 100.0).ToString("0")} %, {now.Subtract(m_ladeStrAt).ToString("%m\\:ss")})";
+				lblLink.Content = $"{reference.lblLink.Content} ({((double)m_linkStrNum / Math.Max(1, m_sucheStrNum) * 100.0).ToString("0")} %, {now.Subtract(m_ladeStrAt).ToString("%m\\:ss")})"; // 8.8.4-osm.65 ein Durchgang statt drei
 			}
 			else if (!reference.m_linkStrDone)
 			{
@@ -435,6 +528,19 @@ namespace Z8Routegraph2n
 			}
 
 			return false;
+		}
+
+		/** 8.8.4-osm.5: Fortschritt in Prozent: Suchen 0-10, Laden 10-55, Verknuepfen 55-95, Ansicht vorbereiten 95-100. */
+		private double BerechneFortschritt()
+		{
+			int gesamt = Math.Max(1, m_sucheStrNum);
+			if (!m_sucheStrDone)
+				return 5;
+			if (!m_ladeStrDone)
+				return 10 + 45.0 * Math.Min(1.0, (double)(m_ladeStrNum + m_ladeFpnNum) / gesamt);
+			if (!m_linkStrDone)
+				return 55 + 40.0 * Math.Min(1.0, (double)m_linkStrNum / gesamt); // 8.8.4-osm.65 ein Durchgang
+			return 97;
 		}
 
 		private void btnCancel_Click(object sender, RoutedEventArgs e)

@@ -1,4 +1,6 @@
-using ZusiCLIProject.FileLibrary.Zusi3;
+// ueberhoehungvisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using Color = System.Windows.Media.Color;
 using System;
@@ -24,7 +26,7 @@ namespace ZusiCLIProject.Routegraph2
         public override void SetzeDarstellung(StreckensegmentItem item)
         {
             float ueberhoehung = Math.Abs(item.Start.ParentBuffer.Ueberhoehung);
-            if (item.Start.ParentBuffer.HasFunktion(FileLibrary.Zusi3.Strecke.Element.Elementfunktion.KeineGleisfunktion))
+            if (item.Start.ParentBuffer.HasFunktion(Strecke.Element.Elementfunktion.KeineGleisfunktion)) // 8.8.4-osm.65
                 item.Stroke = new SolidColorBrush(Color.FromRgb(192, (byte)(192 + Math.Min(1.0f, ueberhoehung / MaxUeberhoehung) * (255-192)), 192));
             else
                 item.Stroke = new SolidColorBrush(Color.FromRgb(0, (byte)(Math.Min(1.0f, ueberhoehung / MaxUeberhoehung) * 255), 0));

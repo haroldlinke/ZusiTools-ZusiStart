@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// PictureManager.cs - Version: 8.8.4-osm.24 (2026-11-25) - CacheDateiname/LadeCacheBild fuer den Aufbau der Lokliste im Hintergrund
+using log4net;
 using Microsoft.VisualBasic.Logging;
 using Sovoma;
 using System;
@@ -179,6 +180,27 @@ namespace ZusiStart.Miscellaneous
       {
         _log.Error("Error dll-access:" + ex.Message);
       }
+    }
+
+    /// <summary>8.8.4-osm.24: Pfad des Cache-Bilds einer Fahrzeugvariante (gleiche Bildung wie in getPicture/getPicture2).</summary>
+    public static string CacheDateiname(Fahrzeug fzg, FahrzeugVariante fv, bool gedreht, string cachepath)
+    {
+      string cachefilename2 = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben + (!gedreht ? "-r" : "-n")).ToLower();
+      return cachepath + "\\" + cachefilename2 + ".png";
+    }
+
+    /// <summary>8.8.4-osm.24: Laedt ein vorhandenes Cache-Bild vollstaendig (OnLoad) und eingefroren - auch im Hintergrund-Thread nutzbar.</summary>
+    public static BitmapImage? LadeCacheBild(string datei)
+    {
+      if (!System.IO.File.Exists(datei))
+        return null;
+      var bmp = new BitmapImage();
+      bmp.BeginInit();
+      bmp.CacheOption = BitmapCacheOption.OnLoad;
+      bmp.UriSource = new Uri(datei, UriKind.Absolute);
+      bmp.EndInit();
+      bmp.Freeze();
+      return bmp;
     }
 
     public BitmapImage getPicture2(Fahrzeug fzg, FahrzeugVariante fv, bool gedreht, string cachepath, Window? popup_message = null, bool create_no_image = false)

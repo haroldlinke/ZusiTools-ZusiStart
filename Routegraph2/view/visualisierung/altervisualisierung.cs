@@ -1,5 +1,7 @@
-﻿using ZusiCLIProject.Routegraph2;
-using ZusiCLIProject.FileLibrary.Zusi3;
+﻿// altervisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+using ZusiCLIProject.Routegraph2;
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using Color = System.Windows.Media.Color;
 using System;
 using System.Windows.Media;

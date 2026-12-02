@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// ZusiDate.cs - Version: 8.8.4-osm.46 (27.11.2026) - auch unvollstaendige Datumsangaben (yyyy-MM, yyyy) werden erkannt
+using log4net;
 using System;
 using System.Globalization;
 
@@ -12,7 +13,9 @@ namespace ZusiKlassenLib2.Common
         {
             LongDateFormat,
             ShortDateFormat,
-            "yyyy-MM-dd HH:m:ss"
+            "yyyy-MM-dd HH:m:ss",
+            "yyyy-MM", // 8.8.4-osm.46 nur Jahr und Monat (z.B. EinsatzAb="2009-01") -> 1. des Monats
+            "yyyy"     // 8.8.4-osm.46 nur Jahr -> 1. Januar
         };
 
         private static readonly DateTimeStyles _defaultStyle =

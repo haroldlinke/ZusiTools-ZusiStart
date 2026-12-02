@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿// IDManager.cs - Version: 8.8.4-osm.55 (2026-11-27) - GetNextID threadsicher (paralleles Laden erzeugte doppelte IDs)
+using System.IO;
 using System.Text;
 
 namespace ZusiKlassenLib2.Common
@@ -9,7 +10,8 @@ namespace ZusiKlassenLib2.Common
 
         public static ulong GetNextID()
         {
-            return ++_id;
+            //return ++_id; // 8.8.4-osm.55 nicht threadsicher: seit dem parallelen Laden (osm.43) bekamen Zuege doppelte IDs
+            return System.Threading.Interlocked.Increment(ref _id); // 8.8.4-osm.55
         }
 
         public static void ReadID(Stream s)

@@ -1,4 +1,5 @@
 ﻿#define WITH_TIMETABLE
+// RecentTrain.cs - Version: 8.8.4-osm.22 (2026-11-25) - Favoriten-Gruppen (Eigenschaft Gruppe, gespeichert als <gruppe>)
 
 using Sovoma;
 using System;
@@ -28,6 +29,30 @@ namespace ZusiStart.Miscellaneous
     private string _comment;
     private bool _commentedit;
     private readonly Zug _train;
+    private string _gruppe = ""; // 8.8.4-osm.22
+
+    /// <summary>8.8.4-osm.22: frei waehlbare Gruppe zum Ordnen der Favoriten ("" = ohne Gruppe).</summary>
+    public string Gruppe
+    {
+      get => _gruppe;
+      set
+      {
+        string neu = (value ?? "").Trim();
+        if (_gruppe != neu)
+        {
+          _gruppe = neu;
+          OnPropertyChanged(nameof(Gruppe));
+          OnPropertyChanged(nameof(GruppeAnzeige));
+          OnPropertyChanged(nameof(GruppeSortierung));
+        }
+      }
+    }
+
+    /// <summary>8.8.4-osm.22: Ueberschrift der Gruppe in der Favoritenliste.</summary>
+    public string GruppeAnzeige => string.IsNullOrWhiteSpace(_gruppe) ? "ohne Gruppe" : _gruppe;
+
+    /// <summary>8.8.4-osm.22: Gruppen alphabetisch, "ohne Gruppe" ans Ende.</summary>
+    public string GruppeSortierung => string.IsNullOrWhiteSpace(_gruppe) ? "2" : "1" + _gruppe.ToLowerInvariant();
 
     public string TimeTableName { get => _timeTableName; }
     public string Comment
@@ -79,13 +104,14 @@ namespace ZusiStart.Miscellaneous
     { }
 
     //---------------------------------------------------------------------
-    internal RecentTrain(Zug train, string timeTableName, int used, string comment="")
+    internal RecentTrain(Zug train, string timeTableName, int used, string comment="", string gruppe = "") // 8.8.4-osm.22: gruppe
     {
       _timeTableName = timeTableName;
       _train = train;
       _used = used;
       _comment = comment;
       _commentedit = false;
+      _gruppe = (gruppe ?? "").Trim(); // 8.8.4-osm.22
     }
 
     //---------------------------------------------------------------------
@@ -124,6 +150,14 @@ namespace ZusiStart.Miscellaneous
       //}
       writer.WriteString(s);
       writer.WriteEndElement();
+
+      // 8.8.4-osm.22: Gruppe (nur wenn gesetzt; aeltere Versionen ignorieren das Element)
+      if (!string.IsNullOrWhiteSpace(_gruppe))
+      {
+        writer.WriteStartElement("gruppe");
+        writer.WriteString(_gruppe);
+        writer.WriteEndElement();
+      }
 
       writer.WriteEndElement();
     }
@@ -325,10 +359,12 @@ namespace ZusiStart.Miscellaneous
           ZusiDocumentBase doc = timeTable?.GetDocument();
           string timeTableName = doc != null ? Path.GetFileNameWithoutExtension(doc.Filename) : null;
           string? comment = xr.Element("comment")?.Value;
+          string gruppe = xr.Element("gruppe")?.Value ?? ""; // 8.8.4-osm.22
           Application.Current.Dispatcher.Invoke(() =>
           {
             // Code to modify your ObservableCollection
-            base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1),comment));
+            //base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1),comment)); // 8.8.4-osm.22
+            base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1), comment, gruppe)); // 8.8.4-osm.22: gruppe
           });
           //base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1)));
         }

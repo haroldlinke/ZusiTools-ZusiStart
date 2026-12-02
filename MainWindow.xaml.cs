@@ -1,4 +1,24 @@
-﻿using AvalonDock;
+﻿// MainWindow.xaml.cs - Version: 8.8.4-osm.86 (2026-12-01) - "Alle Fenster öffnen" holt auch einen geschlossenen/abgedockten Routegraph zurueck
+// MainWindow.xaml.cs - Version: 8.8.4-osm.81 (2026-12-01) - kein automatischer Fahrplan-Routegraph, wenn "Routegraph für einzelnen Fahrplan" aus ist
+// MainWindow.xaml.cs - Version: 8.8.4-osm.80 (2026-12-01) - nach dem Laden der Zuege den Routegraph des gesamten Netzes vorladen (Option)
+// MainWindow.xaml.cs - Version: 8.8.4-osm.71 (2026-11-28) - Favoriten: "Zug direkt übernehmen" setzt den gewaehlten Favoriten als ausgewaehlten Zug
+// MainWindow.xaml.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
+// MainWindow.xaml.cs - Version: 8.8.4-osm.51 (2026-11-27) - Fahrplanwechsel: Routegraph wird auf den Fahrplan-Mittelpunkt positioniert (wie Tracking)
+// MainWindow.xaml.cs - Version: 8.8.4-osm.50 (2026-11-27) - Routegraph uebernimmt beim Fahrplanwechsel wieder den Fahrplan (AvalonDock statt InfoTabControl); Startort im Tracking ebenso
+// MainWindow.xaml.cs - Version: 8.8.4-osm.38 (2026-11-26) - Suchformular: Ollama erst beim Aufklappen von "Mit KI ausfuellen" pruefen; Formular-Logik in MainWindow.Zugsuche.cs
+// MainWindow.xaml.cs - Version: 8.8.4-osm.35 (2026-11-26) - KI-Zugsuche: Statuszeile Ollama, Hilfe-Fenster, Beispiele, Enter startet die Suche
+// MainWindow.xaml.cs - Version: 8.8.4-osm.34 (2026-11-26) - Liste nach Jahr: 1-3 Spalten je nach Platz
+// MainWindow.xaml.cs - Version: 8.8.4-osm.33 (2026-11-26) - Fahrplan-Buttons einheitlich so breit wie der breiteste
+// MainWindow.xaml.cs - Version: 8.8.4-osm.32 (2026-11-26) - Fahrplan-Buttons stapelten sich manchmal: Panel/GroupStyle robust umschalten, nach jedem Neufuellen anwenden
+// MainWindow.xaml.cs - Version: 8.8.4-osm.31 (2026-11-26) - Fahrplan-Buttons nach Namen sortiert (Liste weiter nach Jahr)
+// MainWindow.xaml.cs - Version: 8.8.4-osm.24 (2026-11-25) - Lokliste wird im Hintergrund erstellt
+// MainWindow.xaml.cs - Version: 8.8.4-osm.23 (2026-11-25) - Kompilierfehler CS0104 (File mehrdeutig) behoben
+// MainWindow.xaml.cs - Version: 8.8.4-osm.22 (2026-11-25) - Favoriten: Gruppen (Kontextmenue, Dialog, auf-/zuklappbar), Filter
+// MainWindow.xaml.cs - Version: 8.8.4-osm.21 (2026-11-25) - Mausrad in der Lokliste weiterreichen; Favoriten-Startbutton eindeutig beschriftet; Lok per Rechtsklick zur Loktauschliste
+// MainWindow.xaml.cs - Version: 8.8.4-osm.16 (2026-11-25) - Anwendung beim Schliessen des Hauptfensters sicher beenden; Fahrplan-Buttons nach Jahr sortiert
+// MainWindow.xaml.cs - Version: 8.8.4-osm.15 (2026-11-25) - Fahrplaene wahlweise als Liste nach Jahr (Schalter, gespeichert)
+// MainWindow.xaml.cs - Version: 8.8.4-osm.9 (2026-11-24) - UpdateRouteGraph2 nur bei Option RG_AutoErzeugen
+using AvalonDock;
 using AvalonDock.Layout;
 using AvalonDock.Layout.Serialization;
 using CommunityToolkit.Mvvm.Input;
@@ -333,7 +353,8 @@ namespace ZusiStart
     public static readonly RoutedUICommand MinimizeCommand = new("", "MinimizeCommand", typeof(MainWindow));
     public static readonly RoutedUICommand ExitGameCommand = new("ZusiStart beenden", "ExitGameCommand", typeof(MainWindow));
     public static readonly RoutedUICommand StartTrainCommand = new("Ausgewählten Zug fahren", "StartTrainCommand", typeof(MainWindow), new InputGestureCollection(new InputGesture[] { new KeyGesture(Key.F5, ModifierKeys.Alt) }));
-    public static readonly RoutedUICommand StartFavTrainCommand = new("Ausgewählten Zug fahren", "StartFavTrainCommand", typeof(MainWindow));
+    //public static readonly RoutedUICommand StartFavTrainCommand = new("Ausgewählten Zug fahren", "StartFavTrainCommand", typeof(MainWindow)); // 8.8.4-osm.21
+    public static readonly RoutedUICommand StartFavTrainCommand = new("Markierten Favoriten fahren", "StartFavTrainCommand", typeof(MainWindow)); // 8.8.4-osm.21: eindeutig vom Start unten unterscheidbar
     public static readonly RoutedUICommand TimeTablesPageCommand = new("Fahrplanauswahl", "TimeTablesPageCommand", typeof(MainWindow));
     public static readonly RoutedUICommand SearchPageCommand = new("Zug suchen", "SearchPageCommand", typeof(MainWindow));
     public static readonly RoutedUICommand FavoriteTrainsPageCommand = new("Zug Favoriten", "FavoriteTrainsPageCommand", typeof(MainWindow));
@@ -395,7 +416,7 @@ namespace ZusiStart
           BtnStartTrain.Content = StartTrainCommand.Text;
         }
       }
-      StartFavTrainCommand.Text = LocalizationManager.Translate("Ausgewählten Zug fahren");
+      StartFavTrainCommand.Text = LocalizationManager.Translate("Markierten Favoriten fahren"); // 8.8.4-osm.21: war "Ausgewählten Zug fahren"
       FilterRefreshCommand.Text = LocalizationManager.Translate("Züge filtern");
       //BtnFilterRefresh.Content = FilterRefreshCommand.Text; 
       //FilterFplRefreshCommand.Text = LocalizationManager.Translate("Fahrpläne suchen");
@@ -587,6 +608,17 @@ namespace ZusiStart
         };
       }
       InitializeComponent();
+      chkFavZugDirekt.IsChecked = Properties.Settings.Default.FAV_ZugDirektUebernehmen; // 8.8.4-osm.71
+      // 8.8.4-osm.15: Button-Darstellung der Fahrplanliste merken und gespeicherte Ansicht herstellen
+      m_fplButtonPanel = ListTimeTables.ItemsPanel;
+      m_fplButtonTemplate = ListTimeTables.ItemTemplate;
+      // 8.8.4-osm.32: GroupStyle aus dem XAML merken - er wird nur in der Listenansicht eingesetzt
+      m_fplGroupStyle = ListTimeTables.GroupStyle.FirstOrDefault();
+      // 8.8.4-osm.32: nach jedem Neufuellen der Fahrplanliste (Suche, Lokauswahl ...) die gewaehlte Ansicht erneut anwenden
+      DataManager.Instance.Relations.CollectionChanged += (s, e) => PlaneFahrplanAnsicht();
+      ListTimeTables.SizeChanged += (s, e) => PasseFahrplanButtonBreiteAn(); // 8.8.4-osm.33: Begrenzung auf die Listenbreite nachfuehren
+      chkFahrplanListe.IsChecked = ZusiStart.Properties.Settings.Default.FP_ListeNachJahr;
+      WendeFahrplanAnsichtAn(chkFahrplanListe.IsChecked == true);
       InitializeWebViewEnvironment();
       UpdateCommandTexts();
       // Bildschirmgröße ermitteln
@@ -594,7 +626,7 @@ namespace ZusiStart
 
       //InitializeMap();
 
-      _log.Debug("ZusiStart started - Version:" + AsmInfo.Version.ToString());
+      _log.Debug("ZusiStart started - Version:" + ZusiStart.Properties.AsmInfo.VersionText); // 8.8.4-osm.54
 
       EngageScaling();
 
@@ -706,9 +738,11 @@ namespace ZusiStart
 
       DataManager? dataManager = DataContext as DataManager;
       dataManager.DecoTrainsAllowed += DataManager_DecoTrainsAllowed;
+      dataManager.RecentTrains.CollectionChanged += (s, e) => PlaneFavoritenAnsicht(); // 8.8.4-osm.22
       dataManager.SelectedTimeTableChanged += DataManager_SelectedTimeTableChanged;
       dataManager.NotifyDataLoadStarted += DataManager_NotifyDataLoadStarted;
       dataManager.NotifyDataLoadCompleted += DataManager_NotifyDataLoadCompleted;
+      dataManager.ZuegeGeladen += (s, e) => RouteGraphControl?.LadeZusiNetzImHintergrund(); // 8.8.4-osm.80
 
       dataManager.main_window = this;
 
@@ -925,6 +959,14 @@ namespace ZusiStart
     //}
 
     //---------------------------------------------------------------------
+    // 8.8.4-osm.16: Hauptfenster zu = Anwendung beenden, auch wenn irgendwo noch ein (unsichtbares) Fenster offen ist
+    protected override void OnClosed(EventArgs e)
+    {
+      _log.Debug("MainWindow OnClosed - Anwendung wird beendet");
+      base.OnClosed(e);
+      System.Windows.Application.Current?.Shutdown();
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
       _log.Debug("MainWindow OnClosing");
@@ -1185,6 +1227,22 @@ namespace ZusiStart
 
         // irgendein existierendes Pane suchen
         var pane = layout.Descendents().OfType<LayoutAnchorablePane>().FirstOrDefault();
+
+        // 8.8.4-osm.86: Routegraph sicher zurueckholen - auch wenn sein (Vollbild-)Fenster geschlossen wurde
+        try
+        {
+          var rg = layout.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(a => a.ContentId == "IdRouteGraph") ?? RouteGraphAnchorable;
+          if (rg.Root == null && pane != null && !pane.Children.Contains(rg))
+            pane.Children.Add(rg);
+          if (rg.IsHidden || !rg.IsVisible)
+            rg.Show();
+          if (rg.IsFloating)
+            rg.Dock();
+        }
+        catch (Exception ex)
+        {
+          _log.Error("Show All Layout: Routegraph konnte nicht zurückgeholt werden: " + ex.Message);
+        }
 
         if (pane != null)
         {
@@ -2645,7 +2703,8 @@ namespace ZusiStart
           object _sender = null;
           ExecutedRoutedEventArgs _e = null;
           OnStartTrain(_sender, _e);
-          InfoTabControl.SelectedIndex = 10;
+          //InfoTabControl.SelectedIndex = 10; // 8.8.4-osm.50 Routegraph ist kein Reiter im InfoTabControl mehr
+          ZeigeDockFenster("IdRouteGraph");    // 8.8.4-osm.50
           DataManager.Instance.routeGraphOpenFile = Zusi.DataPath[2] + "Timetables\\Deutschland\\Demo\\Demofahrplan_1986.fpn";
           UpdateRouteGraph2(DataManager.Instance.routeGraphOpenFile);
 
@@ -2691,7 +2750,7 @@ namespace ZusiStart
     //---------------------------------------------------------------------
     private void OnCanCreateVehicleList(object sender, CanExecuteRoutedEventArgs e)
     {
-      e.CanExecute = DataManager.Instance.FilteredVehicles == null;
+      e.CanExecute = DataManager.Instance.FilteredVehicles == null && !DataManager.Instance.LoklisteWirdErstellt; // 8.8.4-osm.24
     }
 
     //---------------------------------------------------------------------
@@ -2701,9 +2760,9 @@ namespace ZusiStart
       if (DataManager.Instance.FilteredVehicles == null)
       {
         //DataManager.Instance.OnNotifyDataLoadStarted(LoaderType.LoadComplete);
-        DataManager.Instance.FilteredVehicles = DataManager.Instance.FilterVehicles();
-
-        DataManager.Instance.CountFilteredVehicles = DataManager.Instance.FilteredVehicles.Count();
+        //DataManager.Instance.FilteredVehicles = DataManager.Instance.FilterVehicles();                 // 8.8.4-osm.24
+        //DataManager.Instance.CountFilteredVehicles = DataManager.Instance.FilteredVehicles.Count();     // 8.8.4-osm.24
+        DataManager.Instance.ErzeugeLoklisteAsync(); // 8.8.4-osm.24: im Hintergrund, Liste nur einmal aufbauen
         //DataManager.Instance.OnNotifyDataLoadCompleted();
       }
     }
@@ -2775,7 +2834,99 @@ namespace ZusiStart
 
     private void OnCanSearchKI(object sender, CanExecuteRoutedEventArgs e)
     {
-      e.CanExecute = true;  
+      //e.CanExecute = true;  // 8.8.4-osm.35
+      e.CanExecute = !KiSucheLaeuft; // 8.8.4-osm.35: waehrend einer laufenden Suche gesperrt
+    }
+
+    // ------------------------------------------------------------ 8.8.4-osm.35: KI-Zugsuche, Pruefung Ollama
+    /// <summary>true, solange eine KI-Suche laeuft (Button "Mit KI suchen" gesperrt).</summary>
+    public bool KiSucheLaeuft { get; set; }
+
+    private bool m_kiGeprueft;
+
+    private void KiSuche_Loaded(object sender, RoutedEventArgs e)
+    {
+      // 8.8.4-osm.38: Ollama wird erst geprueft, wenn "Mit KI ausfuellen" aufgeklappt wird (KiExpander_Expanded).
+      //   Ohne Ollama bekommt der Anwender so keine Meldung, solange er nur das Formular benutzt.
+      //if (m_kiGeprueft)
+      //  return;
+      //m_kiGeprueft = true;
+      //await PruefeOllamaAsync();
+      ZsFormular_Init(); // 8.8.4-osm.38
+    }
+
+    // 8.8.4-osm.38: beim ersten Aufklappen von "Mit KI ausfuellen" Ollama pruefen
+    private async void KiExpander_Expanded(object sender, RoutedEventArgs e)
+    {
+      if (m_kiGeprueft)
+        return;
+      m_kiGeprueft = true;
+      await PruefeOllamaAsync();
+    }
+
+    /// <summary>Prueft Ollama und aktualisiert die Statuszeile der KI-Zugsuche.</summary>
+    public async System.Threading.Tasks.Task<ZusiStart.KI.OllamaErgebnis> PruefeOllamaAsync()
+    {
+      ZeigeOllamaStatus(new ZusiStart.KI.OllamaErgebnis());
+      var erg = await ZusiStart.KI.OllamaPruefung.PruefeAsync();
+      ZeigeOllamaStatus(erg);
+      return erg;
+    }
+
+    public void ZeigeOllamaStatus(ZusiStart.KI.OllamaErgebnis erg)
+    {
+      if (!Dispatcher.CheckAccess())
+      {
+        Dispatcher.Invoke(() => ZeigeOllamaStatus(erg));
+        return;
+      }
+      OllamaHilfeDlg.ZeigeStatusFarbe(ellKiStatus, erg.Zustand);
+      tbKiStatus.Text = ZusiStart.KI.OllamaPruefung.StatusText(erg);
+      bool fehlt = erg.Zustand == ZusiStart.KI.OllamaZustand.NichtGefunden || erg.Zustand == ZusiStart.KI.OllamaZustand.ModellFehlt;
+      btnOllamaHilfe.Visibility = fehlt ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Zeigt das Fenster mit der Anleitung zur Installation von Ollama.</summary>
+    public void ZeigeOllamaHilfe()
+    {
+      var dlg = new OllamaHilfeDlg
+      {
+        Owner = this,
+        NachPruefung = ZeigeOllamaStatus
+      };
+      dlg.ShowDialog();
+    }
+
+    private void OllamaHilfe_Click(object sender, RoutedEventArgs e) => ZeigeOllamaHilfe();
+
+    private async void OllamaPruefen_Click(object sender, RoutedEventArgs e) => await PruefeOllamaAsync();
+
+    private void KiBeispiel_Click(object sender, RoutedEventArgs e)
+    {
+      if (sender is System.Windows.Documents.Hyperlink h)
+      {
+        var text = new System.Windows.Documents.TextRange(h.ContentStart, h.ContentEnd).Text;
+        tbxKISearchText.Text = text;
+        tbxKISearchText.Focus();
+        tbxKISearchText.CaretIndex = text.Length;
+      }
+    }
+
+    private void KiLeeren_Click(object sender, RoutedEventArgs e)
+    {
+      tbxKISearchText.Text = "";
+      tbxKIResult.Text = "";
+      tbxKISearchText.Focus();
+    }
+
+    private void KiFrage_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+      if (e.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
+      {
+        e.Handled = true;
+        if (SearchKICommand.CanExecute(null, this))
+          SearchKICommand.Execute(null, this);
+      }
     }
 
 
@@ -3372,9 +3523,10 @@ setTimeout(() => {
           {
             if (FeatureManager.feature_enabled(FeatureManager.Features.StartLocation))
             {
-              TabViewModel tabvm = InfoTabControl.SelectedValue as TabViewModel;
-              string currenttabtitle = tabvm.Title;
-              if (currenttabtitle == DataManager.Instance.tab_title_tracking) // only execute when tracking tab is active
+              //TabViewModel tabvm = InfoTabControl.SelectedValue as TabViewModel;  // 8.8.4-osm.50
+              //string currenttabtitle = tabvm.Title;                               // 8.8.4-osm.50
+              //if (currenttabtitle == DataManager.Instance.tab_title_tracking) // only execute when tracking tab is active
+              if (OSMGmapControl != null && OSMGmapControl.IsVisible) // 8.8.4-osm.50 Tracking-Fenster (AvalonDock) sichtbar
               {
                 string bfpl_fahrplanDatei = zug.FahrplanDatei.Dateiname;
                 bfpl.TestLoadingFramework(bfpl_fahrplanDatei, zug.Nummer, out _utmX, out _utmY, out _zone, out _zone2);
@@ -4267,6 +4419,482 @@ setTimeout(() => {
       }
     }
 
+    // ------------------------------------------------------------ 8.8.4-osm.21: Mausrad weiterreichen
+    /// <summary>
+    /// Eine ListBox in einem aeusseren ScrollViewer hat einen eigenen ScrollViewer, der bei unbegrenzter Hoehe nichts
+    /// scrollen kann, das Mausrad aber trotzdem verbraucht. Kann die Liste selbst nicht (mehr) scrollen, wird das
+    /// Ereignis an das umgebende Element weitergegeben, damit der aeussere Bereich scrollt.
+    /// </summary>
+    private void MausradWeiterreichen_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+      if (e.Handled || sender is not DependencyObject quelle)
+        return;
+      var innen = FindeScrollViewer(quelle);
+      if (innen != null)
+      {
+        bool kannHoch = e.Delta > 0 && innen.VerticalOffset > 0;
+        bool kannRunter = e.Delta < 0 && innen.VerticalOffset < innen.ScrollableHeight;
+        if (kannHoch || kannRunter)
+          return; // die Liste scrollt selbst
+      }
+      e.Handled = true;
+      var weiter = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+      {
+        RoutedEvent = UIElement.MouseWheelEvent,
+        Source = sender,
+      };
+      (VisualTreeHelper.GetParent(quelle) as UIElement)?.RaiseEvent(weiter);
+    }
+
+    // ------------------------------------------------------------ 8.8.4-osm.22: Favoriten-Gruppen und Filter
+    private bool m_favoritenAnsichtGeplant = false;
+    private bool m_favoritenGruppeWirdGesetzt = false;
+
+    /// <summary>Aktualisierung gebuendelt nach dem Laden/Aendern der Favoritenliste ausfuehren.</summary>
+    private void PlaneFavoritenAnsicht()
+    {
+      if (m_favoritenAnsichtGeplant)
+        return;
+      m_favoritenAnsichtGeplant = true;
+      Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+      {
+        m_favoritenAnsichtGeplant = false;
+        AktualisiereFavoritenAnsicht();
+      }));
+    }
+
+    /// <summary>
+    /// Gruppiert die Favoriten, sobald mindestens einer eine Gruppe hat (sonst bleibt die Liste wie bisher),
+    /// und wendet den Filter an.
+    /// </summary>
+    private void AktualisiereFavoritenAnsicht()
+    {
+      var lb = lbFavoriten;
+      if (lb == null)
+        return;
+      bool gruppieren = DataManager.Instance.RecentTrains.Any(r => !string.IsNullOrWhiteSpace(r.Gruppe));
+      bool filtern = !string.IsNullOrWhiteSpace(tbFavoritenFilter?.Text);
+      using (lb.Items.DeferRefresh())
+      {
+        lb.Items.GroupDescriptions.Clear();
+        lb.Items.SortDescriptions.Clear();
+        if (gruppieren)
+        {
+          lb.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(RecentTrain.GruppeSortierung), System.ComponentModel.ListSortDirection.Ascending));
+          lb.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(RecentTrain.Used), System.ComponentModel.ListSortDirection.Descending));
+          lb.Items.GroupDescriptions.Add(new PropertyGroupDescription(nameof(RecentTrain.GruppeAnzeige)));
+        }
+        lb.Items.Filter = filtern ? FavoritPasstZumFilter : null;
+      }
+    }
+
+    private bool FavoritPasstZumFilter(object o)
+    {
+      if (o is not RecentTrain rt)
+        return true;
+      string f = tbFavoritenFilter.Text.Trim();
+      if (f.Length == 0)
+        return true;
+      string text = $"{rt.Train?.Gattung} {rt.Train?.Nummer} {rt.Train?.Gattung}{rt.Train?.Nummer} {rt.TimeTableName} {rt.Comment} {rt.Gruppe}";
+      return text.Contains(f, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // 8.8.4-osm.71: Favorit direkt als ausgewaehlten Zug uebernehmen (wie eine Auswahl in der Zugliste)
+    private void FavZugDirekt_Changed(object sender, RoutedEventArgs e)
+    {
+      bool ein = chkFavZugDirekt.IsChecked == true;
+      if (Properties.Settings.Default.FAV_ZugDirektUebernehmen != ein)
+      {
+        Properties.Settings.Default.FAV_ZugDirektUebernehmen = ein;
+        Properties.Settings.Default.Save();
+      }
+      if (ein)
+        UebernimmFavoritAlsZug(DataManager.Instance.SelectedRecentTrain);
+    }
+
+    private void LbFavoriten_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+      if (chkFavZugDirekt.IsChecked == true)
+        UebernimmFavoritAlsZug(DataManager.Instance.SelectedRecentTrain);
+    }
+
+    private void UebernimmFavoritAlsZug(RecentTrain? rt)
+    {
+      Zug? zug = rt?.Train;
+      if (zug == null)
+        return;
+      _log.Debug($"Favorit direkt uebernommen: {zug.Gattung} {zug.Nummer}");
+      DataManager.Instance.CurrentTrainItem = null;
+      DataManager.Instance.CurrentTrain = zug;
+      // wie TreeView_SelectedItemChanged: Zug aus dem Loktausch-Ordner als ersetzten Zug kennzeichnen
+      if (zug.Parent is ZugDatei zd && zd.Filename.StartsWith(Zusi.DataPath[4]))
+      {
+        DataManager.Instance.CurrentTrainItem = new TrainItem(zug);
+        DataManager.Instance.CurrentTrainItem.IsTrainReplaced = true;
+      }
+    }
+
+    private void FavoritenFilter_TextChanged(object sender, TextChangedEventArgs e)
+    {
+      AktualisiereFavoritenAnsicht();
+    }
+
+    private void FavoritenFilterLeeren_Click(object sender, RoutedEventArgs e)
+    {
+      tbFavoritenFilter.Text = "";
+    }
+
+    private void FavoritGruppeFestlegen_Click(object sender, RoutedEventArgs e)
+    {
+      RecentTrain rt = DataManager.Instance.SelectedRecentTrain;
+      if (rt == null)
+      {
+        System.Windows.MessageBox.Show("Bitte zuerst einen Favoriten auswählen.", "Gruppe festlegen");
+        return;
+      }
+      var vorhandene = DataManager.Instance.RecentTrains
+          .Select(r => r.Gruppe)
+          .Where(g => !string.IsNullOrWhiteSpace(g))
+          .Distinct(StringComparer.OrdinalIgnoreCase)
+          .OrderBy(g => g, StringComparer.CurrentCultureIgnoreCase)
+          .ToList();
+      string? neu = FrageFavoritenGruppe(rt, vorhandene);
+      if (neu == null)
+        return;
+      // gleiche Schreibweise wie eine vorhandene Gruppe verwenden
+      neu = vorhandene.FirstOrDefault(g => string.Equals(g, neu, StringComparison.OrdinalIgnoreCase)) ?? neu;
+      SetzeFavoritenGruppe(rt, neu);
+    }
+
+    private void FavoritGruppeEntfernen_Click(object sender, RoutedEventArgs e)
+    {
+      RecentTrain rt = DataManager.Instance.SelectedRecentTrain;
+      if (rt != null && !string.IsNullOrWhiteSpace(rt.Gruppe))
+        SetzeFavoritenGruppe(rt, "");
+    }
+
+    private void SetzeFavoritenGruppe(RecentTrain rt, string gruppe)
+    {
+      rt.Gruppe = gruppe;
+      DataManager.Instance.RecentTrains.Save();
+      AktualisiereFavoritenAnsicht();
+      lbFavoriten.SelectedItem = rt;
+      lbFavoriten.ScrollIntoView(rt);
+    }
+
+    /// <summary>Kleiner Dialog: vorhandene Gruppe waehlen oder neue eingeben. null = abgebrochen.</summary>
+    private string? FrageFavoritenGruppe(RecentTrain rt, List<string> vorhandene)
+    {
+      var auswahl = new System.Windows.Controls.ComboBox
+      {
+        IsEditable = true,
+        ItemsSource = vorhandene,
+        Text = rt.Gruppe,
+        MinWidth = 280,
+        Margin = new Thickness(0, 6, 0, 12),
+      };
+      var ok = new System.Windows.Controls.Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+      var abbrechen = new System.Windows.Controls.Button { Content = "Abbrechen", IsCancel = true, MinWidth = 80 };
+      var knoepfe = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+      knoepfe.Children.Add(ok);
+      knoepfe.Children.Add(abbrechen);
+      var inhalt = new System.Windows.Controls.StackPanel { Margin = new Thickness(12) };
+      inhalt.Children.Add(new System.Windows.Controls.TextBlock
+      {
+        Text = $"Gruppe für {rt.Train?.Gattung} {rt.Train?.Nummer} (leer = ohne Gruppe):",
+      });
+      inhalt.Children.Add(auswahl);
+      inhalt.Children.Add(knoepfe);
+      var dlg = new System.Windows.Window
+      {
+        Title = "Gruppe festlegen",
+        Content = inhalt,
+        SizeToContent = SizeToContent.WidthAndHeight,
+        ResizeMode = ResizeMode.NoResize,
+        WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        ShowInTaskbar = false,
+        Owner = this,
+      };
+      ok.Click += (s, e) => dlg.DialogResult = true;
+      dlg.Loaded += (s, e) => auswahl.Focus();
+      if (dlg.ShowDialog() != true)
+        return null;
+      return (auswahl.Text ?? "").Trim().Replace("|", "/"); // '|' trennt die gespeicherten zugeklappten Gruppen
+    }
+
+    // Auf-/zugeklappte Gruppen merken (Einstellung FAV_ZugeklappteGruppen, Trenner '|')
+    private static HashSet<string> LiesZugeklappteGruppen() =>
+        new((ZusiStart.Properties.Settings.Default.FAV_ZugeklappteGruppen ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries));
+
+    private void FavoritenGruppe_Loaded(object sender, RoutedEventArgs e)
+    {
+      if (sender is System.Windows.Controls.Expander ex && ex.DataContext is CollectionViewGroup g)
+      {
+        m_favoritenGruppeWirdGesetzt = true;
+        ex.IsExpanded = !LiesZugeklappteGruppen().Contains(g.Name?.ToString() ?? "");
+        m_favoritenGruppeWirdGesetzt = false;
+      }
+    }
+
+    private void FavoritenGruppe_Umgeschaltet(object sender, RoutedEventArgs e)
+    {
+      if (m_favoritenGruppeWirdGesetzt || sender is not System.Windows.Controls.Expander ex || ex.DataContext is not CollectionViewGroup g)
+        return;
+      var zu = LiesZugeklappteGruppen();
+      string name = g.Name?.ToString() ?? "";
+      if (ex.IsExpanded)
+        zu.Remove(name);
+      else
+        zu.Add(name);
+      ZusiStart.Properties.Settings.Default.FAV_ZugeklappteGruppen = string.Join("|", zu);
+      ZusiStart.Properties.Settings.Default.Save();
+      e.Handled = true; // nicht an aeussere Expander weiterreichen
+    }
+
+    // ------------------------------------------------------------ 8.8.4-osm.21: Loktausch aus der Lokliste
+    /// <summary>Rechtsklick waehlt den Eintrag unter dem Mauszeiger aus, damit sich das Kontextmenue auf ihn bezieht
+    /// (Lokliste; 8.8.4-osm.22: auch Favoritenliste).</summary>
+    private void Lokliste_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+      DependencyObject? d = e.OriginalSource as DependencyObject;
+      while (d != null && d is not System.Windows.Controls.ListBoxItem)
+        d = (d is Visual || d is System.Windows.Media.Media3D.Visual3D) ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+      if (d is System.Windows.Controls.ListBoxItem item)
+        item.IsSelected = true;
+    }
+
+    /// <summary>Legt fuer die markierte Lok eine Austauschlok an (Name, Fahrzeugdatei, Variante) und speichert die Liste.</summary>
+    private void LokZurTauschliste_Click(object sender, RoutedEventArgs e)
+    {
+      const string titel = "Loktauschliste";
+      if (lbLokliste.SelectedItem is not VehicleContainer vc || vc.Group?.Variant == null || vc.Vehicle == null)
+      {
+        System.Windows.MessageBox.Show("Bitte zuerst eine Lok in der Lokliste auswählen.", titel);
+        return;
+      }
+      try
+      {
+        string? datei = vc.Vehicle.GetDocument()?.Filename;
+        if (string.IsNullOrEmpty(datei) || !System.IO.File.Exists(datei)) // 8.8.4-osm.23: voll qualifiziert (using static WebRequestMethods)
+        {
+          System.Windows.MessageBox.Show("Die Fahrzeugdatei dieser Lok wurde nicht gefunden.", titel);
+          return;
+        }
+        var fv = vc.Group.Variant;
+        DataManager dm = DataManager.Instance;
+
+        // schon vorhanden? (gleiche Datei und Variante)
+        var vorhanden = dm.ReplacementLocos.FirstOrDefault(rl =>
+            string.Equals(rl.VehicleFile, datei, StringComparison.OrdinalIgnoreCase) &&
+            rl.SelectedVariant != null && rl.SelectedVariant.IDHaupt == fv.IDHaupt && rl.SelectedVariant.IDNeben == fv.IDNeben);
+        if (vorhanden != null)
+        {
+          System.Windows.MessageBox.Show($"Diese Lok ist bereits als \"{vorhanden.Name}\" in der Loktauschliste.", titel);
+          return;
+        }
+
+        var lok = new ReplacementLoco();
+        lok.VehicleFile = datei;  // liest die Varianten der Fahrzeugdatei ein
+        var variante = lok.Variants.FirstOrDefault(v => v.IDHaupt == fv.IDHaupt && v.IDNeben == fv.IDNeben);
+        if (variante != null)
+          lok.SelectedVariant = variante;
+        string beschreibung = fv.Beschreibung;
+        lok.Name = string.IsNullOrWhiteSpace(beschreibung) ? vc.DisplayName : $"{vc.DisplayName} – {beschreibung}";
+
+        if (!lok.IsValid)
+        {
+          System.Windows.MessageBox.Show("Für diese Lok konnte keine gültige Austauschlok angelegt werden.", titel);
+          return;
+        }
+
+        dm.ReplacementLocos.Add(lok);
+        dm.SaveReplacementLocos();
+        _log.Info($"Austauschlok aus Lokliste angelegt: {lok.Name} ({datei})");
+        System.Windows.MessageBox.Show(
+          $"\"{lok.Name}\" wurde zur Loktauschliste hinzugefügt.\n\n" +
+          "Zum Tauschen einen Zug auswählen und Zugtausch → Loktausch → Lok tauschen wählen.", titel);
+      }
+      catch (Exception ex)
+      {
+        _log.Error("LokZurTauschliste: " + ex);
+        System.Windows.MessageBox.Show("Fehler beim Hinzufügen zur Loktauschliste: " + ex.Message, titel);
+      }
+    }
+
+    private static ScrollViewer? FindeScrollViewer(DependencyObject element)
+    {
+      if (element is ScrollViewer sv)
+        return sv;
+      for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+      {
+        var gefunden = FindeScrollViewer(VisualTreeHelper.GetChild(element, i));
+        if (gefunden != null)
+          return gefunden;
+      }
+      return null;
+    }
+
+    // ------------------------------------------------------------ 8.8.4-osm.15: Fahrplaene als Liste nach Jahr
+    private ItemsPanelTemplate? m_fplButtonPanel;
+    private DataTemplate? m_fplButtonTemplate;
+    private GroupStyle? m_fplGroupStyle;            // 8.8.4-osm.32
+    private bool m_fplAnsichtGeplant = false;       // 8.8.4-osm.32
+
+    /// <summary>8.8.4-osm.32: Ansicht gebuendelt neu anwenden, nachdem die Fahrplanliste neu gefuellt wurde.</summary>
+    private void PlaneFahrplanAnsicht()
+    {
+      if (m_fplAnsichtGeplant || m_fplButtonPanel == null)
+        return;
+      m_fplAnsichtGeplant = true;
+      Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+      {
+        m_fplAnsichtGeplant = false;
+        WendeFahrplanAnsichtAn(chkFahrplanListe.IsChecked == true);
+      }));
+    }
+
+    private void ChkFahrplanListe_Changed(object sender, RoutedEventArgs e)
+    {
+      if (m_fplButtonPanel == null)
+        return; // noch in InitializeComponent
+      bool liste = chkFahrplanListe.IsChecked == true;
+      ZusiStart.Properties.Settings.Default.FP_ListeNachJahr = liste;
+      ZusiStart.Properties.Settings.Default.Save();
+      WendeFahrplanAnsichtAn(liste);
+    }
+
+    /// <summary>Schaltet die Fahrplanliste zwischen Buttons und Liste (gruppiert) um; beide nach Jahr absteigend sortiert (8.8.4-osm.16).</summary>
+    private void WendeFahrplanAnsichtAn(bool liste)
+    {
+      var lb = ListTimeTables;
+      // Sortierung/Gruppierung haengen an der ItemCollection und bleiben erhalten, wenn Relations neu befuellt wird
+      using (lb.Items.DeferRefresh())
+      {
+        lb.Items.SortDescriptions.Clear();
+        lb.Items.GroupDescriptions.Clear();
+        // 8.8.4-osm.16: Sortierung nach Jahr gilt jetzt fuer Buttons und Liste; Gruppierung nur in der Liste
+        // 8.8.4-osm.31: Buttons nach Namen, Liste weiter nach Jahr (absteigend) mit Gruppen
+        if (liste)
+        {
+          lb.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(TimeTableRelation.Jahr), System.ComponentModel.ListSortDirection.Descending));
+          lb.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(TimeTableRelation.StartzeitSortierung), System.ComponentModel.ListSortDirection.Descending));
+          lb.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(TimeTableRelation.TimeTableName), System.ComponentModel.ListSortDirection.Ascending));
+          lb.Items.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TimeTableRelation.JahrText)));
+        }
+        else
+        {
+          lb.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(TimeTableRelation.TimeTableName), System.ComponentModel.ListSortDirection.Ascending));
+        }
+      }
+      // 8.8.4-osm.32: GroupStyle nur in der Listenansicht - sonst stapelt eine (auch versehentliche) Gruppierung
+      // die Buttons senkrecht, weil jede Gruppe ihre Eintraege in einem StackPanel anordnet
+      lb.GroupStyle.Clear();
+      if (liste && m_fplGroupStyle != null)
+        lb.GroupStyle.Add(m_fplGroupStyle);
+      if (liste)
+      {
+        lb.ItemsPanel = (ItemsPanelTemplate)lb.FindResource("FplPanelListe");
+        lb.ItemTemplate = (DataTemplate)lb.FindResource("FplListeTemplate");
+        lb.ItemContainerStyle = (Style)lb.FindResource("FplListeItemStyle");
+      }
+      else
+      {
+        //lb.ItemsPanel = m_fplButtonPanel; // 8.8.4-osm.32
+        lb.ItemsPanel = (ItemsPanelTemplate)lb.FindResource("FplPanelButtons"); // 8.8.4-osm.32
+        lb.ItemTemplate = m_fplButtonTemplate;
+        lb.ItemContainerStyle = null; // implizites Button-Style aus ListBox.Resources gilt wieder
+      }
+      _log.Debug($"Fahrplanansicht: {(liste ? "Liste" : "Buttons")}, Gruppen={lb.Items.GroupDescriptions.Count}, GroupStyle={lb.GroupStyle.Count}, Eintraege={lb.Items.Count}"); // 8.8.4-osm.32
+      // 8.8.4-osm.33: einheitliche Button-Breite erst setzen, wenn die Eintraege erzeugt sind
+      Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(PasseFahrplanButtonBreiteAn));
+    }
+
+    /// <summary>
+    /// 8.8.4-osm.33: Alle Fahrplan-Buttons so breit wie der breiteste (WrapPanel.ItemWidth), hoechstens so breit wie die Liste.
+    /// In der Listenansicht wird nichts gesetzt.
+    /// </summary>
+    private void PasseFahrplanButtonBreiteAn()
+    {
+      var lb = ListTimeTables;
+      // 8.8.4-osm.34: Listenansicht - Spalten in den Jahresgruppen
+      if (chkFahrplanListe.IsChecked == true)
+      {
+        PasseFahrplanListeSpaltenAn();
+        return;
+      }
+      var panel = FindeVisualChild<WrapPanel>(lb);
+      if (panel == null)
+        return;
+      //if (chkFahrplanListe.IsChecked == true) { panel.ItemWidth = double.NaN; return; } // 8.8.4-osm.34: oben behandelt
+      double max = 0;
+      foreach (var item in lb.Items)
+      {
+        if (lb.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement container)
+        {
+          // natuerliche Breite ermitteln, unabhaengig von einer bereits gesetzten ItemWidth
+          container.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+          max = Math.Max(max, container.DesiredSize.Width);
+        }
+      }
+      if (max <= 0)
+        return;
+      double verfuegbar = lb.ActualWidth - SystemParameters.VerticalScrollBarWidth - 4;
+      panel.ItemWidth = (verfuegbar > 50) ? Math.Min(Math.Ceiling(max), verfuegbar) : Math.Ceiling(max);
+    }
+
+    /// <summary>
+    /// 8.8.4-osm.34: "Liste nach Jahr" in 1-3 Spalten: so viele, wie der breiteste Eintrag nebeneinander zulaesst.
+    /// Gesetzt wird ItemWidth der WrapPanels in den Jahresgruppen.
+    /// </summary>
+    private void PasseFahrplanListeSpaltenAn()
+    {
+      var lb = ListTimeTables;
+      double max = 0;
+      foreach (var item in lb.Items)
+      {
+        if (lb.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement container)
+        {
+          container.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+          max = Math.Max(max, container.DesiredSize.Width);
+        }
+      }
+      double verfuegbar = lb.ActualWidth - SystemParameters.VerticalScrollBarWidth - 8;
+      double itemWidth = double.NaN; // einspaltig: natuerliche Breite
+      if (max > 0 && verfuegbar > 0)
+      {
+        int spalten = Math.Clamp((int)Math.Floor(verfuegbar / max), 1, 3);
+        itemWidth = (spalten > 1) ? Math.Floor(verfuegbar / spalten) : Math.Max(max, verfuegbar);
+      }
+      foreach (var panel in FindeAlleVisualChildren<WrapPanel>(lb))
+        panel.ItemWidth = itemWidth;
+    }
+
+    private static IEnumerable<T> FindeAlleVisualChildren<T>(DependencyObject element) where T : DependencyObject
+    {
+      for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+      {
+        var kind = VisualTreeHelper.GetChild(element, i);
+        if (kind is T gefunden)
+          yield return gefunden;
+        foreach (var tiefer in FindeAlleVisualChildren<T>(kind))
+          yield return tiefer;
+      }
+    }
+
+    private static T? FindeVisualChild<T>(DependencyObject element) where T : DependencyObject
+    {
+      for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+      {
+        var kind = VisualTreeHelper.GetChild(element, i);
+        if (kind is T gefunden)
+          return gefunden;
+        var tiefer = FindeVisualChild<T>(kind);
+        if (tiefer != null)
+          return tiefer;
+      }
+      return null;
+    }
+
     private void SelectedTimeTableRelationChanged2(object sender, SelectionChangedEventArgs e)
     {
       _log.Debug("Selected timetable relation changed (version 2) - updating views and related data based on new selection");
@@ -4320,6 +4948,9 @@ setTimeout(() => {
             System.Windows.Point point = selectedItem.TimeTable.Utm.ToLatLon();
             UpdateMarkerPosition(point.Y, point.X);
             _log.Debug("Updated marker position to " + point.Y.ToString() + "," + point.X.ToString());
+            ZusiKlassenLib2.Common.UTM fplUtm = selectedItem.TimeTable.Utm;                // 8.8.4-osm.51
+            if (fplUtm != null && fplUtm.Zone != 0)                                        // 8.8.4-osm.51
+              RouteGraphControl?.ZentriereAufUtm(fplUtm.WE, fplUtm.NS, fplUtm.Zone);       // 8.8.4-osm.51 auch im ZUSI-Routegraph
             //UpdateRailwayOverlay(point.Y, point.X);
             DataManager.Instance.used_streckenmodule = [];
             DataManager.Instance.routeGraphOpenFile = selectedItem.TimeTable.GetDocument().Filename;
@@ -4332,27 +4963,69 @@ setTimeout(() => {
       }
     }
 
+    // 8.8.4-osm.50: Dock-Fenster ueber die ContentId suchen und in den Vordergrund holen
+    // (nach dem Laden eines Layouts koennen die x:Name-Felder der LayoutAnchorables veraltet sein)
+    private void ZeigeDockFenster(string contentId)
+    {
+      try
+      {
+        LayoutAnchorable? anchorable = DockManager.Layout.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(a => a.ContentId == contentId);
+        if (anchorable != null)
+        {
+          if (anchorable.IsHidden)
+            anchorable.Show();
+          anchorable.IsSelected = true;
+          anchorable.IsActive = true;
+        }
+      }
+      catch (Exception ex)
+      {
+        _log.Debug("Dock-Fenster " + contentId + " konnte nicht angezeigt werden: " + ex.Message);
+      }
+    }
+
     public async void UpdateRouteGraph2(string filename)
     {
       _log.Debug("Updating route graph - attempting to update route graph view based on selected timetable's document filename: " + filename);
+      // 8.8.4-osm.9: nur automatisch erzeugen, wenn im Routegraph eingeschaltet; routeGraphOpenFile bleibt fuer "Generate RouteGraph" gemerkt
+      if (!ZusiStart.Properties.Settings.Default.RG_AutoErzeugen)
+      {
+        _log.Debug("Routegraph wird nicht automatisch erzeugt (Option aus)");
+        return;
+      }
+      if (!ZusiStart.Properties.Settings.Default.RG_FahrplanRoutegraph) // 8.8.4-osm.81
+      {
+        _log.Debug("Routegraph wird nicht automatisch erzeugt (Routegraph für einzelnen Fahrplan aus)");
+        return;
+      }
       try
       {
-        TabViewModel? zdbTab = DataManager.Instance.Tabs.FirstOrDefault(t => t.Title == DataManager.Instance.tab_title_routegraph);
-        if (zdbTab.RouteGraphContent != null)
+        // 8.8.4-osm.50: Seit AvalonDock liegt der Routegraph im Dock-Fenster RouteGraphAnchorable (RouteGraphControl),
+        // nicht mehr in DataManager.Instance.Tabs / InfoTabControl - die alte Abfrage traf nie zu (oder lief ins catch).
+        // Ist der Routegraph sichtbar, sofort erzeugen; sonst bleibt routeGraphOpenFile gesetzt und
+        // RouteGraph2Control_Loaded erzeugt ihn, sobald das Fenster eingeblendet wird.
+        RouteGraph2Control routeGraph2Control = RouteGraphControl;                                  // 8.8.4-osm.50
+        if (routeGraph2Control != null && routeGraph2Control.IsLoaded && routeGraph2Control.IsVisible) // 8.8.4-osm.50
         {
-          TabViewModel tabvm = InfoTabControl.SelectedValue as TabViewModel;
-          string currenttabtitle = tabvm.Title;
-          if (currenttabtitle == DataManager.Instance.tab_title_routegraph) // only execute when routegraph tab is active
-          {
-
-            RouteGraph2Control routeGraph2Control = zdbTab.RouteGraphContent as RouteGraph2Control;
-            //routeGraph2Control.Set_RouteGraphVisibility(Visibility.Visible);
-            routeGraph2Control.ModulOeffnen([filename]);
-            //routeGraph2Control.Set_RouteGraphVisibility(Visibility.Collapsed);
-            DataManager.Instance.routeGraphOpenFile = "";
-          }
-
+          routeGraph2Control.ModulOeffnen([filename]);  // 8.8.4-osm.50
+          DataManager.Instance.routeGraphOpenFile = ""; // 8.8.4-osm.50
         }
+        else
+        {
+          _log.Debug("Routegraph nicht sichtbar - wird beim Einblenden erzeugt"); // 8.8.4-osm.50
+        }
+        //TabViewModel? zdbTab = DataManager.Instance.Tabs.FirstOrDefault(t => t.Title == DataManager.Instance.tab_title_routegraph); // 8.8.4-osm.50
+        //if (zdbTab.RouteGraphContent != null)
+        //{
+        //  TabViewModel tabvm = InfoTabControl.SelectedValue as TabViewModel;
+        //  string currenttabtitle = tabvm.Title;
+        //  if (currenttabtitle == DataManager.Instance.tab_title_routegraph) // only execute when routegraph tab is active
+        //  {
+        //    RouteGraph2Control routeGraph2Control = zdbTab.RouteGraphContent as RouteGraph2Control;
+        //    routeGraph2Control.ModulOeffnen([filename]);
+        //    DataManager.Instance.routeGraphOpenFile = "";
+        //  }
+        //}
       }
       catch (Exception ex)
       {

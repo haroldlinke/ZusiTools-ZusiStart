@@ -1,4 +1,12 @@
 ﻿<?xml version='1.0' encoding='utf-8'?>
+<!-- Settings.settings - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion -->
+<!-- Settings.settings - Version: 8.8.4-osm.81 (2026-12-01) - RG_FahrplanRoutegraph -->
+<!-- Settings.settings - Version: 8.8.4-osm.80 (2026-12-01) - RG_NetzVorladen -->
+<!-- Settings.settings - Version: 8.8.4-osm.79 (2026-12-01) - RG_ZoomTasten -->
+<!-- Settings.settings - Version: 8.8.4-osm.76 (2026-11-30) - RG_LetzteAnsicht -->
+<!-- Settings.settings - Version: 8.8.4-osm.73 (2026-11-30) - RG_Cache -->
+<!-- Settings.settings - Version: 8.8.4-osm.71 (2026-11-28) - FAV_ZugDirektUebernehmen -->
+<!-- Settings.settings - Version: 8.8.4-osm.67 (2026-11-28) - RG_Bahnsteige -->
 <SettingsFile xmlns="http://schemas.microsoft.com/VisualStudio/2004/01/settings" CurrentProfile="(Default)" GeneratedClassNamespace="ZusiStart.Properties" GeneratedClassName="Settings">
   <Profiles />
   <Settings>
@@ -45,6 +53,78 @@
     </Setting>
     <Setting Name="Language" Type="System.String" Scope="User">
       <Value Profile="(Default)">"auto"</Value>
+    </Setting>
+    <Setting Name="RG_OsmHintergrund" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_OsmDeckkraft" Type="System.Double" Scope="User">
+      <Value Profile="(Default)">0.5</Value>
+    </Setting>
+    <Setting Name="RG_SignaleImZusiNetz" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_ZugFolgen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="RG_ZugZentriert" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_Betriebsstellennamen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="RG_BetriebsstellenRot" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="RG_NurBahnhoefe" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_StrichbreiteFahrplan" Type="System.Double" Scope="User">
+      <Value Profile="(Default)">1</Value>
+    </Setting>
+    <Setting Name="RG_StrichbreiteZusi" Type="System.Double" Scope="User">
+      <Value Profile="(Default)">1</Value>
+    </Setting>
+    <Setting Name="RG_FarbeFahrplan" Type="System.String" Scope="User">
+      <Value Profile="(Default)">#FF000000</Value>
+    </Setting>
+    <Setting Name="RG_FarbeZusi" Type="System.String" Scope="User">
+      <Value Profile="(Default)">#FF000000</Value>
+    </Setting>
+    <Setting Name="FAV_ZugeklappteGruppen" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="FP_ListeNachJahr" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_AutoErzeugen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_Bahnsteige" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="FAV_ZugDirektUebernehmen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_Cache" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="RG_LetzteAnsicht" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="RG_ZoomTasten" Type="System.String" Scope="User">
+      <Value Profile="(Default)">0;50;80</Value>
+    </Setting>
+    <Setting Name="RG_NetzVorladen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="RG_FahrplanRoutegraph" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="RG_Visualisierung" Type="System.String" Scope="User">
+      <Value Profile="(Default)">KeineMenuItem</Value>
+    </Setting>
+    <Setting Name="RG_GleiseOhneGleisfunktion" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
     </Setting>
   </Settings>
 </SettingsFile>

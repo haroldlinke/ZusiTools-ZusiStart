@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LayoutRoot>
+  <RootPanel Orientation="Vertical">
+    <LayoutPanel Orientation="Horizontal" DockHeight="1.6610169491525424*">
+      <LayoutAnchorablePane Id="41e8ff12-43fb-4268-b4e8-042d3da51000" DockWidth="0.6242138364779874*">
+        <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Fahrplangruppen" IsSelected="True" ContentId="IdFahrplanGruppen" FloatingLeft="194" FloatingTop="433" FloatingWidth="407" FloatingHeight="794" LastActivationTimeStamp="08/07/2026 09:54:03" PreviousContainerId="41e8ff12-43fb-4268-b4e8-042d3da51000" PreviousContainerIndex="1" />
+        <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Zugsuche" ContentId="IdZugsuche" FloatingLeft="79" FloatingTop="521" FloatingWidth="164" FloatingHeight="960" LastActivationTimeStamp="08/06/2026 19:06:19" />
+        <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Fahrzeugsuche" ContentId="IdFahrzeugsuche" FloatingLeft="90" FloatingTop="509" FloatingWidth="179" FloatingHeight="960" LastActivationTimeStamp="08/06/2026 19:06:16" />
+      </LayoutAnchorablePane>
+      <LayoutAnchorablePaneGroup Orientation="Vertical" DockWidth="1.8679245283018866*">
+        <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="0.20308483290488433*" FloatingWidth="218" FloatingHeight="794" FloatingLeft="352" FloatingTop="399">
+          <LayoutAnchorablePane FloatingWidth="218" FloatingHeight="794" FloatingLeft="352" FloatingTop="399">
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Fahrpläne" IsSelected="True" ContentId="IdFahrplaene" FloatingLeft="352" FloatingTop="399" FloatingWidth="218" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:31" />
+          </LayoutAnchorablePane>
+        </LayoutAnchorablePaneGroup>
+        <LayoutAnchorablePane DockHeight="1.7969151670951158*">
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Information" ContentId="IdInformation" LastActivationTimeStamp="08/06/2026 19:06:05" />
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Favorites" ContentId="IdFavorites" FloatingLeft="714" FloatingTop="622" FloatingWidth="389" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:16" />
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Bildfahrplan" ContentId="IdBildfahrplan" FloatingLeft="571" FloatingTop="627" FloatingWidth="325" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:06" />
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Tracking" IsSelected="True" ContentId="IdTracking" FloatingLeft="409" FloatingTop="628" FloatingWidth="244" FloatingHeight="794" LastActivationTimeStamp="08/07/2026 09:53:44" />
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="RouteGraph" ContentId="IdRouteGraph" FloatingLeft="388" FloatingTop="619" FloatingWidth="501" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:04:55" />
+        </LayoutAnchorablePane>
+      </LayoutAnchorablePaneGroup>
+      <LayoutAnchorablePaneGroup Orientation="Vertical" DockWidth="0.5078616352201258*">
+        <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="0.2159383033419023*" FloatingWidth="485" FloatingHeight="794" FloatingLeft="1595" FloatingTop="401">
+          <LayoutAnchorablePane FloatingWidth="485" FloatingHeight="794" FloatingLeft="1595" FloatingTop="401">
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZugFilter" IsSelected="True" ContentId="IdZugFilter" FloatingLeft="1595" FloatingTop="401" FloatingWidth="485" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:21" />
+          </LayoutAnchorablePane>
+        </LayoutAnchorablePaneGroup>
+        <LayoutAnchorablePane DockHeight="1.7840616966580978*">
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Züge" IsSelected="True" ContentId="IdZugListe" />
+        </LayoutAnchorablePane>
+      </LayoutAnchorablePaneGroup>
+    </LayoutPanel>
+    <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="0.3389830508474576*" FloatingWidth="197" FloatingHeight="960" FloatingLeft="954" FloatingTop="974">
+      <LayoutAnchorablePane FloatingWidth="197" FloatingHeight="960" FloatingLeft="954" FloatingTop="974">
+        <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZugInfo" IsSelected="True" ContentId="IdZugInfo" FloatingLeft="954" FloatingTop="974" FloatingWidth="197" FloatingHeight="960" LastActivationTimeStamp="08/06/2026 19:04:26" />
+      </LayoutAnchorablePane>
+    </LayoutAnchorablePaneGroup>
+  </RootPanel>
+  <TopSide />
+  <RightSide />
+  <LeftSide />
+  <BottomSide />
+  <FloatingWindows />
+  <Hidden />
+</LayoutRoot>

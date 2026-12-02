@@ -1,4 +1,7 @@
-﻿using log4net;
+﻿// BeadsControl.cs - Version: 8.8.4-osm.77 (2026-11-30) - rote Betriebsstellen: Namen aus dem Zugfahrplan (Betrst) statt nur aus dem Buchfahrplan
+// BeadsControl.cs - Version: 8.8.4-osm.75 (2026-11-30) - Betriebsstellen fuer den Routegraph nur noch vom ausgewaehlten Zug (UebertrageBetriebsstellen), nicht von jeder Favoriten-Zeile
+// BeadsControl.cs - Version: 8.8.4-osm.44 (2026-11-27) - kein NullReferenceException mehr, wenn nach einer Suche kein Zug ausgewaehlt ist
+using log4net;
 using Sovoma;
 using Sovoma.WPF;
 using Sovoma.WPF.MathEx;
@@ -364,53 +367,58 @@ namespace ZusiStart.Controls
 
         _alternateView = labels.Count > 0 && labels[0].Label.ToLower().StartsWith("keine fahrplandar");
 
-        // bestimme Betriebsstellen:
-        var ziel = DataManager.BetriebsstellenManager.Instance.Betriebsstellen;
-        ziel.Clear();
-        string s;
-        if (zug.Buchfahrplan != null)
-        {
-          bool first_entry = true;
-          s = "dummy";
-          foreach (var fe in zug.Buchfahrplan.FplZeilen)
-          {
-            s = fe.Name?.Text;
-            if (!string.IsNullOrEmpty(s))
-            {
-              s = s.Trim();
-            }
-            else
-            {
-              continue;
-            }
+        // 8.8.4-osm.75: die Betriebsstellen des ausgewaehlten Zuges werden nicht mehr hier bestimmt - jede Zeile der
+        // Favoritenliste hat ein eigenes BeadsControl und hat die Liste mit ihrem Zug ueberschrieben (siehe UebertrageBetriebsstellen)
+//        // bestimme Betriebsstellen:
+//        var ziel = DataManager.BetriebsstellenManager.Instance.Betriebsstellen;
+//        ziel.Clear();
+//        string s;
+//        //if (zug.Buchfahrplan != null) // 8.8.4-osm.44
+//        if (zug == null)                // 8.8.4-osm.44: kein Zug ausgewaehlt (z.B. nach einer Suche) - leere Anzeige
+//        {
+//        }
+//        else if (zug.Buchfahrplan != null)
+//        {
+//          bool first_entry = true;
+//          s = "dummy";
+//          foreach (var fe in zug.Buchfahrplan.FplZeilen)
+//          {
+//            s = fe.Name?.Text;
+//            if (!string.IsNullOrEmpty(s))
+//            {
+//              s = s.Trim();
+//            }
+//            else
+//            {
+//              continue;
+//            }
 
-            if (!IsValidName(s) && !first_entry)
-              continue;
-            first_entry = false;
-            ziel.Add(s); // oder s.ToUpper(), je nach Vergleichslogik
-          }
-          ziel.Add(s); // the last entry
-        }
-        else
-        {
-          bool first_entry = true;
-          s="dummy";
-          foreach (var fe in zug.FahrplanEintraege)
-          {
-            s = fe.Bestrst;
-            if (!string.IsNullOrEmpty(s))
-            {
-              s = s.Trim();
-            }
+//            if (!IsValidName(s) && !first_entry)
+//              continue;
+//            first_entry = false;
+//            ziel.Add(s); // oder s.ToUpper(), je nach Vergleichslogik
+//          }
+//          ziel.Add(s); // the last entry
+//        }
+//        else
+//        {
+//          bool first_entry = true;
+//          s="dummy";
+//          foreach (var fe in zug.FahrplanEintraege)
+//          {
+//            s = fe.Bestrst;
+//            if (!string.IsNullOrEmpty(s))
+//            {
+//              s = s.Trim();
+//            }
 
-            if (!IsValidName(s) && !first_entry)
-              continue;
-            first_entry = false;
-            ziel.Add(s); // oder s.ToUpper(), je nach Vergleichslogik
-          }
-          ziel.Add(s); // the last entry
-        }
-
+//            if (!IsValidName(s) && !first_entry)
+//              continue;
+//            first_entry = false;
+//            ziel.Add(s); // oder s.ToUpper(), je nach Vergleichslogik
+//          }
+//          ziel.Add(s); // the last entry
+//        }  // 8.8.4-osm.75
 
         Labels = labels;
       }
@@ -420,6 +428,117 @@ namespace ZusiStart.Controls
         Labels = _labels;
       }
     }
+
+
+    //---------------------------------------------------------------------
+    /// <summary>8.8.4-osm.75: Betriebsstellen des ausgewaehlten Zuges fuer die rote Kennzeichnung im Routegraph.
+    /// Wird von DataManager beim Wechsel von CurrentTrain aufgerufen (vorher in OnSourceChanged jedes BeadsControls).</summary>
+    public static void UebertrageBetriebsstellen(Zug? zug)
+    {
+      // 8.8.4-osm.77: massgeblich sind die Betriebsstellen aus dem Zugfahrplan (FahrplanEintrag/Betrst) - genau diese Namen
+      // stehen auch an den Signalen der Strecke und damit an den Beschriftungen im Routegraph. Die Namen aus dem
+      // Buchfahrplan weichen davon oft ab (Abkuerzungen, Zusaetze) und werden nur zusaetzlich aufgenommen.
+      // Die Liste wird in einem Schritt ersetzt statt Eintrag fuer Eintrag (jede Aenderung faerbt alle Beschriftungen neu).
+      try
+      {
+        var namen = new List<string>();
+        var bekannt = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Nimm(string? name)
+        {
+          if (string.IsNullOrWhiteSpace(name))
+            return;
+          name = name.Trim();
+          if (bekannt.Add(name))
+            namen.Add(name);
+        }
+
+        if (zug != null)
+        {
+          if (zug.FahrplanEintraege != null)
+            foreach (var fe in zug.FahrplanEintraege)
+              Nimm(fe.Bestrst);
+          var bfp = zug.Buchfahrplan;
+          if (bfp != null && bfp.FplZeilen != null)
+            foreach (var z in bfp.FplZeilen)
+              Nimm(z.Name?.Text);
+        }
+
+        var ziel = DataManager.BetriebsstellenManager.Instance.Betriebsstellen;
+        if (ziel.Count == namen.Count && ziel.SequenceEqual(namen))
+          return;
+        ziel.Clear();
+        foreach (var n in namen)
+          ziel.Add(n);
+        Log.Debug($"Routegraph: Betriebsstellen des ausgewaehlten Zuges: {namen.Count} ({string.Join(", ", namen.Take(8))}{(namen.Count > 8 ? ", ..." : "")})");
+      }
+      catch (Exception ex)
+      {
+        Log.Error(ex.ToString());
+      }
+    }
+
+    // ---------------------------------------------------------------- bis 8.8.4-osm.75 (ersetzt durch 8.8.4-osm.77)
+//    public static void UebertrageBetriebsstellen(Zug? zug)
+//    {
+//      try
+//      {
+//        var ziel = DataManager.BetriebsstellenManager.Instance.Betriebsstellen;
+//        ziel.Clear();
+//        string s;
+//        //if (zug.Buchfahrplan != null) // 8.8.4-osm.44
+//        if (zug == null)                // 8.8.4-osm.44: kein Zug ausgewaehlt (z.B. nach einer Suche) - leere Anzeige
+//        {
+//        }
+//        else if (zug.Buchfahrplan != null)
+//        {
+//          bool first_entry = true;
+//          s = "dummy";
+//          foreach (var fe in zug.Buchfahrplan.FplZeilen)
+//          {
+//            s = fe.Name?.Text;
+//            if (!string.IsNullOrEmpty(s))
+//            {
+//              s = s.Trim();
+//            }
+//            else
+//            {
+//              continue;
+//            }
+
+//            if (!IsValidName(s) && !first_entry)
+//              continue;
+//            first_entry = false;
+//            ziel.Add(s); // oder s.ToUpper(), je nach Vergleichslogik
+//          }
+//          ziel.Add(s); // the last entry
+//        }
+//        else
+//        {
+//          bool first_entry = true;
+//          s="dummy";
+//          foreach (var fe in zug.FahrplanEintraege)
+//          {
+//            s = fe.Bestrst;
+//            if (!string.IsNullOrEmpty(s))
+//            {
+//              s = s.Trim();
+//            }
+
+//            if (!IsValidName(s) && !first_entry)
+//              continue;
+//            first_entry = false;
+//            ziel.Add(s); // oder s.ToUpper(), je nach Vergleichslogik
+//          }
+//          ziel.Add(s); // the last entry
+//        }
+
+
+//      }
+//      catch (Exception ex)
+//      {
+//        Log.Error(ex.ToString());
+//      }
+//    }
 
     //---------------------------------------------------------------------
     private static bool IsStop(FahrplanEintrag fe)

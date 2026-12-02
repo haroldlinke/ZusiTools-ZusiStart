@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// UTM.cs - Version: 8.8.4-osm.41 (2026-11-27) - leeres UTM-Element bleibt leer (bisher wurden Nullwerte hinzugefuegt)
+using Sovoma;
 using Sovoma.WPF.MathEx;
 using System;
 using System.Windows;
@@ -27,6 +28,7 @@ namespace ZusiKlassenLib2.Common
         private readonly int _zone;
         private readonly char _zoneField;
         private readonly string _zone2;
+        private readonly bool _ohneAttribute; // 8.8.4-osm.41: UTM-Element hatte in der Datei keine Attribute
 
         public bool IsNorth => _zoneField >= 'N';
         public bool IsEast => _zone >= 31;
@@ -46,6 +48,7 @@ namespace ZusiKlassenLib2.Common
             _utmY = source._utmY + nsOfs;
             _zone = source._zone;
             _zone2 = source._zone2;
+            _ohneAttribute = source._ohneAttribute && weOfs == 0 && nsOfs == 0; // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -57,6 +60,7 @@ namespace ZusiKlassenLib2.Common
             _zone = x.GetAttrValue("UTM_Zone", 0);
             _zone2 = x.GetAttrValue("UTM_Zone2", "");
             _zoneField = string.IsNullOrEmpty(_zone2) ? '\0' : _zone2[0];
+            _ohneAttribute = !x.HasAttributes; // 8.8.4-osm.41
         }
 
         //---------------------------------------------------------------------
@@ -113,7 +117,8 @@ namespace ZusiKlassenLib2.Common
         protected override void SaveAttributes(XmlWriter writer)
         {
             base.SaveAttributes(writer);
-
+            if (_ohneAttribute && _utmX == 0 && _utmY == 0 && _zone == 0 && string.IsNullOrEmpty(_zone2)) // 8.8.4-osm.41
+                return;
             writer.WriteAttribute("UTM_WE", _utmX);
             writer.WriteAttribute("UTM_NS", _utmY);
             writer.WriteAttribute("UTM_Zone", _zone);

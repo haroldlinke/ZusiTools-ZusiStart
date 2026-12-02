@@ -1,10 +1,31 @@
-﻿using System;
+﻿// streckescene.cs
+// Version: 8.8.4-osm.78 (2026-11-30) - Betriebsstellen-Beschriftungen gemerkt, FaerbeBetriebsstellen() faerbt die des ausgewaehlten Zuges rot
+// Version: 8.8.4-osm.74 (2026-11-30) - Gleissegmente je Modul und Stift in einem GleisSammelItem zusammengefasst (wenige statt zehntausender WPF-Elemente)
+// Version: 8.8.4-osm.70 (2026-11-28) - PixelBreitenPfad/PixelKreis von Shape statt vom versiegelten Path abgeleitet
+// Version: 8.8.4-osm.69 (2026-11-28) - Fahrstrassen: Hervorhebung des Pfads, Detail-Marker, Begrenzungsrechteck (routegraph2 0.1.22)
+// Version: 8.8.4-osm.68 (2026-11-28) - ohneKeineGleisfunktion: Elemente ohne Gleisfunktion (z.B. Strassen) nicht zeichnen
+// Version: 8.8.4-osm.67 (2026-11-28) - Bahnsteige (zeigeBahnsteige) und Modulgrenzen fuer das Kontextmenue "Nachbarmodul laden" (routegraph2 0.1.22)
+// Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+// Version: 8.8.4-osm.51 (2026-11-27) - UtmNachSzene(): UTM-Koordinate (km, Zone) in Szenenkoordinaten umrechnen (Fahrplanwechsel)
+// Version: 8.8.4-osm.49 (2026-11-27) - IsStationName: "Bü" und "Üs" nur noch als ganzes Wort (Büchen, Bückeburg, Bünde sind wieder Bahnhöfe)
+// Version: 8.8.4-osm.48 (2026-11-27) - IsStationName: "Bue ..." und "Posten ..." sind keine Bahnhoefe; "Bft" wieder entfernt (es gibt Bahnhoefe, die nur als "Bft Name" eingetragen sind)
+// Version: 8.8.4-osm.47 (2026-11-27) - IsStationName: auch "ETCS..." (z.B. ETCS-Bk) und "Bft..." sind keine Bahnhoefe
+// Version: 8.8.4-osm.39 (2026-11-27) - IsStationName public (Suchformular: nur Bahnhoefe in den Auswahllisten)
+// Version: 8.8.4-osm.19 (2026-11-25) - Rand um die Strecken proportional (5 %, mind. 200 m) und auf allen Seiten gleich
+// Version: 8.8.4-osm.17 (2026-11-25) - Parameter strichbreite und standardFarbe (einstellbare Linien)
+// Version: 8.8.4-osm.14 (2026-11-25) - Parameter nurBahnhoefe (nur Betriebsstellen anzeigen, die Bahnhoefe sind)
+// Version: 8.8.4-osm.13 (2026-11-25) - Parameter istZusiNetz (Kontextmenue der Betriebsstellen)
+// Version: 8.8.4-osm.8 (2026-11-24) - Property Zugmarker (fuer wiederverwendete Szenen)
+// Version: 8.8.4-osm.5 (2026-11-24) - Signale/Aufgleispunkte abschaltbar (zeigeSignale), wichtig fuer das grosse ZUSI-Netz
+using System;
 using System.Collections.Generic;
+using System.Linq; // 8.8.4-osm.67
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using ZusiCLIProject.FileLibrary.Zusi3;
+//using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
+using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using ZusiStart.Data;
 using Colors = System.Windows.Media.Colors;
@@ -72,7 +93,14 @@ namespace ZusiCLIProject.Routegraph2
 
     //#pragma warning disable CA1307
     //---------------------------------------------------------------------
-    private static bool IsStationName(string name)
+    // 8.8.4-osm.48 true, wenn s mit dem Wort beginnt und danach kein Buchstabe folgt ("bue 12", "bue-3", aber nicht "buer")
+    private static bool BeginntMitWort(string s, string wort)
+    {
+      return s.StartsWith(wort) && (s.Length == wort.Length || !char.IsLetter(s[wort.Length]));
+    }
+
+    //private static bool IsStationName(string name) // 8.8.4-osm.39
+    public static bool IsStationName(string name) // 8.8.4-osm.39: public, wird auch vom Suchformular benutzt
     {
       if (!string.IsNullOrEmpty(name))
       {
@@ -91,8 +119,10 @@ namespace ZusiCLIProject.Routegraph2
             s.StartsWith("bksig") ||
             s.StartsWith("zsig") ||
             s.StartsWith("zvsig") ||
-            s.StartsWith("bü") ||
-            s.StartsWith("üs") ||
+            //s.StartsWith("bü") || // 8.8.4-osm.49
+            BeginntMitWort(s, "bü") ||    // 8.8.4-osm.49 z.B. "Bü 12", aber nicht "Büchen"
+            //s.StartsWith("üs") || // 8.8.4-osm.49
+            BeginntMitWort(s, "üs") ||    // 8.8.4-osm.49 z.B. "Üs 3", aber nicht "Üsenberg"
             s.StartsWith("lzb") ||
             s.StartsWith("- eingl") ||
             s.StartsWith("betriebs") ||
@@ -103,6 +133,10 @@ namespace ZusiCLIProject.Routegraph2
             s.StartsWith("von ") ||
             s.StartsWith("nach ") ||
             s.StartsWith("sv") ||
+            s.StartsWith("etcs") ||  // 8.8.4-osm.47 z.B. "ETCS-Bk 33358"
+            //s.StartsWith("bft") ||   // 8.8.4-osm.47 z.B. "Bft Damst Pbf"  // 8.8.4-osm.48 entfernt: es gibt Bahnhoefe, die nur als "Bft Name" eingetragen sind
+            BeginntMitWort(s, "bue") ||    // 8.8.4-osm.48 z.B. "Bue 12", aber nicht "Buer"
+            BeginntMitWort(s, "posten") || // 8.8.4-osm.48 z.B. "Posten 7"
             s.StartsWith("aufgl"))
         {
           return false;
@@ -114,8 +148,16 @@ namespace ZusiCLIProject.Routegraph2
       return false;
     }
 
-    public StreckeScene(Streckennetz streckennetz, Visualisierung? visualisierung, bool zeigeBetriebsstellen, bool zeigeEtcsFunkmasten)
+    public StreckeScene(Streckennetz streckennetz, Visualisierung? visualisierung, bool zeigeBetriebsstellen, bool zeigeEtcsFunkmasten, bool zeigeSignale = true, bool istZusiNetz = false, bool nurBahnhoefe = false, double strichbreite = 1.0, Color? standardFarbe = null, bool zeigeBahnsteige = false, bool ohneKeineGleisfunktion = false) // 8.8.4-osm.68 ohneKeineGleisfunktion // 8.8.4-osm.5: zeigeSignale, 8.8.4-osm.13: istZusiNetz, 8.8.4-osm.14: nurBahnhoefe, 8.8.4-osm.17: strichbreite, standardFarbe
     {
+      // 8.8.4-osm.17: ein gemeinsamer, eingefrorener Pinsel fuer alle Segmente
+      SolidColorBrush? standardFarbePinsel = null;
+      if (standardFarbe != null)
+      {
+        standardFarbePinsel = new SolidColorBrush(standardFarbe.Value);
+        standardFarbePinsel.Freeze();
+      }
+
       int anzahlSegmente = 0;
       int anzahlStreckenelemente = 0;
 
@@ -182,11 +224,28 @@ namespace ZusiCLIProject.Routegraph2
       m_utmRefPunkt.WE = (int)utmRefWe;
       m_utmRefPunkt.NS = (int)utmRefNs;
 
+      // 8.8.4-osm.67: Bahnsteige zuerst einfuegen, damit sie unter den Gleisen liegen
+      if (zeigeBahnsteige)
+      {
+        var bahnsteige = Bahnsteige.Erzeuge(streckennetz, st => st == null ? new Vector(0, 0) :
+          new Vector(1000.0 * (st.UTMPoint.WE - m_utmRefPunkt.WE), 1000.0 * (st.UTMPoint.NS - m_utmRefPunkt.NS)));
+        foreach (var form in bahnsteige)
+          AddChild(form, null);
+        AnzahlBahnsteigFormen = bahnsteige.Count;
+      }
+
       Segmentierer segmentierer = (visualisierung == null) ? new NullSegmentierer() : visualisierung.Segmentierer;
+      // 8.8.4-osm.68: Elemente ohne Gleisfunktion weglassen - dazu die Segmente an der Grenze Gleis/kein Gleis trennen
+      if (ohneKeineGleisfunktion)
+        segmentierer = new GleisfunktionSegmentierer(visualisierung?.Segmentierer);
       //var richtungen_zusi2 = { StreckenelementRichtung::Norm };
       //var richtungen_zusi3 = { StreckenelementRichtung::Norm, StreckenelementRichtung::Gegen };
 
       var dpi = VisualTreeHelper.GetDpi(this);
+
+      // 8.8.4-osm.74: Gleise werden gesammelt und am Ende an dieser Stelle (ueber den Bahnsteigen, unter allem anderen) eingefuegt
+      int gleisEinfuegeIndex = this.Children.Count;
+      var gleisSammler = new List<GleisSammelItem>();
 
       foreach (var it in streckennetz)
       {
@@ -202,9 +261,18 @@ namespace ZusiCLIProject.Routegraph2
         bool istZusi2 = false;
         //var richtungen = istZusi2 ? richtungen_zusi2 : richtungen_zusi3;
         float offset = (segmentierer.BeideRichtungen || istZusi2) ? 0.49f : 0.0f;
+        var gleiseDiesesModuls = new Dictionary<string, GleisSammelItem>(); // 8.8.4-osm.74: je Stift ein Sammelobjekt
 
         foreach (var streckenelement in strecke.Streckenelemente)
         {
+          // 8.8.4-osm.67: Modulgrenzen merken (Endpunkt mit Nachfolger in einem anderen Modul)
+          if (streckenelement.NachNormModul != null)
+            foreach (var n in streckenelement.NachNormModul)
+              m_modulgrenzen.Add(new Modulgrenze(new Point(streckenelement.BlueLocation.X + utm_dx, streckenelement.BlueLocation.Y + utm_dy), n.Datei));
+          if (streckenelement.NachGegenModul != null)
+            foreach (var n in streckenelement.NachGegenModul)
+              m_modulgrenzen.Add(new Modulgrenze(new Point(streckenelement.GreenLocation.X + utm_dx, streckenelement.GreenLocation.Y + utm_dy), n.Datei));
+
           minX = Math.Min(minX, streckenelement.GreenLocation.X + utm_dx);
           minX = Math.Min(minX, streckenelement.BlueLocation.X + utm_dx);
           maxX = Math.Max(maxX, streckenelement.GreenLocation.X + utm_dx);
@@ -226,7 +294,8 @@ namespace ZusiCLIProject.Routegraph2
           foreach (var elementRichtung in new Strecke.ElementInfo[] { streckenelement.GreenDirectionInfo, streckenelement.BlueDirectionInfo})
           {
             // Streckenelement-Segmente
-            if (segmentierer.IstSegmentStart(elementRichtung))
+            if (segmentierer.IstSegmentStart(elementRichtung)
+                && !(ohneKeineGleisfunktion && streckenelement.HasFunktion(Strecke.Element.Elementfunktion.KeineGleisfunktion))) // 8.8.4-osm.68
             {
               var item = new StreckensegmentItem(elementRichtung, segmentierer, offset);
               var startNr = streckenelement.Nummer;
@@ -241,8 +310,28 @@ namespace ZusiCLIProject.Routegraph2
               {
                 // Zusi 3: x = Ost, y = Nord
                 visualisierung?.SetzeDarstellung(item);
-                item.MoveBy(utm_dx, utm_dy);
-                AddChild(item, strecke);
+                // 8.8.4-osm.17: einstellbare Linienfarbe (nur ohne Visualisierung uebergeben) ersetzt das Standard-Schwarz;
+                // Hellgrau fuer "keine Gleisfunktion" bleibt erhalten
+                if (standardFarbePinsel != null && (item.Stroke == null || (item.Stroke is SolidColorBrush scb && scb.Color == Colors.Black)))
+                  item.Stroke = standardFarbePinsel;
+                if (strichbreite != 1.0) // 8.8.4-osm.17: einstellbare Strichbreite (Bildschirmpixel)
+                {
+                  item.Breite = strichbreite;
+                  item.MinBreite = strichbreite;
+                }
+                //item.MoveBy(utm_dx, utm_dy); // 8.8.4-osm.74
+                //AddChild(item, strecke);     // 8.8.4-osm.74
+                if (item.Stroke != null)       // 8.8.4-osm.74: ohne Stift wurde auch bisher nichts gezeichnet
+                {
+                  string schluessel = item.StiftSchluessel;
+                  if (!gleiseDiesesModuls.TryGetValue(schluessel, out var sammler))
+                  {
+                    sammler = new GleisSammelItem(item);
+                    gleiseDiesesModuls.Add(schluessel, sammler);
+                    gleisSammler.Add(sammler);
+                  }
+                  sammler.Fuege(item, utm_dx, utm_dy);
+                }
                 anzahlSegmente++;
               }
             }
@@ -275,19 +364,24 @@ namespace ZusiCLIProject.Routegraph2
                     break;
                 }
 
-                var si = new DreieckItem(phi, signal.Signalname, farbe);
-                string tooltip = signal.NameBetriebsstelle + " " + signal.Signalname;
-                if (!string.IsNullOrEmpty(signal.Stellwerk))
+                Location posL = elementRichtung.ParentBuffer.BlueDirectionInfo == elementRichtung ? elementRichtung.ParentBuffer.BlueLocation : elementRichtung.ParentBuffer.GreenLocation; // 8.8.4-osm.5: nach oben verschoben
+                System.Windows.Point pos = new(posL.X, posL.Y); // 8.8.4-osm.5: nach oben verschoben
+                if (zeigeSignale) // 8.8.4-osm.5: Dreieck + Label nur bei Bedarf (je Signal mehrere WPF-Elemente)
                 {
-                  tooltip += "\n[" + signal.Stellwerk + "]";
-                }
-                si.ToolTip = tooltip;
-                Location posL = elementRichtung.ParentBuffer.BlueDirectionInfo == elementRichtung ? elementRichtung.ParentBuffer.BlueLocation : elementRichtung.ParentBuffer.GreenLocation;
-                System.Windows.Point pos = new(posL.X, posL.Y);
-                si.MoveBy(pos.X, pos.Y); //si->setPos(pos);
-                si.MoveBy(utm_dx, utm_dy);
-                AddChild(si, strecke);
-                AddChild(si.Label, strecke);
+                  var si = new DreieckItem(phi, signal.Signalname, farbe);
+                  string tooltip = signal.NameBetriebsstelle + " " + signal.Signalname;
+                  if (!string.IsNullOrEmpty(signal.Stellwerk))
+                  {
+                    tooltip += "\n[" + signal.Stellwerk + "]";
+                  }
+                  si.ToolTip = tooltip;
+                  //Location posL = ... // 8.8.4-osm.5: nach oben verschoben
+                  //System.Windows.Point pos = new(posL.X, posL.Y); // 8.8.4-osm.5: nach oben verschoben
+                  si.MoveBy(pos.X, pos.Y); //si->setPos(pos);
+                  si.MoveBy(utm_dx, utm_dy);
+                  AddChild(si, strecke);
+                  AddChild(si.Label, strecke);
+                } // 8.8.4-osm.5
 
                 bool zeige_station = false;
 
@@ -315,7 +409,7 @@ namespace ZusiCLIProject.Routegraph2
         {
           if (refpunkt.Destination == null) continue;
 
-          if ((ReferenzpunktTyp)(refpunkt.Typ) == ReferenzpunktTyp.Aufgleispunkt)
+          if (zeigeSignale && (ReferenzpunktTyp)(refpunkt.Typ) == ReferenzpunktTyp.Aufgleispunkt) // 8.8.4-osm.5: zeigeSignale
           {
             var elementRichtung = refpunkt.Destination;
             var vecBlue = elementRichtung.ParentBuffer.BlueLocation.Subtract(elementRichtung.ParentBuffer.GreenLocation);
@@ -350,6 +444,8 @@ namespace ZusiCLIProject.Routegraph2
         foreach (var p in betriebsstellenKoordinaten)
         {
           string betriebsstelle = p.Key;
+          if (nurBahnhoefe && !IsStationName(betriebsstelle)) // 8.8.4-osm.14: Abzw, Bk, Sbk, Signale usw. ausblenden
+            continue;
           Rect r = p.Value;
           System.Windows.Point c = r.Location + (((Vector)r.Size) / 2.0);
 
@@ -360,15 +456,26 @@ namespace ZusiCLIProject.Routegraph2
 
 
           bool show_contextmenu = IsStationName(betriebsstelle);
-          var ti = new Label(betriebsstelle, dpi, show_contextmenu);
+          var ti = new Label(betriebsstelle, dpi, show_contextmenu, istZusiNetz); // 8.8.4-osm.13: istZusiNetz
           ti.TextAlignment = System.Windows.TextAlignment.Center;
           ti.VerticalAlignment = VerticalAlignment.Center;
           ti.Pos = c;
           ti.MoveBy(utm_dx, utm_dy);
           //ti.Farbe = Colors.Black;
           AddChild(ti, strecke);
+          m_betriebsstellenLabels.Add(ti); // 8.8.4-osm.78
         } //betriebsstellenKoordinaten
       }
+      // 8.8.4-osm.74: gesammelte Gleise einfuegen
+      foreach (var sammler in gleisSammler)
+      {
+        sammler.Abschliessen();
+        this.Children.Insert(gleisEinfuegeIndex++, sammler);
+        IgnoreTransformations.Add(sammler);
+      }
+      AnzahlGleisSegmente = anzahlSegmente;
+      AnzahlGleisObjekte = gleisSammler.Count;
+
       string trackingItemName = "Zug";
       //Rect r = p.Value;
       System.Windows.Point c2 = new Point(0, 0); // r.Location + (((Vector)r.Size) / 2.0);
@@ -385,6 +492,7 @@ namespace ZusiCLIProject.Routegraph2
         DataManager.Instance.rg_trackingItem.MoveBy(0, 0);
         //DataManager.Instance.rg_trackingItem.Farbe = Colors.Black;
         AddChild(DataManager.Instance.rg_trackingItem, null);
+        Zugmarker = DataManager.Instance.rg_trackingItem; // 8.8.4-osm.8
       }
 
       // TODO: Kreise ohne jegliche Weichen werden nicht als Segmente erkannt.
@@ -399,10 +507,14 @@ namespace ZusiCLIProject.Routegraph2
         maxX = 0;
       if (maxY == float.MinValue)
         maxY = 0;
-      int framesize = 20;
+      //int framesize = 20; // 8.8.4-osm.19: bei grossen Netzen unsichtbar klein
+      // 8.8.4-osm.19: Rand proportional zur Ausdehnung, damit erkennbar ist, wo die Strecken enden
+      double ausdehnung = Math.Max(Math.Abs(maxX - minX), Math.Abs(maxY - minY));
+      double framesize = Math.Max(200.0, 0.05 * ausdehnung);
       var grpTransf = new TransformGroup();
       grpTransf.Children.Add(new ScaleTransform(1, -1));
-      grpTransf.Children.Add(new TranslateTransform(-(Math.Min(minX, maxX) - 10), Math.Max(minY, maxY) + 10));
+      //grpTransf.Children.Add(new TranslateTransform(-(Math.Min(minX, maxX) - 10), Math.Max(minY, maxY) + 10)); // 8.8.4-osm.19: Versatz passte nicht zu framesize
+      grpTransf.Children.Add(new TranslateTransform(-(Math.Min(minX, maxX) - framesize), Math.Max(minY, maxY) + framesize)); // 8.8.4-osm.19
       this.RenderTransform = grpTransf;
       this.Width = -Math.Min(minX, maxX) + Math.Max(minX, maxX) + 2*framesize;
       this.Height = -Math.Min(minY, maxY) + Math.Max(minY, maxY) + 2* framesize;
@@ -435,6 +547,43 @@ namespace ZusiCLIProject.Routegraph2
 
     public Rect DisplaArea { get; private set; }
 
+    // 8.8.4-osm.78: Beschriftungen der Betriebsstellen (fuer die rote Kennzeichnung des ausgewaehlten Zuges)
+    private readonly List<Label> m_betriebsstellenLabels = new();
+
+    /// <summary>8.8.4-osm.78: Betriebsstellen des ausgewaehlten Zuges rot, alle anderen schwarz; liefert die Anzahl roter Beschriftungen.</summary>
+    public int FaerbeBetriebsstellen(IEnumerable<string> namen)
+    {
+      var menge = new HashSet<string>(namen, StringComparer.OrdinalIgnoreCase);
+      int rot = 0;
+      foreach (var l in m_betriebsstellenLabels)
+      {
+        l.SetzeFahrplanFarbe(menge);
+        if (DataManager.BetriebsstellenManager.betriebstelle_in_rot && menge.Contains(l.Text))
+          rot++;
+      }
+      return rot;
+    }
+
+    /// <summary>8.8.4-osm.74: Anzahl der Gleissegmente und der WPF-Objekte, in denen sie gezeichnet werden (Log).</summary>
+    public int AnzahlGleisSegmente { get; private set; }
+    public int AnzahlGleisObjekte { get; private set; }
+
+    /// <summary>8.8.4-osm.67: Anzahl der gezeichneten Bahnsteigflaechen und -dreiecke (Log).</summary>
+    public int AnzahlBahnsteigFormen { get; private set; }
+
+    /// <summary>8.8.4-osm.67: Modulgrenze in Szenenkoordinaten und das dort anschliessende Nachbarmodul (Zusi-Pfad).</summary>
+    public record Modulgrenze(Point SzenePunkt, string NachbarModul);
+    private readonly List<Modulgrenze> m_modulgrenzen = new();
+
+    /// <summary>8.8.4-osm.67: Modulgrenzen in einem Quadrat mit halber Kantenlaenge radius um den Szenenpunkt.</summary>
+    public List<Modulgrenze> ModulgrenzenInUmgebung(Point szenePunkt, double radius)
+    {
+      return m_modulgrenzen.Where(m => Math.Abs(m.SzenePunkt.X - szenePunkt.X) <= radius && Math.Abs(m.SzenePunkt.Y - szenePunkt.Y) <= radius).ToList();
+    }
+
+    /// <summary>8.8.4-osm.8: Fadenkreuz dieser Szene; bei Wiederverwendung wieder in DataManager eintragen.</summary>
+    public TrackingItem? Zugmarker { get; private set; }
+
     public List<IIgnoreTransformation> IgnoreTransformations { get; private set; } = new();
     private Dictionary<Strecke, Canvas> m_subareas = new();
     public void AddChild(UIElement? element, Strecke strecke)
@@ -452,8 +601,173 @@ namespace ZusiCLIProject.Routegraph2
         IgnoreTransformations.Add((IIgnoreTransformation)element);
     }
 
+    // ------------------------------------------------------------ 8.8.4-osm.69: Fahrstrassen
+    /// <summary>Versatz einer Strecke gegenueber dem Szenen-Referenzpunkt (wie utm_dx/utm_dy beim Aufbau).</summary>
+    public Vector OffsetVon(Strecke? strecke)
+    {
+      if (strecke == null)
+        return new Vector(0, 0);
+      return new Vector(1000.0 * (strecke.UTMPoint.WE - m_utmRefPunkt.WE), 1000.0 * (strecke.UTMPoint.NS - m_utmRefPunkt.NS));
+    }
+
+    /// <summary>Endpunkt eines Elements in der angegebenen Richtung in Szenenkoordinaten.</summary>
+    public Point PunktInSzene(Strecke.ElementInfo er)
+    {
+      var off = OffsetVon(er.ParentBuffer.Strecke);
+      return new Point(er.Endpunkt.X + off.X, er.Endpunkt.Y + off.Y);
+    }
+
+    private PixelBreitenPfad? m_fahrstrasseHervorhebung;
+    private PixelKreis? m_detailMarker;
+
+    /// <summary>Hebt den Pfad einer Fahrstrasse orange hervor (ersetzt eine vorherige Hervorhebung).</summary>
+    public void ZeigeFahrstrasse(IReadOnlyList<Strecke.ElementInfo> pfad, double lod)
+    {
+      VerbirgFahrstrasse();
+      if (pfad.Count == 0)
+        return;
+      var geo = new StreamGeometry();
+      using (var ctx = geo.Open())
+      {
+        bool angefangen = false;
+        foreach (var er in pfad)
+        {
+          var off = OffsetVon(er.ParentBuffer.Strecke);
+          var start = er.GegenrichtungBuffer.Endpunkt;
+          var ende = er.Endpunkt;
+          var p1 = new Point(start.X + off.X, start.Y + off.Y);
+          if (!angefangen)
+          {
+            ctx.BeginFigure(p1, false, false);
+            angefangen = true;
+          }
+          else
+            ctx.LineTo(p1, true, true);
+          ctx.LineTo(new Point(ende.X + off.X, ende.Y + off.Y), true, true);
+        }
+      }
+      geo.Freeze();
+      m_fahrstrasseHervorhebung = new PixelBreitenPfad(geo, 8.0, new SolidColorBrush(Color.FromArgb(200, 255, 200, 0)));
+      m_fahrstrasseHervorhebung.SetLod(lod);
+      AddChild(m_fahrstrasseHervorhebung, null!);
+    }
+
+    /// <summary>Entfernt Hervorhebung und Detail-Marker.</summary>
+    public void VerbirgFahrstrasse()
+    {
+      if (m_fahrstrasseHervorhebung != null)
+      {
+        Children.Remove(m_fahrstrasseHervorhebung);
+        IgnoreTransformations.Remove(m_fahrstrasseHervorhebung);
+        m_fahrstrasseHervorhebung = null;
+      }
+      SetzeDetailMarker(null, 1.0);
+    }
+
+    /// <summary>Halbtransparenter roter Kreis (12 Bildpunkte Radius) am gewaehlten Element des Detailfensters.</summary>
+    public void SetzeDetailMarker(Point? punkt, double lod)
+    {
+      if (m_detailMarker != null)
+      {
+        Children.Remove(m_detailMarker);
+        IgnoreTransformations.Remove(m_detailMarker);
+        m_detailMarker = null;
+      }
+      if (punkt == null)
+        return;
+      m_detailMarker = new PixelKreis(punkt.Value, 12.0);
+      m_detailMarker.SetLod(lod);
+      AddChild(m_detailMarker, null!);
+    }
+
+    /// <summary>Begrenzungsrechteck eines Fahrstrassen-Pfads in Szenenkoordinaten (Rect.Empty, wenn leer).</summary>
+    public Rect BegrenzungFuerPfad(IEnumerable<Strecke.ElementInfo> pfad)
+    {
+      var rect = Rect.Empty;
+      foreach (var er in pfad)
+      {
+        var off = OffsetVon(er.ParentBuffer.Strecke);
+        var a = er.GegenrichtungBuffer.Endpunkt;
+        var b = er.Endpunkt;
+        rect.Union(new Point(a.X + off.X, a.Y + off.Y));
+        rect.Union(new Point(b.X + off.X, b.Y + off.Y));
+      }
+      return rect;
+    }
+
     public Strecke.UTM m_utmRefPunkt = new();
+
+    // 8.8.4-osm.51: UTM-Koordinate in km (WE/NS, Zone) in Szenenkoordinaten umrechnen - wie TrackingItem.UpdateMarkerPosition,
+    // bei anderer UTM-Zone zusaetzlich in die Zone des Referenzpunkts umrechnen
+    public System.Windows.Point UtmNachSzene(double weKm, double nsKm, int zone)
+    {
+      if (zone == 0 || m_utmRefPunkt.Zone == 0 || zone == m_utmRefPunkt.Zone)
+        return new System.Windows.Point((weKm - m_utmRefPunkt.WE) * 1000.0, (nsKm - m_utmRefPunkt.NS) * 1000.0);
+
+      int we = (int)Math.Floor(weKm);
+      int ns = (int)Math.Floor(nsKm);
+      var src = new Strecke.UTM() { WE = we, NS = ns, Zone = zone };
+      Location loc = KonvertiereUtmZone(new Location() { X = (float)((weKm - we) * 1000.0), Y = (float)((nsKm - ns) * 1000.0), Z = 0 }, src, m_utmRefPunkt);
+      return new System.Windows.Point(loc.X, loc.Y);
+    }
   }
+  // 8.8.4-osm.69: Pfad mit fester Strichbreite in Bildpunkten (unabhaengig vom Zoom)
+  //public class PixelBreitenPfad : System.Windows.Shapes.Path, IIgnoreTransformation // 8.8.4-osm.70 Path ist versiegelt
+  public class PixelBreitenPfad : Shape, IIgnoreTransformation // 8.8.4-osm.70
+  {
+    private readonly double m_pixel;
+    private readonly Geometry m_geometrie;                              // 8.8.4-osm.70
+    protected override Geometry DefiningGeometry => m_geometrie;       // 8.8.4-osm.70
+    public PixelBreitenPfad(Geometry geometrie, double pixel, Brush farbe)
+    {
+      m_pixel = pixel;
+      //Data = geometrie; // 8.8.4-osm.70
+      m_geometrie = geometrie; // 8.8.4-osm.70
+      Stroke = farbe;
+      StrokeStartLineCap = PenLineCap.Flat;
+      StrokeEndLineCap = PenLineCap.Flat;
+      StrokeLineJoin = PenLineJoin.Round;
+      IsHitTestVisible = false;
+    }
+    public void AssignInverseTransform(Transform transform) { }
+    public void SetLod(double value)
+    {
+      if (value > 0 && !double.IsInfinity(value))
+        StrokeThickness = m_pixel / value;
+    }
+  }
+
+  // 8.8.4-osm.69: Kreis mit festem Radius in Bildpunkten
+  //public class PixelKreis : System.Windows.Shapes.Path, IIgnoreTransformation // 8.8.4-osm.70 Path ist versiegelt
+  public class PixelKreis : Shape, IIgnoreTransformation // 8.8.4-osm.70
+  {
+    private readonly Point m_mitte;
+    private readonly double m_radiusPixel;
+    private Geometry m_geometrie = Geometry.Empty;                    // 8.8.4-osm.70
+    protected override Geometry DefiningGeometry => m_geometrie;     // 8.8.4-osm.70
+    public PixelKreis(Point mitte, double radiusPixel)
+    {
+      m_mitte = mitte;
+      m_radiusPixel = radiusPixel;
+      Fill = new SolidColorBrush(Color.FromArgb(110, 255, 0, 0));
+      Stroke = new SolidColorBrush(Color.FromArgb(220, 180, 0, 0));
+      IsHitTestVisible = false;
+      SetLod(1.0);
+    }
+    public void AssignInverseTransform(Transform transform) { }
+    public void SetLod(double value)
+    {
+      if (value <= 0 || double.IsInfinity(value))
+        return;
+      double r = m_radiusPixel / value;
+      //Data = new EllipseGeometry(m_mitte, r, r); // 8.8.4-osm.70
+      m_geometrie = new EllipseGeometry(m_mitte, r, r); // 8.8.4-osm.70
+      StrokeThickness = 2.0 / value;
+      InvalidateMeasure(); // 8.8.4-osm.70 neue Geometrie
+      InvalidateVisual();  // 8.8.4-osm.70
+    }
+  }
+
   public interface IIgnoreTransformation
   {
     public void AssignInverseTransform(System.Windows.Media.Transform transform);

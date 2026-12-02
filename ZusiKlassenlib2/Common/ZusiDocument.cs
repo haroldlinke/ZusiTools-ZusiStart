@@ -1,5 +1,9 @@
-﻿using Sovoma;
+﻿// ZusiDocument.cs - Version: 8.8.4-osm.40 (2026-11-27) - Attribute des Wurzelelements und unbekannte Elemente unter
+//                    dem Wurzelelement werden aufbewahrt und beim Speichern unveraendert geschrieben
+using Sovoma;
 using System;
+using System.Collections.Generic; // 8.8.4-osm.40
+using System.Linq;                // 8.8.4-osm.40
 using System.IO;
 using System.Text;
 using System.Xml;
@@ -13,6 +17,10 @@ namespace ZusiKlassenLib2.Common
         //private static readonly ILog _log = LogManager.GetLogger(typeof(ZusiDocument<T>));
 
         private T _root;
+
+        // 8.8.4-osm.40: Attribute des Wurzelelements (wurden bisher nie geschrieben) und unbekannte Elemente darunter
+        private List<XAttribute> _wurzelAttribute;
+        private List<XElement> _wurzelUnbekannt;
         private readonly string[] _knownAttributes;
         private readonly string _docElementTag;
 
@@ -103,6 +111,9 @@ namespace ZusiKlassenLib2.Common
         {
             _info = source?._info;
             _root = root;
+            // 8.8.4-osm.40
+            _wurzelAttribute = source?._wurzelAttribute?.ConvertAll(a => new XAttribute(a));
+            _wurzelUnbekannt = source?._wurzelUnbekannt?.ConvertAll(e => new XElement(e));
             _root.ChangeParent(this);
         }
 
@@ -145,6 +156,14 @@ namespace ZusiKlassenLib2.Common
 
             ReadRootAttributes(xroot);
 
+            // 8.8.4-osm.40: Wurzelattribute und unbekannte Elemente aufbewahren
+            _wurzelAttribute = xroot.Attributes().Where(a => !a.IsNamespaceDeclaration).Select(a => new XAttribute(a)).ToList();
+            _wurzelUnbekannt = xroot.Elements()
+                .Where(e => e.Name.LocalName != "Info" && e.Name.LocalName != _docElementTag)
+                .Select(e => new XElement(e)).ToList();
+            foreach (var e in _wurzelUnbekannt)
+                UnbekanntProtokoll.Melde("Element", xroot.Name.LocalName, e.Name.LocalName, Filename);
+
             XElement xinfo = xroot.Element("Info");
             if (xinfo != null)
             {
@@ -166,8 +185,19 @@ namespace ZusiKlassenLib2.Common
         //---------------------------------------------------------------------
         protected override void SaveDocument(XmlWriter writer)
         {
+            // 8.8.4-osm.40: das Wurzelelement ist bereits geoeffnet (ZusiDocumentBase.Save), Attribute muessen zuerst kommen
+            if (_wurzelAttribute != null)
+            {
+                foreach (XAttribute a in _wurzelAttribute)
+                    writer.WriteAttributeString(a.Name.LocalName, a.Name.NamespaceName, a.Value);
+            }
             _info?.Save(writer);
             _root.Save(writer);
+            if (_wurzelUnbekannt != null) // 8.8.4-osm.40
+            {
+                foreach (XElement e in _wurzelUnbekannt)
+                    e.WriteTo(writer);
+            }
         }
     }
 }

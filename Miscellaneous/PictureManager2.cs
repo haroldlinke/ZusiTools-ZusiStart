@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// PictureManager2.cs - Version: 8.8.4-osm.20 (2026-11-25) - Cache-Schluessel des Zugbilds enthaelt Drehung, SA-Schaltung, Lichter, Variantenindex und Zugrichtung
+using log4net;
 using Microsoft.VisualBasic.Logging;
 using Sovoma;
 using System;
@@ -754,6 +755,8 @@ namespace ZusiStart.Miscellaneous
 
         cachefilename = "W" + blickwinkel_str;
       }
+      // 8.8.4-osm.20: Zugrichtung beeinflusst das Bild (Reihenfolge, Lichter) -> in den Cache-Schluessel
+      cachefilename += zugrichtung_von_links_nach_rechts ? "-lr|" : "-rl|";
 
       int spitzenlicht = 0;
       int schlusslicht = 0;
@@ -805,6 +808,12 @@ namespace ZusiStart.Miscellaneous
           }
 
           Fahrzeug_num++;
+          // 8.8.4-osm.20: alles, was das gerenderte Fahrzeug veraendert, in den Cache-Schluessel aufnehmen -
+          // vor add_Vehicle, weil spitzenlicht/schlusslicht direkt danach zurueckgesetzt werden.
+          // Laenge spielt keine Rolle: ComputeCachefileId kuerzt und haengt einen Hash ueber den vollen Schluessel an.
+          cachefilename += string.Format("{0}-{1}-{2}-{3}-{4}-{5}-{6}{7}|",
+              fzg.Name, fv.IDHaupt, fv.IDNeben, p.Value.VariantenIndex,
+              gedreht ? "r" : "n", saSchaltung, spitzenlicht, schlusslicht).ToLower();
           pictureManager.add_Vehicle(fzg, fv, gedreht, saSchaltung, spitzenlicht, schlusslicht, cachepath, dummywindow, von_rechts_nach_links: !zugrichtung_von_links_nach_rechts);
           spitzenlicht = 0; // nur erstes Fahrzeug hat das Spitzenlicht angeschaltet
           schlusslicht = 0;
@@ -812,7 +821,7 @@ namespace ZusiStart.Miscellaneous
           // to determine hash of the train composition to use as a cache filename - include all vehicles
           //if (Fahrzeug_num <= 10)
           //{
-            cachefilename += string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben).ToLower();
+            //cachefilename += string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben).ToLower(); // 8.8.4-osm.20: ersetzt (siehe vor add_Vehicle)
           //}
 
           //if (fzggd != null)

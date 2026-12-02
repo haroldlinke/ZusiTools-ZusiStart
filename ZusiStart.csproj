@@ -1,4 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!-- ZusiStart.csproj - Version: 8.8.5-osm.88 (2026-12-02) - Version 8.8.5 -->
+<!-- ZusiStart.csproj - Version: 8.8.4-osm.52 (2026-11-27) - Ordner "help\Claude outputs" vom Build ausgeschlossen -->
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup Label="Globals">
     <WebView2EnableCsWinRTProjection>False</WebView2EnableCsWinRTProjection>
@@ -14,7 +16,8 @@
     <Description>ZusiStart</Description>
     <Copyright>Harold Linke</Copyright>
     <Authors>Harold Linke</Authors>
-    <Version>8.8.4</Version>
+    <!--<Version>8.8.4</Version> 8.8.5-osm.88 -->
+    <Version>8.8.5</Version>
     <Title>ZusiStart</Title>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Platforms>AnyCPU;x64</Platforms>
@@ -289,5 +292,15 @@
     <PackageReference Update="chromiumembeddedframework.runtime.win-arm64" Version="131.2.7" />
   </ItemGroup>
   -->
+
+  <!-- 8.8.4-osm.52: Ablageordner der Claude-Desktop-App im help-Verzeichnis nicht mitkompilieren (sonst doppelte XAML-/CS-Dateien) -->
+  <ItemGroup>
+    <Page Remove="help\Claude outputs\**" />
+    <Compile Remove="help\Claude outputs\**" />
+    <None Remove="help\Claude outputs\**" />
+    <Content Remove="help\Claude outputs\**" />
+    <EmbeddedResource Remove="help\Claude outputs\**" />
+    <Resource Remove="help\Claude outputs\**" />
+  </ItemGroup>
 
 </Project>

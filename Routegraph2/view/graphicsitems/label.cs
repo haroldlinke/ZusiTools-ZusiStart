@@ -1,4 +1,9 @@
-﻿using Sovoma;
+﻿// label.cs
+// Version: 8.8.4-osm.78 (2026-11-30) - rote Kennzeichnung zentral ueber StreckeScene.FaerbeBetriebsstellen (keine Anmeldung je Label mehr:
+//          Loaded/Unloaded kamen beim Ein-/Aushaengen der Szene in falscher Reihenfolge, die Labels waren dann abgemeldet)
+// Version: 8.8.4-osm.13 (2026-11-25) - im ZUSI-Routegraph Kontextmenue "Züge anzeigen, die diese Betriebsstelle durchfahren" (gemeinsames Menue)
+// Version: 8.8.4-osm.8 (2026-11-24) - Anmeldung an Betriebsstellenliste bei Loaded (Szene wird wiederverwendet)
+using Sovoma;
 using System;
 using System.Collections.Specialized;
 using System.Windows;
@@ -13,7 +18,7 @@ namespace ZusiCLIProject.Routegraph2
 {
   public class Label : Canvas, IIgnoreTransformation
   {
-    public Label(string text, DpiScale predetectDpi, bool show_contextmenu = false)
+    public Label(string text, DpiScale predetectDpi, bool show_contextmenu = false, bool zusiNetz = false) // 8.8.4-osm.13: zusiNetz
     {
       Text = text;
       m_textBlock.Text = text;
@@ -42,15 +47,25 @@ namespace ZusiCLIProject.Routegraph2
       //Farbe = System.Windows.Media.Colors.Black;
 
       // Registrierung auf Änderungen der Betriebsstellenliste 
-      BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged += Betriebsstellen_Changed;
+      //BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged += Betriebsstellen_Changed; // 8.8.4-osm.8: nach Label_Loaded verschoben
 
       // Initial prüfen
       UpdateColor();
 
-      this.Unloaded += Label_Unloaded;
+      // 8.8.4-osm.8: bei Loaded (wieder) anmelden - die ZUSI-Szene wird zwischengespeichert und erneut eingehaengt,
+      // nach dem ersten Unloaded waere das Label sonst nicht mehr angemeldet
+      //this.Loaded += Label_Loaded;     // 8.8.4-osm.78
+      //this.Unloaded += Label_Unloaded; // 8.8.4-osm.78
 
       if (!show_contextmenu)
         return;
+
+      // 8.8.4-osm.13: im ZUSI-Routegraph funktionieren die fahrplanbezogenen Eintraege nicht -> eigenes Menue
+      if (zusiNetz)
+      {
+        m_textBlock.ContextMenu = ZusiNetzKontextmenue;
+        return;
+      }
 
       // Create a ContextMenu
       ContextMenu contextMenu = new ContextMenu();
@@ -93,16 +108,64 @@ namespace ZusiCLIProject.Routegraph2
 
     }
 
+    // 8.8.4-osm.8
+    private bool m_angemeldet = false;
+    private void Label_Loaded(object sender, RoutedEventArgs e)
+    {
+      if (!m_angemeldet)
+      {
+        BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged += Betriebsstellen_Changed;
+        m_angemeldet = true;
+      }
+      UpdateColor(); // Liste kann sich geaendert haben, waehrend das Label nicht angezeigt war
+    }
+
     private void Label_Unloaded(object sender, RoutedEventArgs e)
     {
       BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged -= Betriebsstellen_Changed;
+      m_angemeldet = false; // 8.8.4-osm.8
     }
 
+
+    // 8.8.4-osm.13: ein gemeinsames Kontextmenue fuer alle Betriebsstellen im ZUSI-Routegraph (tausende Labels);
+    // die Betriebsstelle wird beim Klick ueber PlacementTarget ermittelt.
+    private static ContextMenu? s_zusiNetzKontextmenue = null;
+    private static ContextMenu ZusiNetzKontextmenue
+    {
+      get
+      {
+        if (s_zusiNetzKontextmenue == null)
+        {
+          var menu = new ContextMenu();
+          var item = new MenuItem { Header = "Züge anzeigen, die diese Betriebsstelle durchfahren" };
+          item.Click += (s, e) =>
+          {
+            if (menu.PlacementTarget is TextBlock tb && !string.IsNullOrWhiteSpace(tb.Text))
+              DataManager.Instance.ZeigeZuegeUeberBetriebsstelle(tb.Text);
+          };
+          menu.Items.Add(item);
+          s_zusiNetzKontextmenue = menu;
+        }
+        return s_zusiNetzKontextmenue;
+      }
+    }
 
     private void Betriebsstellen_Changed(object sender, NotifyCollectionChangedEventArgs e)
     {
       UpdateColor();
     }
+
+    /// <summary>8.8.4-osm.78: Farbe nach der Namensliste des ausgewaehlten Zuges setzen (null = schwarz).</summary>
+    public void SetzeFahrplanFarbe(System.Collections.Generic.HashSet<string>? fahrplanNamen)
+    {
+      bool rot = BetriebsstellenManager.betriebstelle_in_rot && fahrplanNamen != null && fahrplanNamen.Contains(m_textBlock.Text);
+      if (rot == m_istRot)
+        return;
+      m_istRot = rot;
+      Farbe = rot ? Colors.Red : Colors.Black;
+      Panel.SetZIndex(this, rot ? 10 : 0);
+    }
+    private bool m_istRot = false;
 
     private void UpdateColor()
     {
@@ -115,11 +178,13 @@ namespace ZusiCLIProject.Routegraph2
         {
           Farbe = Colors.Red;
           Panel.SetZIndex(this, 10);
+          m_istRot = true; // 8.8.4-osm.78
         }
         else
         {
           Farbe = Colors.Black;
           Panel.SetZIndex(this, 0);
+          m_istRot = false; // 8.8.4-osm.78
         }
       }
       else

@@ -1,7 +1,15 @@
-﻿using log4net;
+﻿// ZusiObject.cs - Version: 8.8.4-osm.65 (2026-11-28) - OhneUnbekannte: reiner Lesemodus (Routegraph) bewahrt keine unbekannten XML-Teile auf
+// ZusiObject.cs - Version: 8.8.4-osm.42 (2026-11-27) - Clone<T> erzeugt den tatsaechlichen Typ der Quelle (bisher z.B. Zugdaten statt ZugdatenIndusiRechner)
+// ZusiObject.cs - Version: 8.8.4-osm.40 (2026-11-27) - unbekannte Attribute und Elemente werden aufbewahrt und beim Speichern
+//                  unveraendert wieder geschrieben (fuer Fahrplanoptimierung mit neueren Zusi-Dateien)
+// History of Change:
+//   8.8.4-osm.40  2026-11-27  _unbekannteAttribute/_unbekannteElemente, Kopie im Kopier-Konstruktor, Ausgabe in Save,
+//                             Schutz gegen doppelte Attribute (AttributNamenWriter), Protokoll nur einmal pro Klasse und Name
+using log4net;
 using Sovoma;
 using Sovoma.WPF;
 using System;
+using System.Collections.Generic; // 8.8.4-osm.40
 using System.Reflection;
 using System.Xml;
 using System.Xml.Linq;
@@ -21,6 +29,14 @@ namespace ZusiKlassenLib2
     private string _nodeName;
     private IZusiObjectParent _parent;
 
+    // 8.8.4-osm.40: Attribute und Elemente, die diese Klasse nicht kennt (null = keine vorhanden)
+    private List<XAttribute> _unbekannteAttribute;
+
+    // 8.8.4-osm.65: reiner Lesemodus je Thread - unbekannte Attribute/Elemente werden weder aufbewahrt noch gemeldet.
+    // Fuer Daten, die nie zurueckgeschrieben werden (z.B. alle Strecken fuer den Routegraph): spart Speicher und Zeit.
+    [ThreadStatic] public static bool OhneUnbekannte;
+    private List<XElement> _unbekannteElemente;
+
     #endregion
 
     #region public attributes
@@ -38,6 +54,10 @@ namespace ZusiKlassenLib2
       get { return _parent; }
     }
 
+    // 8.8.4-osm.40: zur Auswertung (z.B. Roundtrip-Pruefung, Protokoll bei der Fahrplanoptimierung)
+    public IReadOnlyList<XAttribute> UnbekannteAttribute => (IReadOnlyList<XAttribute>)_unbekannteAttribute ?? Array.Empty<XAttribute>();
+    public IReadOnlyList<XElement> UnbekannteElemente => (IReadOnlyList<XElement>)_unbekannteElemente ?? Array.Empty<XElement>();
+
     #endregion
 
     #region public static method's
@@ -45,7 +65,15 @@ namespace ZusiKlassenLib2
     //---------------------------------------------------------------------
     public static T Clone<T>(IZusiObjectParent parent, T source) where T : class
     {
-      return source is T ? (T)Activator.CreateInstance(typeof(T), parent, source) : null;
+      //return source is T ? (T)Activator.CreateInstance(typeof(T), parent, source) : null; // 8.8.4-osm.42
+      // 8.8.4-osm.42: mit dem Laufzeittyp kopieren, sonst gehen Felder abgeleiteter Klassen verloren.
+      //   Hat die abgeleitete Klasse keinen Kopier-Konstruktor, wie bisher mit typeof(T).
+      if (source is not T)
+        return null;
+      Type typ = source.GetType();
+      if (typ != typeof(T) && typ.GetConstructor(new[] { typeof(IZusiObjectParent), typ }) != null)
+        return (T)Activator.CreateInstance(typ, parent, source);
+      return (T)Activator.CreateInstance(typeof(T), parent, source);
     }
 
     //---------------------------------------------------------------------
@@ -132,27 +160,48 @@ namespace ZusiKlassenLib2
 
         _nodeName = nodeName;
         _parent = parent;
-        ZusiDocumentBase doc = null;
+        //ZusiDocumentBase doc = null; // 8.8.4-osm.40: nicht mehr benoetigt
 
-        if (LibrarySettings.CheckAttributes)
+        // 8.8.4-osm.40: bisherige Pruefung (nur Protokoll, unbekannte Daten gingen verloren):
+        //if (LibrarySettings.CheckAttributes)
+        //{
+        //  doc = GetDocument();
+        //  string[] ka = EnumerateKnownAttributes(GetType(), null);
+        //  x.CheckAttributes((xx, a) =>
+        //  {
+        //    _log.WarnFormat("File {0}:\n    Attribute '{1}' of node '{2}' is unknown", doc?.Filename ?? "<could not be obtained>", a.Name, x.Name);
+        //    return true;
+        //  }, ka);
+        //}
+        //if (LibrarySettings.CheckElements)
+        //{
+        //  doc ??= GetDocument();
+        //  string[] ke = EnumerateKnownElements(GetType(), null);
+        //  x.CheckElements((n, s) =>
+        //  {
+        //    _log.WarnFormat("File {0}:\n    Element '{1}' isn't a known child of '{2}'", doc?.Filename ?? "<could not be obtained>", n.Name.LocalName, s.Name);
+        //    return true;
+        //  }, ke);
+        //}
+        // 8.8.4-osm.40: unbekannte Attribute und Elemente immer aufbewahren (auch im Release-Build).
+        //   ZusiGenericObject speichert alle Attribute selbst (_attributes) und unbekannte Elemente als ZusiRohElement.
+        if (this is not ZusiGenericObject && !OhneUnbekannte) // 8.8.4-osm.65 OhneUnbekannte
         {
-          doc = GetDocument();
-          string[] ka = EnumerateKnownAttributes(GetType(), null);
-          x.CheckAttributes((xx, a) =>
+          BekannteNamen bekannt = BekannteNamen.Fuer(GetType());
+          foreach (XAttribute xa in x.Attributes())
           {
-            _log.WarnFormat("File {0}:\n    Attribute '{1}' of node '{2}' is unknown", doc?.Filename ?? "<could not be obtained>", a.Name, x.Name);
-            return true;
-          }, ka);
-        }
-        if (LibrarySettings.CheckElements)
-        {
-          doc ??= GetDocument();
-          string[] ke = EnumerateKnownElements(GetType(), null);
-          x.CheckElements((n, s) =>
+            if (xa.IsNamespaceDeclaration || bekannt.Attribute.Contains(xa.Name.LocalName))
+              continue;
+            (_unbekannteAttribute ??= new List<XAttribute>()).Add(new XAttribute(xa));
+            UnbekanntProtokoll.Melde("Attribut", GetType().Name, xa.Name.LocalName, () => GetDocument()?.Filename);
+          }
+          foreach (XElement xe in x.Elements())
           {
-            _log.WarnFormat("File {0}:\n    Element '{1}' isn't a known child of '{2}'", doc?.Filename ?? "<could not be obtained>", n.Name.LocalName, s.Name);
-            return true;
-          }, ke);
+            if (bekannt.Elemente.Contains(xe.Name.LocalName))
+              continue;
+            (_unbekannteElemente ??= new List<XElement>()).Add(new XElement(xe));
+            UnbekanntProtokoll.Melde("Element", GetType().Name, xe.Name.LocalName, () => GetDocument()?.Filename);
+          }
         }
       }
     }
@@ -164,6 +213,12 @@ namespace ZusiKlassenLib2
 
       _nodeName = source._nodeName;
       _parent = parent;
+
+      // 8.8.4-osm.40: unbekannte Daten mitkopieren (tiefe Kopie)
+      if (source._unbekannteAttribute != null)
+        _unbekannteAttribute = source._unbekannteAttribute.ConvertAll(a => new XAttribute(a));
+      if (source._unbekannteElemente != null)
+        _unbekannteElemente = source._unbekannteElemente.ConvertAll(e => new XElement(e));
     }
 
     //---------------------------------------------------------------------
@@ -206,8 +261,39 @@ namespace ZusiKlassenLib2
     public virtual void Save(XmlWriter writer)
     {
       writer.WriteStartElement(_nodeName);
-      SaveAttributes(writer);
-      SaveElements(writer);
+      //SaveAttributes(writer); // 8.8.4-osm.40
+      if (_unbekannteAttribute == null)                                   // 8.8.4-osm.40
+      {
+        SaveAttributes(writer);
+      }
+      else
+      {
+        // Namen der von der Klasse geschriebenen Attribute merken, damit kein Attribut doppelt geschrieben wird
+        using var aw = new AttributNamenWriter(writer);
+        SaveAttributes(aw);
+        foreach (XAttribute xa in _unbekannteAttribute)
+        {
+          if (aw.Geschrieben.Add(xa.Name.LocalName))
+            writer.WriteAttributeString(xa.Name.LocalName, xa.Name.NamespaceName, xa.Value);
+        }
+      }
+      //SaveElements(writer); // 8.8.4-osm.40
+      if (_unbekannteElemente == null)                                    // 8.8.4-osm.40
+      {
+        SaveElements(writer);
+      }
+      else
+      {
+        // Namen der von der Klasse geschriebenen Kindelemente merken: ein Element, das die Klasse doch selbst
+        // schreibt (Name fehlt nur in _knownElems), wird nicht ein zweites Mal ausgegeben
+        using var ew = new AttributNamenWriter(writer);
+        SaveElements(ew);
+        foreach (XElement xe in _unbekannteElemente)
+        {
+          if (!ew.Kindelemente.Contains(xe.Name.LocalName))
+            xe.WriteTo(writer);
+        }
+      }
       writer.WriteEndElement();
       IsDirty = false;
     }
