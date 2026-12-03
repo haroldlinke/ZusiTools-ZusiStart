@@ -1,5 +1,5 @@
 ﻿
-8.8.5 - 02.12.2026
+8.8.5 - 03.12.2026
 Hinweise:
 - Nach dem Update können die bisherigen Einstellungen fehlen, wenn ZusiStart in einen anderen Ordner entpackt wird; Fensterlayout und Optionen müssen dann neu gesetzt werden.
 - Wird das neue "Suchformular" oder ein anderes Fenster nicht angezeigt: Ansicht -> "Standard Layout A laden" oder Ansicht -> "Alle Fenster öffnen".

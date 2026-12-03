@@ -1,4 +1,5 @@
-﻿# Release_erstellen.ps1 - Version: 8.8.5-osm.89 (2026-12-02) - Zusi-Installationsdatei ZusiStart_inst_<Version>.za7 erzeugen (Rahmen aus _releases\ZusiStart_inst)
+﻿# Release_erstellen.ps1 - Version: 8.8.5-osm.95 (2026-12-03) - Versionserkennung: auskommentierte Zeilen in BuildVersion.cs ignorieren
+# Release_erstellen.ps1 - Version: 8.8.5-osm.89 (2026-12-02) - Zusi-Installationsdatei ZusiStart_inst_<Version>.za7 erzeugen (Rahmen aus _releases\ZusiStart_inst)
 # Release_erstellen.ps1 - Version: 8.8.4-osm.64 (2026-11-27) - Release-Note: Abschnitt "Hinweise:" der History wird uebernommen
 # Release_erstellen.ps1 - Version: 8.8.4-osm.60 (2026-11-27) - Release-Note (BBCode fuers Forum) aus history_of_change.txt erzeugen
 # Release_erstellen.ps1 - Version: 8.8.4-osm.59 (2026-11-27) - pdf.js: ungenutzter Ordner xbuild, Source-Maps und Beispiel-PDF entfernen
@@ -155,7 +156,8 @@ if (-not (Test-Path -LiteralPath $projektDatei)) { throw "ZusiStart.csproj nicht
 if ($Version -eq '') {
   $bv = Join-Path $ProjektOrdner 'Properties\BuildVersion.cs'
   if (Test-Path -LiteralPath $bv) {
-    $m = Select-String -LiteralPath $bv -Pattern 'Text\s*=\s*"([^"]+)"' | Select-Object -First 1
+    #$m = Select-String -LiteralPath $bv -Pattern 'Text\s*=\s*"([^"]+)"' | Select-Object -First 1  # 8.8.5-osm.95
+    $m = Select-String -LiteralPath $bv -Pattern '^\s*public\s+const\s+string\s+Text\s*=\s*"([^"]+)"' | Select-Object -First 1  # 8.8.5-osm.95 auskommentierte alte Versionen ueberspringen
     if ($m) { $Version = $m.Matches[0].Groups[1].Value }
   }
   if ($Version -eq '') { throw 'Version nicht gefunden (Properties\BuildVersion.cs) - bitte -Version angeben' }

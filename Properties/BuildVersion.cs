@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.5-osm.94 (2026-12-03) - Routegraph: Reiter springt beim Anklicken nicht mehr heraus
+﻿// BuildVersion.cs - Version: 8.8.5-osm.95 (2026-12-03) - Release 8.8.5
+// BuildVersion.cs - Version: 8.8.5-osm.94 (2026-12-03) - Routegraph: Reiter springt beim Anklicken nicht mehr heraus
 // BuildVersion.cs - Version: 8.8.5-osm.93 (2026-12-02) - Fehler menuSite: Fokus-Weg pruefen und Rueckfallebene
 // BuildVersion.cs - Version: 8.8.5-osm.92 (2026-12-02) - Fehler menuSite: Fokus fuer Menues ohne Fenster abweisen
 // BuildVersion.cs - Version: 8.8.5-osm.91 (2026-12-02) - Routegraph: Fehler menuSite beim Klick auf den Reiter
@@ -16,7 +17,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.5.91"; // 8.8.5-osm.92
     //public const string Text = "8.8.5.92"; // 8.8.5-osm.93
     //public const string Text = "8.8.5.93"; // 8.8.5-osm.94
-    public const string Text = "8.8.5.94"; // 8.8.5-osm.94
+    //public const string Text = "8.8.5.94"; // 8.8.5-osm.95
+    public const string Text = "8.8.5.95"; // 8.8.5-osm.95
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     public const string Datum = "2026-12-03"; // 8.8.5-osm.94
   }
