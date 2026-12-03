@@ -1,4 +1,6 @@
 ﻿// RouteGraph2Control.xaml.cs
+// Version: 8.8.5-osm.94 (2026-12-03) - Klick auf den Reiter RouteGraph: Abdocken bis zum Loslassen der Maustaste gesperrt (Reiter sprang als Fenster heraus)
+// Version: 8.8.5-osm.91 (2026-12-02) - Fahrplan-Routegraph beim Klick auf den Reiter erst nach dem Loslassen der Maustaste erstellen (Fehler 'menuSite', Reiter wurde zum Fenster)
 // Version: 8.8.4-osm.87 (2026-12-01) - Visualisierung und "Gleise ohne Gleisfunktion zeigen" werden gespeichert und beim Start wiederhergestellt
 // Version: 8.8.4-osm.86 (2026-12-01) - Schliessen des Vollbildfensters dockt den Routegraph wieder an (statt ihn zu verstecken)
 // Version: 8.8.4-osm.85 (2026-12-01) - Vollbild auf dem Monitor, auf dem der Routegraph gerade angezeigt wird
@@ -183,6 +185,8 @@ namespace ZusiCLIProject.Routegraph2
       }
 
       Loaded += RouteGraph2Control_Loaded;
+      Loaded += (s, e) => MeldeReiterKlickAn(); // 8.8.5-osm.94
+      Dispatcher.BeginInvoke(new Action(MeldeReiterKlickAn), System.Windows.Threading.DispatcherPriority.ApplicationIdle); // 8.8.5-osm.94 Reiter ist beim Start evtl. noch nicht eingeblendet
       Loaded += (s, e) => ProtokolliereEinhaengen("eingehaengt");   // 8.8.4-osm.11
       Unloaded += (s, e) => ProtokolliereEinhaengen("ausgehaengt"); // 8.8.4-osm.11
       IsVisibleChanged += (s, e) => // 8.8.4-osm.51 gemerkte Fahrplanposition beim Einblenden anwenden
@@ -244,6 +248,16 @@ namespace ZusiCLIProject.Routegraph2
         if (!ZusiStart.Properties.Settings.Default.RG_FahrplanRoutegraph && !m_erzeugeAufAnforderung)
           return;
 
+        // 8.8.5-osm.91: Beim Klick auf den Reiter ist die Maustaste hier noch gedrueckt. Das Fortschrittsfenster schiebt sich
+        // unter die Maus, AvalonDock haelt das fuer ein Ziehen des Reiters und macht ein schwebendes Fenster daraus
+        // (beim Umhaengen des Menues: "Value cannot be null (Parameter 'menuSite')"). Deshalb erst nach dem Loslassen erstellen.
+        if (DataManager.Instance.routeGraphOpenFile != "" && !m_erzeugeAufAnforderung                             // 8.8.5-osm.91
+            && System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None)              // 8.8.5-osm.91
+        {                                                                                                           // 8.8.5-osm.91
+          ErzeugeNachMausLoslassen();                                                                               // 8.8.5-osm.91
+          return;                                                                                                   // 8.8.5-osm.91
+        }                                                                                                           // 8.8.5-osm.91
+
         if (DataManager.Instance.routeGraphOpenFile != "")
         {
           routegraphinit = true;
@@ -275,6 +289,99 @@ namespace ZusiCLIProject.Routegraph2
         LogHelper.LogException(ex, "Something went wrong loading routegraph");
       }
     }
+
+    // 8.8.5-osm.91: wartet, bis keine Maustaste mehr gedrueckt ist (hoechstens 30 s), und erstellt dann den Fahrplan-Routegraph
+    private bool m_wartetAufMaus = false;
+    private async void ErzeugeNachMausLoslassen()
+    {
+      if (m_wartetAufMaus)
+        return;
+      m_wartetAufMaus = true;
+      try
+      {
+        var sw = Stopwatch.StartNew();
+        while (System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None && sw.ElapsedMilliseconds < 30000)
+          await Task.Delay(50);
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        Log.Info($"Routegraph: Erstellen nach Loslassen der Maustaste ({sw.ElapsedMilliseconds} ms gewartet)");
+        if (IsLoaded && DataManager.Instance.routeGraphOpenFile != "")
+          RouteGraph2Control_Loaded(this, new RoutedEventArgs());
+      }
+      catch (Exception ex)
+      {
+        LogHelper.LogException(ex, "Routegraph nach Loslassen der Maustaste erstellen fehlgeschlagen");
+      }
+      finally
+      {
+        m_wartetAufMaus = false;
+      }
+    }
+
+    // ------------------------------------------------------------ 8.8.5-osm.94: Reiter springt beim Anklicken heraus
+    // Beim Anklicken des (noch nicht gewaehlten) Reiters wird der Routegraph eingehaengt; das dauert einige 100 ms.
+    // Verlaesst die Maus in dieser Zeit (oder durch die geaenderte Anordnung) die Reiterleiste, waehrend WPF die Taste
+    // noch als gedrueckt kennt, startet AvalonDock (AnchorablePaneTabPanel.OnMouseLeave) ein Ziehen und macht aus dem
+    // Reiter ein schwebendes Fenster. Darum ist Abdocken (CanFloat) ab dem Klick bis zum Loslassen der Taste gesperrt.
+    // Einen bereits gewaehlten Reiter kann man weiterhin herausziehen.
+    private static bool s_reiterKlickAngemeldet = false; // 8.8.5-osm.94
+    private void MeldeReiterKlickAn() // 8.8.5-osm.94
+    { // 8.8.5-osm.94
+      if (s_reiterKlickAngemeldet) // 8.8.5-osm.94
+        return; // 8.8.5-osm.94
+      var dock = DataManager.Instance.main_window?.DockManager; // 8.8.5-osm.94
+      if (dock == null) // 8.8.5-osm.94
+        return; // 8.8.5-osm.94
+      dock.PreviewMouseLeftButtonDown += DockManager_PreviewMouseLeftButtonDown; // 8.8.5-osm.94
+      s_reiterKlickAngemeldet = true; // 8.8.5-osm.94
+    } // 8.8.5-osm.94
+
+    private void DockManager_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) // 8.8.5-osm.94
+    { // 8.8.5-osm.94
+      try // 8.8.5-osm.94
+      { // 8.8.5-osm.94
+        LayoutAnchorable? anchorable = null; // 8.8.5-osm.94
+        DependencyObject? d = e.OriginalSource as DependencyObject; // 8.8.5-osm.94
+        for (int i = 0; d != null && i < 30 && anchorable == null; i++) // 8.8.5-osm.94
+        { // 8.8.5-osm.94
+          if (d is AvalonDock.Controls.LayoutAnchorableTabItem tabItem) // 8.8.5-osm.94
+            anchorable = tabItem.Model as LayoutAnchorable; // 8.8.5-osm.94
+          else if (d is TabItem ti && ti.Content is LayoutAnchorable la) // 8.8.5-osm.94
+            anchorable = la; // 8.8.5-osm.94
+          d = (d is Visual || d is System.Windows.Media.Media3D.Visual3D) ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); // 8.8.5-osm.94
+        } // 8.8.5-osm.94
+        if (anchorable == null || !ReferenceEquals(anchorable.Content, this) || anchorable.IsSelected || !anchorable.CanFloat || m_imVollbild) // 8.8.5-osm.94
+          return; // 8.8.5-osm.94
+        anchorable.CanFloat = false; // 8.8.5-osm.94
+        Log.Debug("Routegraph: Reiter angeklickt - Abdocken bis zum Loslassen der Maustaste gesperrt"); // 8.8.5-osm.94
+        GibAbdockenFreiNachMausLoslassen(anchorable); // 8.8.5-osm.94
+      } // 8.8.5-osm.94
+      catch (Exception ex) // 8.8.5-osm.94
+      { // 8.8.5-osm.94
+        LogHelper.LogException(ex, "Routegraph: Reiterklick"); // 8.8.5-osm.94
+      } // 8.8.5-osm.94
+    } // 8.8.5-osm.94
+
+    private async void GibAbdockenFreiNachMausLoslassen(LayoutAnchorable anchorable) // 8.8.5-osm.94
+    { // 8.8.5-osm.94
+      var sw = Stopwatch.StartNew(); // 8.8.5-osm.94
+      try // 8.8.5-osm.94
+      { // 8.8.5-osm.94
+        // zuerst die Maus-Ereignisse des Klicks verarbeiten lassen, dann warten, bis keine Taste mehr gedrueckt ist
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Input); // 8.8.5-osm.94
+        while (System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None && sw.ElapsedMilliseconds < 30000) // 8.8.5-osm.94
+          await Task.Delay(50); // 8.8.5-osm.94
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle); // 8.8.5-osm.94
+      } // 8.8.5-osm.94
+      catch (Exception ex) // 8.8.5-osm.94
+      { // 8.8.5-osm.94
+        LogHelper.LogException(ex, "Routegraph: Abdocken freigeben"); // 8.8.5-osm.94
+      } // 8.8.5-osm.94
+      finally // 8.8.5-osm.94
+      { // 8.8.5-osm.94
+        anchorable.CanFloat = true; // 8.8.5-osm.94
+        Log.Debug($"Routegraph: Abdocken wieder freigegeben ({sw.ElapsedMilliseconds} ms nach dem Klick)"); // 8.8.5-osm.94
+      } // 8.8.5-osm.94
+    } // 8.8.5-osm.94
 
     // 8.8.4-osm.9: zuletzt erzeugter Fahrplan (routeGraphOpenFile wird nach dem Erzeugen geleert)
     private static string m_letzterFahrplan = "";

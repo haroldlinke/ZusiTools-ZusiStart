@@ -34,6 +34,7 @@ Neu:
   - Fahrstraßen (Ansicht -> "Fahrstraßen"): Seitenleiste mit allen Fahrstraßen, nach Betriebsstelle gruppiert und filterbar; die gewählte Fahrstraße wird orange hervorgehoben, Doppelklick zoomt darauf
   - Fahrstraßen-Details (Ansicht -> "Fahrstraßen-Details..."): Signale, Weichen, Register und Auflösepunkte der Fahrstraße sowie Vorgänger und Nachfolger; ein Klick markiert das Element in der Karte
 - Fahrpläne: Option "Liste nach Jahr" - gruppiert nach Fahrplanjahr, neueste zuerst.
+- Bildfahrplan: der ausgewählte Zug wird gelb und dicker hervorgehoben; wählt man einen anderen Zug des Fahrplans aus, wechselt die Hervorhebung sofort.
 - Favoriten: können in Gruppen eingeteilt werden (auf-/zuklappbar, mit Filterfeld).
 - Favoriten: mit "Zug direkt übernehmen" wird ein gewählter Favorit sofort zum ausgewählten Zug und kann wie jeder andere Zug mit "Ausgewählten Zug fahren" gestartet werden.
 - Info -> "Logdatei öffnen" und "Log-Ordner öffnen": die Logdatei lässt sich bei Problemen schnell finden und weitergeben.
@@ -48,6 +49,7 @@ Korrekturen:
 - Fahrzeuge: Einsatzzeiten nur mit Jahr und Monat (z.B. "2009-01") wurden nicht erkannt.
 - Routegraph: Beim Fahrplanwechsel werden die Ansicht und das Fadenkreuz wieder auf den Fahrplan gesetzt.
 - Routegraph: Reiterwechsel und Zoomen waren sehr langsam.
+- Routegraph: Beim Klick auf den Reiter "RouteGraph" kam manchmal die Meldung "Value cannot be null (Parameter 'menuSite')", und der Reiter sprang als eigenes Fenster heraus.
 - Routegraph: Ist "Gleise ohne Gleisfunktion zeigen" ausgeschaltet, werden Elemente ohne Gleisfunktion (z.B. Straßen) nicht mehr als schwarze Gleise gezeichnet, sondern weggelassen.
 - ZusiStart beendete sich nach "Erstelle Routegraph für gesamtes ZUSI Streckennetz" nicht mehr.
 - Zugbilder: Nach einem Lok- oder Richtungswechsel wurde manchmal ein falsches Bild angezeigt.

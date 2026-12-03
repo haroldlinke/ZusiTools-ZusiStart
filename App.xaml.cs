@@ -1,4 +1,6 @@
-﻿// App.xaml.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
+﻿// App.xaml.cs - Version: 8.8.5-osm.93 (2026-12-02) - Fehler 'menuSite': Fokus abweisen, wenn ein Menue ohne Fenster im Weg liegt; Rueckfallebene in DispatcherUnhandledException mit Log des Fokus-Wegs
+// App.xaml.cs - Version: 8.8.5-osm.92 (2026-12-02) - Fokus fuer Menues ohne Fenster abweisen (Fehler 'menuSite' beim Klick auf den Reiter RouteGraph)
+// App.xaml.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
 using log4net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -11,6 +13,9 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Input; // 8.8.5-osm.92
+using System.Windows.Media; // 8.8.5-osm.93
+using System.Text; // 8.8.5-osm.93
 using ZusiKlassenLib2;
 using ZusiStart.Data;
 
@@ -28,6 +33,9 @@ namespace ZusiStart
     public App()
     {
       AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+      //EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Primitives.MenuBase), UIElement.PreviewGotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(MenuBase_PreviewGotKeyboardFocus), true); // 8.8.5-osm.92 // 8.8.5-osm.93
+      EventManager.RegisterClassHandler(typeof(UIElement), Keyboard.PreviewGotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(Fokus_PreviewGotKeyboardFocus), true); // 8.8.5-osm.93
+      DispatcherUnhandledException += App_DispatcherUnhandledException; // 8.8.5-osm.93
       // setup log4net
       //GlobalContext.Properties["LogPath"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
       //log4net.Config.XmlConfigurator.Configure();
@@ -40,6 +48,92 @@ namespace ZusiStart
         _ => "en",
       };
     }
+
+    // 8.8.5-osm.92: Ein Menue ohne PresentationSource darf keinen Tastaturfokus bekommen, sonst wirft WPF in
+    // MenuBase.IsMenuMode -> InputManager.PushMenuMode "Value cannot be null (Parameter 'menuSite')".
+    private static void MenuBase_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) // 8.8.5-osm.92
+    { // 8.8.5-osm.92
+      if (sender is System.Windows.Controls.Primitives.MenuBase menu && !menu.IsKeyboardFocusWithin && PresentationSource.FromVisual(menu) == null) // 8.8.5-osm.92
+      { // 8.8.5-osm.92
+        e.Handled = true; // 8.8.5-osm.92
+        _log.Info($"Fokus fuer Menue ohne Fenster abgewiesen (Menue '{menu.Name}', Ziel {e.NewFocus?.GetType().Name}) - Fehler 'menuSite' vermieden"); // 8.8.5-osm.92
+      } // 8.8.5-osm.92
+    } // 8.8.5-osm.92
+
+    // 8.8.5-osm.93: Der osm.92-Schutz greift nicht, weil das Menue ohne Fenster nur ueber den logischen Elternteil
+    // erreicht wird (WPF zieht IsKeyboardFocusWithin auch ueber logische Eltern nach). Deshalb am Ende der Tunnel-Route
+    // den ganzen Weg vom Fokusziel nach oben pruefen.
+    private static void Fokus_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) // 8.8.5-osm.93
+    { // 8.8.5-osm.93
+      try // 8.8.5-osm.93
+      { // 8.8.5-osm.93
+        if (!ReferenceEquals(sender, e.NewFocus) || e.NewFocus is not DependencyObject ziel) // 8.8.5-osm.93
+          return; // 8.8.5-osm.93
+        string weg = BeschreibeWeg(ziel, out bool menueOhneFenster); // 8.8.5-osm.93
+        if (menueOhneFenster) // 8.8.5-osm.93
+        { // 8.8.5-osm.93
+          e.Handled = true; // 8.8.5-osm.93
+          _log.Warn($"Fokus abgewiesen, Menue ohne Fenster im Weg (Fehler 'menuSite' vermieden): {weg}"); // 8.8.5-osm.93
+        } // 8.8.5-osm.93
+      } // 8.8.5-osm.93
+      catch (Exception ex) // 8.8.5-osm.93
+      { // 8.8.5-osm.93
+        _log.Error("Fokus_PreviewGotKeyboardFocus: " + ex); // 8.8.5-osm.93
+      } // 8.8.5-osm.93
+    } // 8.8.5-osm.93
+
+    // 8.8.5-osm.93: Weg vom Element nach oben wie bei IsKeyboardFocusWithin (visueller Elternteil, sonst logischer).
+    // menueOhneFenster = ein MenuBase ohne Fokus und ohne PresentationSource liegt im Weg.
+    private static string BeschreibeWeg(DependencyObject start, out bool menueOhneFenster) // 8.8.5-osm.93
+    { // 8.8.5-osm.93
+      menueOhneFenster = false; // 8.8.5-osm.93
+      var sb = new StringBuilder(); // 8.8.5-osm.93
+      DependencyObject d = start; // 8.8.5-osm.93
+      bool logisch = false; // 8.8.5-osm.93
+      for (int i = 0; d != null && i < 300; i++) // 8.8.5-osm.93
+      { // 8.8.5-osm.93
+        if (sb.Length > 0) // 8.8.5-osm.93
+          sb.Append(logisch ? " <-(logisch)- " : " <- "); // 8.8.5-osm.93
+        sb.Append(d.GetType().Name); // 8.8.5-osm.93
+        string name = (d as FrameworkElement)?.Name ?? (d as FrameworkContentElement)?.Name; // 8.8.5-osm.93
+        if (!string.IsNullOrEmpty(name)) // 8.8.5-osm.93
+          sb.Append($" '{name}'"); // 8.8.5-osm.93
+        if (d is System.Windows.Controls.Primitives.MenuBase m) // 8.8.5-osm.93
+        { // 8.8.5-osm.93
+          bool quelle = PresentationSource.FromVisual(m) != null; // 8.8.5-osm.93
+          sb.Append(quelle ? " [Quelle=ja]" : " [Quelle=nein]"); // 8.8.5-osm.93
+          if (!quelle && !m.IsKeyboardFocusWithin) // 8.8.5-osm.93
+            menueOhneFenster = true; // 8.8.5-osm.93
+        } // 8.8.5-osm.93
+        DependencyObject parent = (d is Visual || d is System.Windows.Media.Media3D.Visual3D) ? VisualTreeHelper.GetParent(d) : null; // 8.8.5-osm.93
+        logisch = parent == null; // 8.8.5-osm.93
+        if (parent == null) // 8.8.5-osm.93
+          parent = LogicalTreeHelper.GetParent(d); // 8.8.5-osm.93
+        d = parent; // 8.8.5-osm.93
+      } // 8.8.5-osm.93
+      return sb.ToString(); // 8.8.5-osm.93
+    } // 8.8.5-osm.93
+
+    // 8.8.5-osm.93: Rueckfallebene - Fehler 'menuSite' abfangen, statt ZusiStart zu beenden; alle anderen Ausnahmen unveraendert.
+    private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e) // 8.8.5-osm.93
+    { // 8.8.5-osm.93
+      if (e.Exception is ArgumentNullException ane && ane.ParamName == "menuSite") // 8.8.5-osm.93
+      { // 8.8.5-osm.93
+        _log.Warn("Fehler 'menuSite' abgefangen: " + e.Exception); // 8.8.5-osm.93
+        try // 8.8.5-osm.93
+        { // 8.8.5-osm.93
+          if (Keyboard.FocusedElement is DependencyObject fokus) // 8.8.5-osm.93
+            _log.Warn("Fokus-Weg: " + BeschreibeWeg(fokus, out _)); // 8.8.5-osm.93
+          else // 8.8.5-osm.93
+            _log.Warn("Fokus-Weg: kein fokussiertes Element"); // 8.8.5-osm.93
+        } // 8.8.5-osm.93
+        catch (Exception ex) // 8.8.5-osm.93
+        { // 8.8.5-osm.93
+          _log.Error("Fokus-Weg beschreiben fehlgeschlagen: " + ex); // 8.8.5-osm.93
+        } // 8.8.5-osm.93
+        e.Handled = true; // 8.8.5-osm.93
+      } // 8.8.5-osm.93
+    } // 8.8.5-osm.93
 
     protected override void OnStartup(StartupEventArgs e)
     {

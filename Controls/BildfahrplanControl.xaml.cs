@@ -1,7 +1,9 @@
-﻿using log4net;
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.90 (2026-12-02) - ausgewaehlten Zug hervorheben (gelb, dicker, im Vordergrund), folgt der Zugauswahl
+using log4net;
 using Microsoft.AspNetCore.WebUtilities;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel; // 8.8.5-osm.90
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,6 +25,89 @@ namespace ZusiStart.Controls
     public BildfahrplanControl()
     {
       InitializeComponent();
+      UeberwacheZugauswahl(this); // 8.8.5-osm.90
+    }
+
+    // ---------------------------------------------------------
+    // Hervorhebung des ausgewaehlten Zuges // 8.8.5-osm.90
+    // ---------------------------------------------------------
+
+    private static readonly Brush FarbeNormal = Brushes.Red; // 8.8.5-osm.90
+    private static readonly Brush FarbeHervorgehoben = Brushes.Yellow; // 8.8.5-osm.90
+    private const double StrichNormal = 2.0; // 8.8.5-osm.90
+    private const double StrichHervorgehoben = 4.0; // 8.8.5-osm.90
+
+    // alle gezeichneten Zuglinien mit ihren Beschriftungen // 8.8.5-osm.90
+    private class ZugLinie // 8.8.5-osm.90
+    {
+      public Zug Zug; // 8.8.5-osm.90
+      public Polyline Linie; // 8.8.5-osm.90
+      public List<TextBlock> Zeiten = new List<TextBlock>(); // 8.8.5-osm.90
+      public TextBlock Name; // 8.8.5-osm.90
+    }
+    private readonly List<ZugLinie> _zugLinien = new List<ZugLinie>(); // 8.8.5-osm.90
+
+    // Zugauswahl zentral einmal ueberwachen; die Controls nur schwach referenzieren, // 8.8.5-osm.90
+    // damit wiederverwendete/entfernte Dock-Fenster nicht festgehalten werden // 8.8.5-osm.90
+    private static readonly List<WeakReference<BildfahrplanControl>> _instanzen = new List<WeakReference<BildfahrplanControl>>(); // 8.8.5-osm.90
+    private static bool _auswahlUeberwacht = false; // 8.8.5-osm.90
+
+    private static void UeberwacheZugauswahl(BildfahrplanControl ctrl) // 8.8.5-osm.90
+    {
+      _instanzen.RemoveAll(w => !w.TryGetTarget(out _)); // 8.8.5-osm.90
+      _instanzen.Add(new WeakReference<BildfahrplanControl>(ctrl)); // 8.8.5-osm.90
+      if (_auswahlUeberwacht) // 8.8.5-osm.90
+        return; // 8.8.5-osm.90
+      _auswahlUeberwacht = true; // 8.8.5-osm.90
+      DependencyPropertyDescriptor dpd = DependencyPropertyDescriptor.FromProperty(DataManager.SelectedZugProperty, typeof(DataManager)); // 8.8.5-osm.90
+      dpd?.AddValueChanged(DataManager.Instance, (s, e) => // 8.8.5-osm.90
+      {
+        foreach (var w in _instanzen.ToList()) // 8.8.5-osm.90
+          if (w.TryGetTarget(out var c)) // 8.8.5-osm.90
+            c.AktualisiereHervorhebung(); // 8.8.5-osm.90
+      });
+    }
+
+    private static bool IstGleicherZug(Zug a, Zug b) // 8.8.5-osm.90
+    {
+      if (a == null || b == null) // 8.8.5-osm.90
+        return false; // 8.8.5-osm.90
+      if (ReferenceEquals(a, b)) // 8.8.5-osm.90
+        return true; // 8.8.5-osm.90
+      // die Zuege des Bildfahrplans werden neu eingelesen und sind andere Objekte als in der Zugauswahl // 8.8.5-osm.90
+      return a.Gattung == b.Gattung && a.Nummer == b.Nummer; // 8.8.5-osm.90
+    }
+
+    private bool IstHervorgehoben(ZugLinie zl) => IstGleicherZug(zl.Zug, DataManager.Instance.SelectedZug); // 8.8.5-osm.90
+
+    private double GrundStrich(ZugLinie zl) => IstHervorgehoben(zl) ? StrichHervorgehoben : StrichNormal; // 8.8.5-osm.90
+
+    private void WendeHervorhebungAn(ZugLinie zl) // 8.8.5-osm.90
+    {
+      bool h = IstHervorgehoben(zl); // 8.8.5-osm.90
+      Brush farbe = h ? FarbeHervorgehoben : FarbeNormal; // 8.8.5-osm.90
+      int z = h ? 10 : 0; // 8.8.5-osm.90
+      zl.Linie.Stroke = farbe; // 8.8.5-osm.90
+      if (_selectedLine != zl.Linie) // 8.8.5-osm.90
+        zl.Linie.StrokeThickness = GrundStrich(zl); // 8.8.5-osm.90
+      Panel.SetZIndex(zl.Linie, z); // 8.8.5-osm.90
+      foreach (var tb in zl.Zeiten) // 8.8.5-osm.90
+      {
+        tb.Foreground = h ? FarbeHervorgehoben : Brushes.White; // 8.8.5-osm.90
+        tb.FontWeight = h ? FontWeights.Bold : FontWeights.Normal; // 8.8.5-osm.90
+        Panel.SetZIndex(tb, z); // 8.8.5-osm.90
+      }
+      if (zl.Name != null) // 8.8.5-osm.90
+      {
+        zl.Name.Foreground = farbe; // 8.8.5-osm.90
+        Panel.SetZIndex(zl.Name, z + 1); // 8.8.5-osm.90
+      }
+    }
+
+    private void AktualisiereHervorhebung() // 8.8.5-osm.90
+    {
+      foreach (var zl in _zugLinien) // 8.8.5-osm.90
+        WendeHervorhebungAn(zl); // 8.8.5-osm.90
     }
 
     // ---------------------------------------------------------
@@ -389,6 +474,7 @@ namespace ZusiStart.Controls
     private void RenderBildfahrplan(bool fullPlan)
     {
       PlanCanvas.Children.Clear();
+      _zugLinien.Clear(); // 8.8.5-osm.90
       
       // 1) Zeitfenster aus SelectedZug bestimmen
       var selRaw = GetRawEntries(SelectedZug);
@@ -435,7 +521,8 @@ namespace ZusiStart.Controls
         ComputeStationPositionsForOtherTrain(pts, stations);
 
         string zugName = $"{zug.Gattung}{zug.Nummer}";
-        DrawTrainLine(pts, Brushes.Red, zugName, zug);
+        //DrawTrainLine(pts, Brushes.Red, zugName, zug); // 8.8.5-osm.90
+        DrawTrainLine(pts, FarbeNormal, zugName, zug); // 8.8.5-osm.90
       }
     }
 
@@ -782,17 +869,22 @@ namespace ZusiStart.Controls
         Cursor = Cursors.Hand
       };
 
+      var zl = new ZugLinie { Zug = zug, Linie = poly }; // 8.8.5-osm.90
+      _zugLinien.Add(zl); // 8.8.5-osm.90
+
       // Hover-Effekt
       poly.MouseEnter += (s, e) =>
       {
         if (_selectedLine != poly)
-          poly.StrokeThickness = 4.0; 
+          //poly.StrokeThickness = 4.0;  // 8.8.5-osm.90
+          poly.StrokeThickness = GrundStrich(zl) + 2.0; // 8.8.5-osm.90
       };
 
       poly.MouseLeave += (s, e) =>
       {
         if (_selectedLine != poly)
-          poly.StrokeThickness = 2.0; 
+          //poly.StrokeThickness = 2.0;  // 8.8.5-osm.90
+          poly.StrokeThickness = GrundStrich(zl); // 8.8.5-osm.90
       };
 
       // Klick-Effekt (dauerhafte Markierung)
@@ -800,7 +892,11 @@ namespace ZusiStart.Controls
       {
         // alte Markierung zurücksetzen
         if (_selectedLine != null)
-          _selectedLine.StrokeThickness = 2.0; 
+        {
+          //_selectedLine.StrokeThickness = 2.0;  // 8.8.5-osm.90
+          var alt = _zugLinien.FirstOrDefault(x => x.Linie == _selectedLine); // 8.8.5-osm.90
+          _selectedLine.StrokeThickness = alt != null ? GrundStrich(alt) : StrichNormal; // 8.8.5-osm.90
+        }
 
         // neue Markierung setzen
         _selectedLine = poly;
@@ -866,6 +962,7 @@ namespace ZusiStart.Controls
           FontSize = 12,
           ToolTip = BuildTrainTooltipStation(zug, p),
         };
+        zl.Zeiten.Add(tb); // 8.8.5-osm.90
 
         //tb.LayoutTransform = new ScaleTransform(1.0 / _zoom, 1.0 / _zoom);
 
@@ -941,8 +1038,11 @@ namespace ZusiStart.Controls
 
           //PlanCanvas.Children.Add(tb);
           PlanCanvas.Children.Add(tb);
+          zl.Name = tb; // 8.8.5-osm.90
         }
       }
+
+      WendeHervorhebungAn(zl); // 8.8.5-osm.90
     }
 
     // ---------------------------------------------------------
