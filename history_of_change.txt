@@ -1,4 +1,16 @@
 ﻿
+8.8.6 - 05.12.2026
+Neu:
+- Bildfahrplan:
+  - neue Option "Bildfahrplan automatisch erstellen" (Standard aus); eingeschaltet wird der Bildfahrplan bei jeder Zugauswahl automatisch neu erstellt.
+  - neue Option "Gleisbelegung einzeichnen": jeder Bahnhof zeigt eine Linie je Gleis (Gleisnummer im Tooltip), die Züge halten auf ihrem Gleis. Die Gleise werden wie im Gleisbelegungsplan bestimmt.
+  - "Gleisbelegung anzeigen" gibt es jetzt auch per Rechtsklick auf die Bahnhofslinie und öffnet schneller.
+
+Korrekturen:
+- Bildfahrplan: "Gleisbelegung anzeigen" stürzte ab, wenn kein Fahrplan ausgewählt war.
+- Loktausch: Beim Aufruf von "Lok tauschen" stürzte ZusiStart ab, wenn in der Loktauschliste Loks eingetragen waren.
+- Der Reiter "Favorites" heißt auf Deutsch jetzt "Favoriten".
+
 8.8.5 - 03.12.2026
 Hinweise:
 - Nach dem Update können die bisherigen Einstellungen fehlen, wenn ZusiStart in einen anderen Ordner entpackt wird; Fensterlayout und Optionen müssen dann neu gesetzt werden.

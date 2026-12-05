@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- AvalonDockLayout_Std_A.xml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" statt "Favorites" -->
 <LayoutRoot>
   <RootPanel Orientation="Vertical">
     <LayoutPanel Orientation="Horizontal" DockHeight="1.6610169491525424*">
@@ -15,7 +16,7 @@
         </LayoutAnchorablePaneGroup>
         <LayoutAnchorablePane DockHeight="1.7969151670951158*">
           <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Information" ContentId="IdInformation" LastActivationTimeStamp="08/06/2026 19:06:05" />
-          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Favorites" ContentId="IdFavorites" FloatingLeft="714" FloatingTop="622" FloatingWidth="389" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:16" />
+          <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Favoriten" ContentId="IdFavorites" FloatingLeft="714" FloatingTop="622" FloatingWidth="389" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:16" />
           <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Bildfahrplan" ContentId="IdBildfahrplan" FloatingLeft="571" FloatingTop="627" FloatingWidth="325" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:05:06" />
           <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Tracking" IsSelected="True" ContentId="IdTracking" FloatingLeft="409" FloatingTop="628" FloatingWidth="244" FloatingHeight="794" LastActivationTimeStamp="08/07/2026 09:53:44" />
           <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="RouteGraph" ContentId="IdRouteGraph" FloatingLeft="388" FloatingTop="619" FloatingWidth="501" FloatingHeight="794" LastActivationTimeStamp="08/06/2026 19:04:55" />

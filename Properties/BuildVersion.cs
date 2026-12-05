@@ -1,4 +1,10 @@
-﻿// BuildVersion.cs - Version: 8.8.5-osm.95 (2026-12-03) - Release 8.8.5
+﻿// BuildVersion.cs - Version: 8.8.6-osm.101 (2026-12-05) - Release-Version 8.8.6 (Build-Zaehler laeuft weiter)
+// BuildVersion.cs - Version: 8.8.5-osm.100 (2026-12-05) - Bildfahrplan: kleine Gleisnummern entfallen
+// BuildVersion.cs - Version: 8.8.5-osm.99 (2026-12-05) - Bildfahrplan: Gleisbelegung einzeichnen
+// BuildVersion.cs - Version: 8.8.5-osm.98 (2026-12-05) - Bildfahrplan automatisch erstellen (abschaltbar)
+// BuildVersion.cs - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" deutsch benannt
+// BuildVersion.cs - Version: 8.8.5-osm.96 (2026-12-05) - Absturz beim Loktausch behoben
+// BuildVersion.cs - Version: 8.8.5-osm.95 (2026-12-03) - Release 8.8.5
 // BuildVersion.cs - Version: 8.8.5-osm.94 (2026-12-03) - Routegraph: Reiter springt beim Anklicken nicht mehr heraus
 // BuildVersion.cs - Version: 8.8.5-osm.93 (2026-12-02) - Fehler menuSite: Fokus-Weg pruefen und Rueckfallebene
 // BuildVersion.cs - Version: 8.8.5-osm.92 (2026-12-02) - Fehler menuSite: Fokus fuer Menues ohne Fenster abweisen
@@ -18,8 +24,15 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.5.92"; // 8.8.5-osm.93
     //public const string Text = "8.8.5.93"; // 8.8.5-osm.94
     //public const string Text = "8.8.5.94"; // 8.8.5-osm.95
-    public const string Text = "8.8.5.95"; // 8.8.5-osm.95
+    //public const string Text = "8.8.5.95"; // 8.8.5-osm.96
+    //public const string Text = "8.8.5.96"; // 8.8.5-osm.96 // 8.8.5-osm.97
+    //public const string Text = "8.8.5.97"; // 8.8.5-osm.97 // 8.8.5-osm.98
+    //public const string Text = "8.8.5.98"; // 8.8.5-osm.98 // 8.8.5-osm.99
+    //public const string Text = "8.8.5.99"; // 8.8.5-osm.99 // 8.8.5-osm.100
+    //public const string Text = "8.8.5.100"; // 8.8.5-osm.100 // 8.8.6-osm.101
+    public const string Text = "8.8.6.101"; // 8.8.6-osm.101
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
-    public const string Datum = "2026-12-03"; // 8.8.5-osm.94
+    //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
+    public const string Datum = "2026-12-05"; // 8.8.5-osm.96
   }
 }

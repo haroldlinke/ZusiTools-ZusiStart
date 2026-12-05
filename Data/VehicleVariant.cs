@@ -1,4 +1,5 @@
-﻿using System;
+﻿// VehicleVariant.cs - Version: 8.8.5-osm.96 (2026-12-05) - Loktausch: Konstruktor mit im Hintergrund gelesenen Indusis
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -63,6 +64,36 @@ namespace ZusiStart.Data
         }
       }
     }
+
+    // 8.8.5-osm.96: Variante mit bereits gelesenen Indusis anlegen - die Dateien werden im Hintergrund gelesen,
+    // das Objekt (DependencyObject) muss aber im UI-Thread entstehen, sonst Absturz beim Loktausch
+    public VehicleVariant(FahrzeugVariante fahrzeugVariante, IEnumerable<Indusi> indusis) // 8.8.5-osm.96
+    { // 8.8.5-osm.96
+      _fahrzeugVariante = fahrzeugVariante ?? throw new ArgumentNullException("fahrzeugVariante"); // 8.8.5-osm.96
+      foreach (Indusi i in indusis) // 8.8.5-osm.96
+        _indusis.Add(i); // 8.8.5-osm.96
+    } // 8.8.5-osm.96
+
+    // 8.8.5-osm.96: Indusis des Fuehrerstands lesen - ohne DependencyObject, darf in jedem Thread laufen
+    public static List<Indusi> LiesIndusis(FahrzeugVariante fahrzeugVariante) // 8.8.5-osm.96
+    { // 8.8.5-osm.96
+      var liste = new List<Indusi>(); // 8.8.5-osm.96
+      if (fahrzeugVariante?.DateiFuehrerstand != null) // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+        try // 8.8.5-osm.96
+        { // 8.8.5-osm.96
+          DriversCabFile dcf = new(fahrzeugVariante.DateiFuehrerstandVorn.FullPath); // 8.8.5-osm.96
+          dcf.Parse(); // 8.8.5-osm.96
+          DriversCab? cab = dcf.Root; // 8.8.5-osm.96
+          if (cab != null) // 8.8.5-osm.96
+            liste.AddRange(cab.Items.Indusis); // 8.8.5-osm.96
+        } // 8.8.5-osm.96
+        catch // 8.8.5-osm.96
+        { // 8.8.5-osm.96
+        } // 8.8.5-osm.96
+      } // 8.8.5-osm.96
+      return liste; // 8.8.5-osm.96
+    } // 8.8.5-osm.96
 
     public double GetBrakeWeight(Bremsstellung bs) => _fahrzeugVariante.Bremsgewicht(bs);
 

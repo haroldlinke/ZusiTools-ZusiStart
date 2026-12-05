@@ -1,4 +1,6 @@
-﻿// Settings.Designer.cs - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion
+﻿// Settings.Designer.cs - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen
+// Settings.Designer.cs - Version: 8.8.5-osm.98 (2026-12-05) - BFP_AutoErzeugen
+// Settings.Designer.cs - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion
 // Settings.Designer.cs - Version: 8.8.4-osm.81 (2026-12-01) - RG_FahrplanRoutegraph
 // Settings.Designer.cs - Version: 8.8.4-osm.80 (2026-12-01) - RG_NetzVorladen
 // Settings.Designer.cs - Version: 8.8.4-osm.79 (2026-12-01) - RG_ZoomTasten
@@ -821,6 +823,38 @@ namespace ZusiStart.Properties
       set
       {
         this["RG_AutoErzeugen"] = value;
+      }
+    }
+
+    // 8.8.5-osm.98: Bildfahrplan automatisch erstellen (Standard aus)
+    [global::System.Configuration.UserScopedSettingAttribute()]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.Configuration.DefaultSettingValueAttribute("False")]
+    public bool BFP_AutoErzeugen // 8.8.5-osm.98
+    {
+      get
+      {
+        return ((bool)(this["BFP_AutoErzeugen"]));
+      }
+      set
+      {
+        this["BFP_AutoErzeugen"] = value;
+      }
+    }
+
+    // 8.8.5-osm.99: Bildfahrplan - Gleisbelegung einzeichnen (Standard aus)
+    [global::System.Configuration.UserScopedSettingAttribute()]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.Configuration.DefaultSettingValueAttribute("False")]
+    public bool BFP_GleiseEinzeichnen // 8.8.5-osm.99
+    {
+      get
+      {
+        return ((bool)(this["BFP_GleiseEinzeichnen"])); // 8.8.5-osm.99
+      }
+      set
+      {
+        this["BFP_GleiseEinzeichnen"] = value; // 8.8.5-osm.99
       }
     }
 
