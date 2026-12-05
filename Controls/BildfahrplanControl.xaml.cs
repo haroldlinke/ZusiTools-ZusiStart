@@ -1,4 +1,7 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.90 (2026-12-02) - ausgewaehlten Zug hervorheben (gelb, dicker, im Vordergrund), folgt der Zugauswahl
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.100 (2026-12-05) - Gleisbelegung: kleine Gleisnummern an den Gleislinien entfallen
+// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbelegung einzeichnen (BFP_GleiseEinzeichnen), Gleisbelegung aus vorhandener Zugliste, Absturz ohne Fahrplan behoben
+// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.98 (2026-12-05) - Option "Bildfahrplan automatisch erstellen" (BFP_AutoErzeugen, Standard aus)
+// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.90 (2026-12-02) - ausgewaehlten Zug hervorheben (gelb, dicker, im Vordergrund), folgt der Zugauswahl
 using log4net;
 using Microsoft.AspNetCore.WebUtilities;
 using System;
@@ -26,6 +29,253 @@ namespace ZusiStart.Controls
     {
       InitializeComponent();
       UeberwacheZugauswahl(this); // 8.8.5-osm.90
+      SetzeAutoCheckbox(ZusiStart.Properties.Settings.Default.BFP_AutoErzeugen); // 8.8.5-osm.98
+      _autoAusstehend = ZusiStart.Properties.Settings.Default.BFP_AutoErzeugen; // 8.8.5-osm.98
+      IsVisibleChanged += BildfahrplanControl_IsVisibleChanged; // 8.8.5-osm.98
+      _setzeCheckbox = true; // 8.8.5-osm.99
+      ChkGleise.IsChecked = ZusiStart.Properties.Settings.Default.BFP_GleiseEinzeichnen; // 8.8.5-osm.99
+      _setzeCheckbox = false; // 8.8.5-osm.99
+    }
+
+    // --------------------------------------------------------- // 8.8.5-osm.99
+    // Gleisbelegung im Bildfahrplan einzeichnen // 8.8.5-osm.99
+    // --------------------------------------------------------- // 8.8.5-osm.99
+
+    private const double GleisAbstand = 12.0; // Pixel zwischen den Gleislinien eines Bahnhofs // 8.8.5-osm.99
+    private bool GleiseEinzeichnen => ChkGleise.IsChecked == true; // 8.8.5-osm.99
+    // je Bahnhof die benutzten Gleise (aufsteigend), nur wenn "Gleisbelegung einzeichnen" an ist // 8.8.5-osm.99
+    private readonly Dictionary<string, List<int>> _gleiseJeStation = new Dictionary<string, List<int>>(); // 8.8.5-osm.99
+    // Gleisbestimmung wie im Gleisbelegungsplan, je Bahnhof einmal pro Zeichnen geladen // 8.8.5-osm.99
+    private readonly Dictionary<string, GleisZuordnung> _zuordnungen = new Dictionary<string, GleisZuordnung>(); // 8.8.5-osm.99
+    private readonly HashSet<string> _ohneGleisGemeldet = new HashSet<string>(); // 8.8.5-osm.99
+
+    private void ChkGleise_Changed(object sender, RoutedEventArgs e) // 8.8.5-osm.99
+    {
+      if (_setzeCheckbox) // 8.8.5-osm.99
+        return; // 8.8.5-osm.99
+      bool an = ChkGleise.IsChecked == true; // 8.8.5-osm.99
+      ZusiStart.Properties.Settings.Default.BFP_GleiseEinzeichnen = an; // 8.8.5-osm.99
+      ZusiStart.Properties.Settings.Default.Save(); // 8.8.5-osm.99
+      _log.Info($"Bildfahrplan: Gleisbelegung einzeichnen = {an}"); // 8.8.5-osm.99
+      if (SelectedZug != null && Zugliste != null) // 8.8.5-osm.99
+      {
+        try // 8.8.5-osm.99
+        {
+          RenderBildfahrplan(fullPlan: ChkFullPlan.IsChecked == true); // 8.8.5-osm.99
+        }
+        catch (Exception ex) // 8.8.5-osm.99
+        {
+          _log.Error($"Bildfahrplan Gleisbelegung einzeichnen ERROR: {ex}"); // 8.8.5-osm.99
+        }
+      }
+    }
+
+    private GleisZuordnung HoleZuordnung(string station) // 8.8.5-osm.99
+    {
+      if (!_zuordnungen.TryGetValue(station, out var z)) // 8.8.5-osm.99
+      {
+        z = new GleisZuordnung(station); // 8.8.5-osm.99
+        _zuordnungen[station] = z; // 8.8.5-osm.99
+      }
+      return z; // 8.8.5-osm.99
+    }
+
+    // Gleis eines Zuges in einem Bahnhof: Fahrplansignal des Halts (Eintrag mit Ankunft) bevorzugt, sonst des ersten Eintrags mit Signal // 8.8.5-osm.99
+    private int? BestimmeGleis(string station, List<FahrplanEintrag> eintraege) // 8.8.5-osm.99
+    {
+      if (string.IsNullOrWhiteSpace(station)) // 8.8.5-osm.99
+        return null; // 8.8.5-osm.99
+      var zuordnung = HoleZuordnung(station); // 8.8.5-osm.99
+      string ersterSignalname = null; // 8.8.5-osm.99
+      foreach (var e in eintraege.OrderByDescending(x => x.Arrival.HasValue)) // 8.8.5-osm.99
+      {
+        string signal = e.FahrplanSignalEintraege?.FirstOrDefault()?.FahrplanSignal; // 8.8.5-osm.99
+        if (string.IsNullOrWhiteSpace(signal)) // 8.8.5-osm.99
+          continue; // 8.8.5-osm.99
+        ersterSignalname ??= signal; // 8.8.5-osm.99
+        int? gleis = zuordnung.GleisFuerSignal(signal); // 8.8.5-osm.99
+        if (gleis != null) // 8.8.5-osm.99
+          return gleis; // 8.8.5-osm.99
+      }
+      if (ersterSignalname != null && _ohneGleisGemeldet.Add(station + "|" + ersterSignalname)) // 8.8.5-osm.99
+        _log.Info($"Bildfahrplan: kein Gleis erkannt fuer {station}, Signal {ersterSignalname}"); // 8.8.5-osm.99
+      return null; // 8.8.5-osm.99
+    }
+
+    // benutzte Gleise je Bahnhof aus den Zuegen im Zeitfenster sammeln // 8.8.5-osm.99
+    private void SammleGleise(List<StationPoint> stations, List<(Zug Zug, List<StationPoint> Punkte)> zugPunkte) // 8.8.5-osm.99
+    {
+      _gleiseJeStation.Clear(); // 8.8.5-osm.99
+      var namen = new HashSet<string>(stations.Select(s => s.Name)); // 8.8.5-osm.99
+      foreach (var zp in zugPunkte) // 8.8.5-osm.99
+      {
+        foreach (var p in zp.Punkte) // 8.8.5-osm.99
+        {
+          if (!p.Gleis.HasValue || p.Name == null || !namen.Contains(p.Name)) // 8.8.5-osm.99
+            continue; // 8.8.5-osm.99
+          if (!_gleiseJeStation.TryGetValue(p.Name, out var liste)) // 8.8.5-osm.99
+          {
+            liste = new List<int>(); // 8.8.5-osm.99
+            _gleiseJeStation[p.Name] = liste; // 8.8.5-osm.99
+          }
+          if (!liste.Contains(p.Gleis.Value)) // 8.8.5-osm.99
+            liste.Add(p.Gleis.Value); // 8.8.5-osm.99
+        }
+      }
+      foreach (var liste in _gleiseJeStation.Values) // 8.8.5-osm.99
+        liste.Sort(); // 8.8.5-osm.99
+    }
+
+    // halbe Breite der Gleisgruppe eines Bahnhofs (0, wenn nicht eingezeichnet oder nur ein Gleis) // 8.8.5-osm.99
+    private double HalbeGleisBreite(string station) // 8.8.5-osm.99
+    {
+      if (!GleiseEinzeichnen || station == null || !_gleiseJeStation.TryGetValue(station, out var gl) || gl.Count < 2) // 8.8.5-osm.99
+        return 0; // 8.8.5-osm.99
+      return (gl.Count - 1) * GleisAbstand / 2.0 + GleisAbstand / 2.0; // 8.8.5-osm.99
+    }
+
+    // X-Position eines Gleises; ohne erkanntes Gleis die Mitte des Bahnhofs // 8.8.5-osm.99
+    private double GleisX(string station, int? gleis, double mitte) // 8.8.5-osm.99
+    {
+      if (!GleiseEinzeichnen || gleis == null || station == null || !_gleiseJeStation.TryGetValue(station, out var gl)) // 8.8.5-osm.99
+        return mitte; // 8.8.5-osm.99
+      int idx = gl.IndexOf(gleis.Value); // 8.8.5-osm.99
+      if (idx < 0) // 8.8.5-osm.99
+        return mitte; // 8.8.5-osm.99
+      return mitte - (gl.Count - 1) * GleisAbstand / 2.0 + idx * GleisAbstand; // 8.8.5-osm.99
+    }
+
+    private ContextMenu ErzeugeStationsMenue(string station) // 8.8.5-osm.99
+    {
+      var cm = new ContextMenu(); // 8.8.5-osm.99
+      var mi = new MenuItem // 8.8.5-osm.99
+      {
+        Header = "Gleisbelegung anzeigen", // 8.8.5-osm.99
+        Tag = station // 8.8.5-osm.99
+      };
+      mi.Click += StationContextMenu_Click; // 8.8.5-osm.99
+      cm.Items.Add(mi); // 8.8.5-osm.99
+      return cm; // 8.8.5-osm.99
+    }
+
+    //je Gleis eine duenne Linie mit Gleisnummer oben und unten // 8.8.5-osm.99 // 8.8.5-osm.100
+    // je Gleis eine duenne Linie ohne Gleisnummer (Gleis im Tooltip) // 8.8.5-osm.100
+    private void ZeichneGleislinien(StationPoint p, List<int> gleise, double yStart, double yEnd) // 8.8.5-osm.99
+    {
+      foreach (int g in gleise) // 8.8.5-osm.99
+      {
+        double x = GleisX(p.Name, g, p.X); // 8.8.5-osm.99
+        var line = new Line // 8.8.5-osm.99
+        {
+          X1 = x, // 8.8.5-osm.99
+          X2 = x, // 8.8.5-osm.99
+          Y1 = yStart, // 8.8.5-osm.99
+          Y2 = yEnd, // 8.8.5-osm.99
+          Stroke = Brushes.Gray, // 8.8.5-osm.99
+          StrokeThickness = 1.0, // 8.8.5-osm.99
+          ToolTip = $"Station: {p.Name}\nGleis: {g}", // 8.8.5-osm.99
+          Cursor = Cursors.Hand, // 8.8.5-osm.99
+          ContextMenu = ErzeugeStationsMenue(p.Name) // 8.8.5-osm.99
+        };
+        PlanCanvas.Children.Add(line); // 8.8.5-osm.99
+
+        // kleine Gleisnummern oben und unten entfallen; das Gleis steht im Tooltip der Linie // 8.8.5-osm.100
+        //foreach (double y in new[] { yStart + 2, yEnd + 2 }) // 8.8.5-osm.99 // 8.8.5-osm.100
+        //{
+        //  var tb = new TextBlock // 8.8.5-osm.99
+        //  {
+        //    Text = g.ToString(), // 8.8.5-osm.99
+        //    Foreground = Brushes.LightGray, // 8.8.5-osm.99
+        //    FontSize = 10, // 8.8.5-osm.99
+        //    ToolTip = $"Station: {p.Name}\nGleis: {g}" // 8.8.5-osm.99
+        //  };
+        //  tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); // 8.8.5-osm.99
+        //  Canvas.SetLeft(tb, x - tb.DesiredSize.Width / 2.0); // 8.8.5-osm.99
+        //  Canvas.SetTop(tb, y); // 8.8.5-osm.99
+        //  PlanCanvas.Children.Add(tb); // 8.8.5-osm.99
+        //}
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Bildfahrplan automatisch erstellen // 8.8.5-osm.98
+    // ---------------------------------------------------------
+
+    private System.Windows.Threading.DispatcherTimer _autoTimer; // 8.8.5-osm.98
+    private bool _autoAusstehend = false; // 8.8.5-osm.98
+    private bool _setzeCheckbox = false; // 8.8.5-osm.98
+    private ZusiKlassenLib2.TimeTable.TimeTable _letzterFahrplan = null; // 8.8.5-osm.98
+
+    private void SetzeAutoCheckbox(bool an) // 8.8.5-osm.98
+    {
+      _setzeCheckbox = true; // 8.8.5-osm.98
+      try // 8.8.5-osm.98
+      {
+        ChkAutoErzeugen.IsChecked = an; // 8.8.5-osm.98
+      }
+      finally // 8.8.5-osm.98
+      {
+        _setzeCheckbox = false; // 8.8.5-osm.98
+      }
+    }
+
+    private void ChkAutoErzeugen_Changed(object sender, RoutedEventArgs e) // 8.8.5-osm.98
+    {
+      if (_setzeCheckbox) // 8.8.5-osm.98
+        return; // 8.8.5-osm.98
+      bool an = ChkAutoErzeugen.IsChecked == true; // 8.8.5-osm.98
+      ZusiStart.Properties.Settings.Default.BFP_AutoErzeugen = an; // 8.8.5-osm.98
+      ZusiStart.Properties.Settings.Default.Save(); // 8.8.5-osm.98
+      _log.Info($"Bildfahrplan: automatisch erstellen = {an}"); // 8.8.5-osm.98
+      foreach (var w in _instanzen.ToList()) // 8.8.5-osm.98
+        if (w.TryGetTarget(out var c) && c != this) // 8.8.5-osm.98
+          c.SetzeAutoCheckbox(an); // 8.8.5-osm.98
+      if (an) // 8.8.5-osm.98
+        ZugauswahlGeaendert(); // 8.8.5-osm.98
+    }
+
+    // Zugauswahl geaendert (oder Option eingeschaltet): neu erstellen, sobald der Reiter sichtbar ist // 8.8.5-osm.98
+    private void ZugauswahlGeaendert() // 8.8.5-osm.98
+    {
+      if (!ZusiStart.Properties.Settings.Default.BFP_AutoErzeugen) // 8.8.5-osm.98
+        return; // 8.8.5-osm.98
+      if (DataManager.Instance.SelectedZug == null) // 8.8.5-osm.98
+        return; // 8.8.5-osm.98
+      _autoAusstehend = true; // 8.8.5-osm.98
+      if (!IsVisible) // 8.8.5-osm.98
+        return; // wird beim Sichtbarwerden nachgeholt // 8.8.5-osm.98
+      if (_autoTimer == null) // 8.8.5-osm.98
+      {
+        _autoTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher); // 8.8.5-osm.98
+        _autoTimer.Interval = TimeSpan.FromMilliseconds(300); // 8.8.5-osm.98
+        _autoTimer.Tick += AutoTimer_Tick; // 8.8.5-osm.98
+      }
+      _autoTimer.Stop(); // schnelles Durchklicken: nur einmal am Ende erstellen // 8.8.5-osm.98
+      _autoTimer.Start(); // 8.8.5-osm.98
+    }
+
+    private void AutoTimer_Tick(object sender, EventArgs e) // 8.8.5-osm.98
+    {
+      _autoTimer.Stop(); // 8.8.5-osm.98
+      if (!_autoAusstehend || !IsVisible || !ZusiStart.Properties.Settings.Default.BFP_AutoErzeugen) // 8.8.5-osm.98
+        return; // 8.8.5-osm.98
+      _autoAusstehend = false; // 8.8.5-osm.98
+      var sw = System.Diagnostics.Stopwatch.StartNew(); // 8.8.5-osm.98
+      try // 8.8.5-osm.98
+      {
+        ErzeugeBildfahrplan(meldung: false, zuglisteWiederverwenden: true); // 8.8.5-osm.98
+        _log.Info($"Bildfahrplan automatisch erstellt: {sw.ElapsedMilliseconds} ms"); // 8.8.5-osm.98
+      }
+      catch (Exception ex) // 8.8.5-osm.98
+      {
+        _log.Error($"Bildfahrplan automatisch erstellen ERROR: {ex}"); // 8.8.5-osm.98
+      }
+    }
+
+    private void BildfahrplanControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) // 8.8.5-osm.98
+    {
+      if (IsVisible && _autoAusstehend) // 8.8.5-osm.98
+        ZugauswahlGeaendert(); // 8.8.5-osm.98
     }
 
     // ---------------------------------------------------------
@@ -65,6 +315,9 @@ namespace ZusiStart.Controls
         foreach (var w in _instanzen.ToList()) // 8.8.5-osm.90
           if (w.TryGetTarget(out var c)) // 8.8.5-osm.90
             c.AktualisiereHervorhebung(); // 8.8.5-osm.90
+        foreach (var w in _instanzen.ToList()) // 8.8.5-osm.98
+          if (w.TryGetTarget(out var c)) // 8.8.5-osm.98
+            c.ZugauswahlGeaendert(); // 8.8.5-osm.98
       });
     }
 
@@ -183,14 +436,24 @@ namespace ZusiStart.Controls
 
     private void OnGenerateBildfahrplan(object sender, RoutedEventArgs e)
     {
+      _autoAusstehend = false; // 8.8.5-osm.98
+      ErzeugeBildfahrplan(meldung: true, zuglisteWiederverwenden: false); // 8.8.5-osm.98
+    }
+
+    // meldung: Hinweis, wenn kein Zug ausgewaehlt ist; zuglisteWiederverwenden: Zuege nicht neu einlesen, wenn der Fahrplan derselbe ist // 8.8.5-osm.98
+    private void ErzeugeBildfahrplan(bool meldung, bool zuglisteWiederverwenden) // 8.8.5-osm.98
+    {
       SelectedZug = DataManager.Instance.SelectedZug;
 
       TimeTableRelation timetablerelation = DataManager.Instance.SelectedTimeTableRelation;
       ZusiKlassenLib2.TimeTable.TimeTable timeTable = timetablerelation?.TimeTable;
 
+      bool zuglisteNeu = !(zuglisteWiederverwenden && timeTable != null && ReferenceEquals(timeTable, _letzterFahrplan) && Zugliste != null); // 8.8.5-osm.98
+
       var new_zug_list = new List<Zug>();
 
-      if (timeTable != null)
+      //if (timeTable != null) // 8.8.5-osm.98
+      if (timeTable != null && zuglisteNeu) // 8.8.5-osm.98
       {
         foreach (var train in timeTable.Trains)
         {
@@ -214,11 +477,18 @@ namespace ZusiStart.Controls
         }
       }
 
-      Zugliste = new_zug_list;
+      //Zugliste = new_zug_list; // 8.8.5-osm.98
+      if (zuglisteNeu) // 8.8.5-osm.98
+      {
+        Zugliste = new_zug_list; // 8.8.5-osm.98
+        _letzterFahrplan = timeTable; // 8.8.5-osm.98
+      }
 
       if (SelectedZug == null)
       {
-        MessageBox.Show("Bitte zuerst einen Zug auswählen.");
+        //MessageBox.Show("Bitte zuerst einen Zug auswählen."); // 8.8.5-osm.98
+        if (meldung) // 8.8.5-osm.98
+          MessageBox.Show("Bitte zuerst einen Zug auswählen."); // 8.8.5-osm.98
         return;
       }
 
@@ -266,6 +536,7 @@ namespace ZusiStart.Controls
 
       public bool IsArrival;
       public bool IsDeparture;
+      public int? Gleis; // Gleis im Bahnhof (nur bei "Gleisbelegung einzeichnen") // 8.8.5-osm.99
     }
 
     private List<StationPoint> BuildStations(List<(string Name, DateTime Time)> raw)
@@ -357,6 +628,9 @@ namespace ZusiStart.Controls
             .OrderBy(t => t)
             .LastOrDefault();
 
+        int? gleis = GleiseEinzeichnen ? BestimmeGleis(name, group) : null; // 8.8.5-osm.99
+        int vorher = result.Count; // 8.8.5-osm.99
+
         // 1) Wenn Ankunft vorhanden → StationPoint für Ankunft
         if (arr.HasValue &&
             arr.Value >= _displayStartTime &&
@@ -416,6 +690,9 @@ namespace ZusiStart.Controls
           }
         }
 
+        for (int k = vorher; k < result.Count; k++) // 8.8.5-osm.99
+          result[k].Gleis = gleis; // 8.8.5-osm.99
+
         i = j;
       }
 
@@ -424,12 +701,14 @@ namespace ZusiStart.Controls
 
     private void ComputeStationPositions(List<StationPoint> st)
     {
-      st[0].X = LeftOffset;
+      //st[0].X = LeftOffset; // 8.8.5-osm.99
+      st[0].X = LeftOffset + HalbeGleisBreite(st[0].Name); // 8.8.5-osm.99
 
       for (int i = 1; i < st.Count; i++)
       {
         var dt = st[i].Time - st[i - 1].Time;
-        st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppm;
+        //st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppm; // 8.8.5-osm.99
+        st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppm + HalbeGleisBreite(st[i - 1].Name) + HalbeGleisBreite(st[i].Name); // 8.8.5-osm.99
       }
     }
 
@@ -491,6 +770,16 @@ namespace ZusiStart.Controls
       if (stations.Count < 2)
         return;
 
+      // Fahrplanpunkte aller Zuege vorab bestimmen (inkl. Gleis), damit die Gleise je Bahnhof vor dem Positionieren bekannt sind // 8.8.5-osm.99
+      _zuordnungen.Clear(); // 8.8.5-osm.99
+      _gleiseJeStation.Clear(); // 8.8.5-osm.99
+      _ohneGleisGemeldet.Clear(); // 8.8.5-osm.99
+      var zugPunkte = new List<(Zug Zug, List<StationPoint> Punkte)>(); // 8.8.5-osm.99
+      foreach (var zug in Zugliste) // 8.8.5-osm.99
+        zugPunkte.Add((zug, BuildStationsFromZug(zug))); // 8.8.5-osm.99
+      if (GleiseEinzeichnen) // 8.8.5-osm.99
+        SammleGleise(stations, zugPunkte); // 8.8.5-osm.99
+
       ComputeStationPositions(stations);
 
       double _maxX = stations.Max(s => s.X);
@@ -509,12 +798,15 @@ namespace ZusiStart.Controls
       //DrawTrainLine(stations, Brushes.Yellow, selName);
 
       // 3) Andere Züge
-      foreach (var zug in Zugliste)
+      //foreach (var zug in Zugliste) // 8.8.5-osm.99
+      foreach (var zp in zugPunkte) // 8.8.5-osm.99
       {
         //if (zug == SelectedZug)
         //  continue;
 
-        var pts = BuildStationsFromZug(zug);
+        //var pts = BuildStationsFromZug(zug); // 8.8.5-osm.99
+        var zug = zp.Zug; // 8.8.5-osm.99
+        var pts = zp.Punkte; // 8.8.5-osm.99
         if (pts.Count < 2)
           continue;
 
@@ -533,7 +825,8 @@ namespace ZusiStart.Controls
       {
         var refStation = reference.FirstOrDefault(r => r.Name == p.Name);
         if (refStation != null)
-          p.X = refStation.X;
+          //p.X = refStation.X; // 8.8.5-osm.99
+          p.X = GleisX(p.Name, p.Gleis, refStation.X); // 8.8.5-osm.99
         else
           p.X = -1; // Default X-Position, falls Station nicht gefunden wird
       }
@@ -636,6 +929,19 @@ namespace ZusiStart.Controls
         // Beispiel:
         TimeTableRelation timetablerelation = DataManager.Instance.SelectedTimeTableRelation;
         TimeTable timeTable = timetablerelation?.TimeTable;
+
+        if (timeTable == null) // 8.8.5-osm.99
+        {
+          MessageBox.Show("Bitte zuerst einen Fahrplan auswählen."); // 8.8.5-osm.99
+          return; // 8.8.5-osm.99
+        }
+
+        // Zuege des Bildfahrplans weiterverwenden, wenn sie zum gewaehlten Fahrplan gehoeren // 8.8.5-osm.99
+        if (Zugliste != null && ReferenceEquals(timeTable, _letzterFahrplan)) // 8.8.5-osm.99
+        {
+          new GleisbelegungWindow(Zugliste.ToArray(), stationName).Show(); // 8.8.5-osm.99
+          return; // 8.8.5-osm.99
+        }
 
         var new_zug_list = new List<Zug>();
 
@@ -741,6 +1047,12 @@ namespace ZusiStart.Controls
         double yStart = TopOffset;
         double yEnd = TopOffset + (_displayEndTime - _displayStartTime).TotalMinutes * PxPerMinuteY * _ppm;
 
+        if (GleiseEinzeichnen && _gleiseJeStation.TryGetValue(p.Name, out var gleise) && gleise.Count > 0) // 8.8.5-osm.99
+        {
+          ZeichneGleislinien(p, gleise, yStart, yEnd); // 8.8.5-osm.99
+          continue; // 8.8.5-osm.99
+        }
+
         var line = new Line
         {
           X1 = p.X,
@@ -753,6 +1065,7 @@ namespace ZusiStart.Controls
           ToolTip = $"Station: {p.Name}",
           Cursor = Cursors.Hand
         };
+        line.ContextMenu = ErzeugeStationsMenue(p.Name); // 8.8.5-osm.99
 
         PlanCanvas.Children.Add(line);
       }
@@ -853,7 +1166,9 @@ namespace ZusiStart.Controls
           $"Zug:       {zug.Gattung}{zug.Nummer}\n" +
           $"Uhrzeit:   {startStation} {startTime}\n" +
           $"Fplgruppe: {zug.FahrplanGruppe}\n" +
-          $"Zuglauf:   {zug.Zuglauf}\n";
+          //$"Zuglauf:   {zug.Zuglauf}\n"; // 8.8.5-osm.99
+          $"Zuglauf:   {zug.Zuglauf}\n" + // 8.8.5-osm.99
+          (sp.Gleis.HasValue ? $"Gleis:     {sp.Gleis}\n" : ""); // 8.8.5-osm.99
           
     }
 

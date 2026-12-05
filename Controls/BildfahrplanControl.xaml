@@ -1,4 +1,6 @@
-﻿<UserControl x:Class="ZusiStart.Controls.BildfahrplanControl"
+﻿<!-- BildfahrplanControl.xaml - Version: 8.8.5-osm.99 (2026-12-05) - Checkbox "Gleisbelegung einzeichnen" -->
+<!-- BildfahrplanControl.xaml - Version: 8.8.5-osm.98 (2026-12-05) - Checkbox "Bildfahrplan automatisch erstellen" -->
+<UserControl x:Class="ZusiStart.Controls.BildfahrplanControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -19,6 +21,20 @@
           Margin="10"
           Checked="ChkFullPlan_Checked"
           Unchecked="ChkFullPlan_Unchecked"/>
+      <!-- 8.8.5-osm.98 -->
+      <CheckBox x:Name="ChkAutoErzeugen"
+          Content="Bildfahrplan automatisch erstellen"
+          ToolTip="Erstellt den Bildfahrplan automatisch neu, sobald ein anderer Zug ausgewählt wird"
+          Margin="10"
+          Checked="ChkAutoErzeugen_Changed"
+          Unchecked="ChkAutoErzeugen_Changed"/>
+      <!-- 8.8.5-osm.99 -->
+      <CheckBox x:Name="ChkGleise"
+          Content="Gleisbelegung einzeichnen"
+          ToolTip="Zeichnet je Bahnhof eine Linie pro Gleis; die Züge halten auf ihrem Gleis (Gleise wie im Gleisbelegungsplan)"
+          Margin="10"
+          Checked="ChkGleise_Changed"
+          Unchecked="ChkGleise_Changed"/>
 
     </StackPanel>
 

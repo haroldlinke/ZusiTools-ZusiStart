@@ -1,4 +1,5 @@
-﻿<!-- MainWindow.xaml - Version: 8.8.4-osm.72 (2026-11-30) - Menue Info: "Logdatei öffnen", "Log-Ordner öffnen" -->
+﻿<!-- MainWindow.xaml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" deutsch benannt -->
+<!-- MainWindow.xaml - Version: 8.8.4-osm.72 (2026-11-30) - Menue Info: "Logdatei öffnen", "Log-Ordner öffnen" -->
 <!-- MainWindow.xaml - Version: 8.8.4-osm.71 (2026-11-28) - Favoriten: Checkbox "Zug direkt übernehmen" -->
 <!-- MainWindow.xaml - Version: 8.8.4-osm.40 (2026-11-27) - Menue Tools: Fahrplandateien pruefen (Roundtrip) -->
 <!-- MainWindow.xaml - Version: 8.8.4-osm.38 (2026-11-26) - KI-Zugsuche ersetzt durch Zugsuche-Formular, KI optional zum Ausfuellen -->
@@ -1352,7 +1353,8 @@ Map data from
           </ad:LayoutAnchorablePane>
 
           <ad:LayoutAnchorablePane x:Name="S2Z2T5">
-            <ad:LayoutAnchorable x:Name="FavoritesAnchorable" Title="{Binding Source='Favorites', Converter={StaticResource Loc}}" ContentId="IdFavorites">
+            <!--<ad:LayoutAnchorable x:Name="FavoritesAnchorable" Title="{Binding Source='Favorites', Converter={StaticResource Loc}}" ContentId="IdFavorites">--> <!-- 8.8.5-osm.97 -->
+            <ad:LayoutAnchorable x:Name="FavoritesAnchorable" Title="{Binding Source='Favoriten', Converter={StaticResource Loc}}" ContentId="IdFavorites"> <!-- 8.8.5-osm.97 -->
               <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Top">
                   <Button Command="{x:Static local:MainWindow.AddFavoriteTrainCommand}" CommandTarget="{Binding ElementName=window}" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Style="{DynamicResource DialogButtonStyle}" Margin="6,6,6,6"/>

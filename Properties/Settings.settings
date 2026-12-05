@@ -1,4 +1,6 @@
 ﻿<?xml version='1.0' encoding='utf-8'?>
+<!-- Settings.settings - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen -->
+<!-- Settings.settings - Version: 8.8.5-osm.98 (2026-12-05) - BFP_AutoErzeugen -->
 <!-- Settings.settings - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion -->
 <!-- Settings.settings - Version: 8.8.4-osm.81 (2026-12-01) - RG_FahrplanRoutegraph -->
 <!-- Settings.settings - Version: 8.8.4-osm.80 (2026-12-01) - RG_NetzVorladen -->
@@ -125,6 +127,14 @@
     </Setting>
     <Setting Name="RG_GleiseOhneGleisfunktion" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
+    </Setting>
+    <!-- 8.8.5-osm.98 -->
+    <Setting Name="BFP_AutoErzeugen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <!-- 8.8.5-osm.99 -->
+    <Setting Name="BFP_GleiseEinzeichnen" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
     </Setting>
   </Settings>
 </SettingsFile>

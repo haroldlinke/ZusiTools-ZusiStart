@@ -1,4 +1,6 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten": Titel nach dem Laden eines Fenster-Layouts setzen
+// DataManager.cs - Version: 8.8.5-osm.96 (2026-12-05) - Absturz beim Loktausch: Ersatzloks im Hintergrund nur lesen, Objekte im UI-Thread anlegen
 // DataManager.cs - Version: 8.8.4-osm.80 (2026-12-01) - Ereignis ZuegeGeladen (Ende von Phase 2, z.B. fuer das Vorladen des Routegraph)
 // DataManager.cs - Version: 8.8.4-osm.75 (2026-11-30) - CurrentTrain: Betriebsstellen des Zuges fuer die rote Kennzeichnung im Routegraph uebertragen
 // DataManager.cs - Version: 8.8.4-osm.45 (2026-11-27) - Zeitmessung beim Laden der Zuege (Lesen / Deko-Pruefung), Datei-Cache beim Neuladen leeren
@@ -1084,7 +1086,8 @@ namespace ZusiStart.Data
     private async void LiesErsatzloksImHintergrund()
     {
       _log.Debug("LiesErsatzloksImHintergrund: start, _locosPath='" + _locosPath + "'");
-      var gelesen = new List<ReplacementLoco>();
+      //var gelesen = new List<ReplacementLoco>(); // 8.8.5-osm.96
+      var gelesen = new List<ReplacementLoco.Vorab>(); // 8.8.5-osm.96: nur Daten - ReplacementLoco ist ein DependencyObject und gehoert dem Thread, der es anlegt
       try
       {
         await System.Threading.Tasks.Task.Run(() =>
@@ -1098,7 +1101,8 @@ namespace ZusiStart.Data
             {
               try
               {
-                gelesen.Add(new ReplacementLoco(x));
+                //gelesen.Add(new ReplacementLoco(x)); // 8.8.5-osm.96: im Hintergrund-Thread angelegt -> Absturz beim Oeffnen von "Lok tauschen"
+                gelesen.Add(ReplacementLoco.LiesVorab(x)); // 8.8.5-osm.96
               }
               catch (ReplacementLocoException ex)
               {
@@ -1119,8 +1123,20 @@ namespace ZusiStart.Data
       }
 
       // zurueck im UI-Thread: vor den inzwischen im Programm hinzugefuegten Loks einfuegen (Reihenfolge wie in der Datei)
-      for (int i = 0; i < gelesen.Count; i++)
-        _replacementLocos.Insert(i, gelesen[i]);
+      //for (int i = 0; i < gelesen.Count; i++) // 8.8.5-osm.96
+      //  _replacementLocos.Insert(i, gelesen[i]); // 8.8.5-osm.96
+      int pos = 0; // 8.8.5-osm.96
+      foreach (ReplacementLoco.Vorab vorab in gelesen) // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+        try // 8.8.5-osm.96
+        { // 8.8.5-osm.96
+          _replacementLocos.Insert(pos++, new ReplacementLoco(vorab)); // 8.8.5-osm.96: Objekt im UI-Thread anlegen
+        } // 8.8.5-osm.96
+        catch (Exception ex) // 8.8.5-osm.96
+        { // 8.8.5-osm.96
+          _log.Error(ex.ToString()); // 8.8.5-osm.96
+        } // 8.8.5-osm.96
+      } // 8.8.5-osm.96
       _ersatzlokGeladen = true;
       _log.Debug($"LiesErsatzloksImHintergrund: {gelesen.Count} Ersatzloks gelesen");
 
@@ -1503,6 +1519,7 @@ namespace ZusiStart.Data
         {
           var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
           serializer.Deserialize(filename);
+          FavoritenTitelSetzen(); // 8.8.5-osm.97
         }
         else
         {
@@ -1519,8 +1536,24 @@ namespace ZusiStart.Data
       {
         var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
         serializer.Deserialize(filename);
+        FavoritenTitelSetzen(); // 8.8.5-osm.97
       }
     }
+
+    // 8.8.5-osm.97: gespeicherte Layouts enthalten noch den Titel "Favorites" - der Titel kommt beim Laden aus der Layoutdatei
+    private void FavoritenTitelSetzen() // 8.8.5-osm.97
+    { // 8.8.5-osm.97
+      try // 8.8.5-osm.97
+      { // 8.8.5-osm.97
+        var layout = DataManager.Instance.main_window.DockManager.Layout; // 8.8.5-osm.97
+        foreach (var a in AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().Where(a => a.ContentId == "IdFavorites")) // 8.8.5-osm.97
+          a.Title = LocalizationManager.Translate("Favoriten"); // 8.8.5-osm.97
+      } // 8.8.5-osm.97
+      catch (Exception ex) // 8.8.5-osm.97
+      { // 8.8.5-osm.97
+        _log.Error("FavoritenTitelSetzen: " + ex.Message); // 8.8.5-osm.97
+      } // 8.8.5-osm.97
+    } // 8.8.5-osm.97
 
     public void LoadGeneralOptions()
     {

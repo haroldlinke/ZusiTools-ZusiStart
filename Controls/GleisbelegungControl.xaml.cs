@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// GleisbelegungControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbestimmung in GleisZuordnung ausgelagert (gemeinsam mit dem Bildfahrplan)
+using log4net;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
@@ -126,13 +127,14 @@ namespace ZusiStart.Controls
     private readonly List<GleisSection> _sections = new();
     private readonly TimeScaler _scaler = new();
 
-    private class SignalMapping
-    {
-      public int Gleis { get; set; }
-      public string Richtung { get; set; }
-    }
+    //private class SignalMapping // 8.8.5-osm.99
+    //{ // 8.8.5-osm.99
+      //public int Gleis { get; set; } // 8.8.5-osm.99
+      //public string Richtung { get; set; } // 8.8.5-osm.99
+    //} // 8.8.5-osm.99
 
-    private Dictionary<string, SignalMapping> _signalMap = new();
+    //private Dictionary<string, SignalMapping> _signalMap = new(); // 8.8.5-osm.99
+    private GleisZuordnung _zuordnung; // gemeinsame Gleisbestimmung, auch fuer den Bildfahrplan // 8.8.5-osm.99
 
     private double _zoom = 1.0;
     private const double ZoomStep = 0.1;
@@ -275,26 +277,27 @@ namespace ZusiStart.Controls
 
     private int? ExtractGleisFromSignal(string signal)
     {
-      if (string.IsNullOrWhiteSpace(signal))
-        return null;
+      //if (string.IsNullOrWhiteSpace(signal)) // 8.8.5-osm.99
+        //return null; // 8.8.5-osm.99
 
-      // 1. Benutzerdefinierte Zuordnung?
-      if (_signalMap.TryGetValue(signal, out var map))
-        return (map.Gleis);
+      //// 1. Benutzerdefinierte Zuordnung? // 8.8.5-osm.99
+      //if (_signalMap.TryGetValue(signal, out var map)) // 8.8.5-osm.99
+        //return (map.Gleis); // 8.8.5-osm.99
 
-      // Alle Ziffernfolgen extrahieren
-      var matches = Regex.Matches(signal, @"\d+");
+      //// Alle Ziffernfolgen extrahieren // 8.8.5-osm.99
+      //var matches = Regex.Matches(signal, @"\d+"); // 8.8.5-osm.99
 
-      if (matches.Count == 0)
-        return null;
+      //if (matches.Count == 0) // 8.8.5-osm.99
+        //return null; // 8.8.5-osm.99
 
-      // Die LETZTE Ziffernfolge ist die Gleisnummer
-      string lastDigits = matches[matches.Count - 1].Value;
+      //// Die LETZTE Ziffernfolge ist die Gleisnummer // 8.8.5-osm.99
+      //string lastDigits = matches[matches.Count - 1].Value; // 8.8.5-osm.99
 
-      if (int.TryParse(lastDigits, out int track))
-        return track;
+      //if (int.TryParse(lastDigits, out int track)) // 8.8.5-osm.99
+        //return track; // 8.8.5-osm.99
 
-      return null;
+      //return null; // 8.8.5-osm.99
+      return _zuordnung != null ? _zuordnung.GleisFuerSignal(signal) : GleisZuordnung.GleisAusSignalname(signal); // 8.8.5-osm.99
     }
 
 
@@ -858,41 +861,42 @@ namespace ZusiStart.Controls
 
     private string ExtractRichtung(string signal)
     {
-      if (string.IsNullOrWhiteSpace(signal))
-        return null;
+      //if (string.IsNullOrWhiteSpace(signal)) // 8.8.5-osm.99
+        //return null; // 8.8.5-osm.99
 
-      // Alle Ziffernfolgen finden
-      var matches = Regex.Matches(signal, @"\d+");
-      if (matches.Count == 0)
-        return null;
+      //// Alle Ziffernfolgen finden // 8.8.5-osm.99
+      //var matches = Regex.Matches(signal, @"\d+"); // 8.8.5-osm.99
+      //if (matches.Count == 0) // 8.8.5-osm.99
+        //return null; // 8.8.5-osm.99
 
-      // Die letzte Ziffernfolge
-      var last = matches[matches.Count - 1];
+      //// Die letzte Ziffernfolge // 8.8.5-osm.99
+      //var last = matches[matches.Count - 1]; // 8.8.5-osm.99
 
-      int index = last.Index; // Position der letzten Ziffernfolge im String
+      //int index = last.Index; // Position der letzten Ziffernfolge im String // 8.8.5-osm.99
 
-      // Buchstabe direkt davor?
-      if (index > 0)
-      {
-        char c = signal[index - 1];
+      //// Buchstabe direkt davor? // 8.8.5-osm.99
+      //if (index > 0) // 8.8.5-osm.99
+      //{ // 8.8.5-osm.99
+        //char c = signal[index - 1]; // 8.8.5-osm.99
 
-        if (char.IsLetter(c))
-        {
-          char d = c.ToString().ToUpper()[0];
-          return d switch
-          {
-            'N' => "Norden",
-            'P' => "Süden",
-            'S' => "Süden",
-            'A' => "Osten",
-            'B' => "Westen",
-            _ => "?"
-          };
-        }
+        //if (char.IsLetter(c)) // 8.8.5-osm.99
+        //{ // 8.8.5-osm.99
+          //char d = c.ToString().ToUpper()[0]; // 8.8.5-osm.99
+          //return d switch // 8.8.5-osm.99
+          //{ // 8.8.5-osm.99
+            //'N' => "Norden", // 8.8.5-osm.99
+            //'P' => "Süden", // 8.8.5-osm.99
+            //'S' => "Süden", // 8.8.5-osm.99
+            //'A' => "Osten", // 8.8.5-osm.99
+            //'B' => "Westen", // 8.8.5-osm.99
+            //_ => "?" // 8.8.5-osm.99
+          //}; // 8.8.5-osm.99
+        //} // 8.8.5-osm.99
 
-      }
+      //} // 8.8.5-osm.99
 
-      return "?";
+      //return "?"; // 8.8.5-osm.99
+      return GleisZuordnung.RichtungAusSignalname(signal); // 8.8.5-osm.99
     }
 
 
@@ -931,21 +935,22 @@ namespace ZusiStart.Controls
 
     public static string GetMappingFileForStation(string stationName)
     {
-      string safe = stationName
-          .Trim()
-          .Replace(" ", "_")
-          .Replace("/", "_")
-          .Replace("\\", "_");
+      //string safe = stationName // 8.8.5-osm.99
+          //.Trim() // 8.8.5-osm.99
+          //.Replace(" ", "_") // 8.8.5-osm.99
+          //.Replace("/", "_") // 8.8.5-osm.99
+          //.Replace("\\", "_"); // 8.8.5-osm.99
 
-      string dir = System.IO.Path.Combine(
-          Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-          "ZusiStart",
-          "SignalMappings");
+      //string dir = System.IO.Path.Combine( // 8.8.5-osm.99
+          //Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), // 8.8.5-osm.99
+          //"ZusiStart", // 8.8.5-osm.99
+          //"SignalMappings"); // 8.8.5-osm.99
 
-      if (!Directory.Exists(dir))
-        Directory.CreateDirectory(dir);
+      //if (!Directory.Exists(dir)) // 8.8.5-osm.99
+        //Directory.CreateDirectory(dir); // 8.8.5-osm.99
 
-      return System.IO.Path.Combine(dir, $"SignalGleisMapping_{safe}.csv");
+      //return System.IO.Path.Combine(dir, $"SignalGleisMapping_{safe}.csv"); // 8.8.5-osm.99
+      return GleisZuordnung.GetMappingFileForStation(stationName); // 8.8.5-osm.99
     }
 
 
@@ -954,74 +959,79 @@ namespace ZusiStart.Controls
 
     public void LoadSignalMapping(string stationName)
     {
-      _signalMap.Clear();
+      //_signalMap.Clear(); // 8.8.5-osm.99
 
-      _currentMappingFile = GetMappingFileForStation(stationName);
+      //_currentMappingFile = GetMappingFileForStation(stationName); // 8.8.5-osm.99
 
-      if (!File.Exists(_currentMappingFile))
-        return;
+      //if (!File.Exists(_currentMappingFile)) // 8.8.5-osm.99
+        //return; // 8.8.5-osm.99
 
-      foreach (var line in File.ReadAllLines(_currentMappingFile).Skip(1))
-      {
-        var parts = line.Split(',');
-        if (parts.Length >= 2 && int.TryParse(parts[1], out int gleis))
-        {
-          string richtung = parts.Length >= 3 ? parts[2] : "";
-          _signalMap[parts[0]] = new SignalMapping
-          {
-            Gleis = gleis,
-            Richtung = richtung
-          };
-        }
-      }
+      //foreach (var line in File.ReadAllLines(_currentMappingFile).Skip(1)) // 8.8.5-osm.99
+      //{ // 8.8.5-osm.99
+        //var parts = line.Split(','); // 8.8.5-osm.99
+        //if (parts.Length >= 2 && int.TryParse(parts[1], out int gleis)) // 8.8.5-osm.99
+        //{ // 8.8.5-osm.99
+          //string richtung = parts.Length >= 3 ? parts[2] : ""; // 8.8.5-osm.99
+          //_signalMap[parts[0]] = new SignalMapping // 8.8.5-osm.99
+          //{ // 8.8.5-osm.99
+            //Gleis = gleis, // 8.8.5-osm.99
+            //Richtung = richtung // 8.8.5-osm.99
+          //}; // 8.8.5-osm.99
+        //} // 8.8.5-osm.99
+      //} // 8.8.5-osm.99
+      _zuordnung = new GleisZuordnung(stationName); // 8.8.5-osm.99
+      _currentMappingFile = _zuordnung.MappingDatei; // 8.8.5-osm.99
     }
 
-    private void EnsureMappingFileExists()
-    {
-      if (!File.Exists(_currentMappingFile))
-      {
-        File.WriteAllText(_currentMappingFile, "Signal,Gleis,Richtung\n");
-      }
-    }
+    //private void EnsureMappingFileExists() // 8.8.5-osm.99
+    //{ // 8.8.5-osm.99
+      //if (!File.Exists(_currentMappingFile)) // 8.8.5-osm.99
+      //{ // 8.8.5-osm.99
+        //File.WriteAllText(_currentMappingFile, "Signal,Gleis,Richtung\n"); // 8.8.5-osm.99
+      //} // 8.8.5-osm.99
+    //} // 8.8.5-osm.99
 
-    private void AppendMapping(string signal, int gleis, string richtung)
-    {
-      EnsureMappingFileExists();
+    //private void AppendMapping(string signal, int gleis, string richtung) // 8.8.5-osm.99
+    //{ // 8.8.5-osm.99
+      //EnsureMappingFileExists(); // 8.8.5-osm.99
 
-      using (var sw = new StreamWriter(_currentMappingFile, append: true))
-      {
-        sw.WriteLine($"{signal},{gleis},{richtung}");
-      }
-    }
+      //using (var sw = new StreamWriter(_currentMappingFile, append: true)) // 8.8.5-osm.99
+      //{ // 8.8.5-osm.99
+        //sw.WriteLine($"{signal},{gleis},{richtung}"); // 8.8.5-osm.99
+      //} // 8.8.5-osm.99
+    //} // 8.8.5-osm.99
 
     private (int? gleis, string richtung) GetGleisUndRichtung(string signal)
     {
-      if (string.IsNullOrWhiteSpace(signal))
-        return (null, null);
+      //if (string.IsNullOrWhiteSpace(signal)) // 8.8.5-osm.99
+        //return (null, null); // 8.8.5-osm.99
 
-      // 1. Benutzerdefinierte Zuordnung?
-      if (_signalMap.TryGetValue(signal, out var map))
-        return (map.Gleis, map.Richtung);
+      //// 1. Benutzerdefinierte Zuordnung? // 8.8.5-osm.99
+      //if (_signalMap.TryGetValue(signal, out var map)) // 8.8.5-osm.99
+        //return (map.Gleis, map.Richtung); // 8.8.5-osm.99
 
-      // 2. Automatische Gleisbestimmung
-      int? gleis = ExtractGleisFromSignal(signal);
+      //// 2. Automatische Gleisbestimmung // 8.8.5-osm.99
+      //int? gleis = ExtractGleisFromSignal(signal); // 8.8.5-osm.99
 
-      // 3. Automatische Richtungsbestimmung
-      string richtung = ExtractRichtung(signal);
+      //// 3. Automatische Richtungsbestimmung // 8.8.5-osm.99
+      //string richtung = ExtractRichtung(signal); // 8.8.5-osm.99
 
-      if (gleis != null)
-      {
-        // 4. Automatisch in CSV ergänzen
-        AppendMapping(signal, gleis.Value, richtung);
+      //if (gleis != null) // 8.8.5-osm.99
+      //{ // 8.8.5-osm.99
+        //// 4. Automatisch in CSV ergänzen // 8.8.5-osm.99
+        //AppendMapping(signal, gleis.Value, richtung); // 8.8.5-osm.99
 
-        _signalMap[signal] = new SignalMapping
-        {
-          Gleis = gleis.Value,
-          Richtung = richtung
-        };
-      }
+        //_signalMap[signal] = new SignalMapping // 8.8.5-osm.99
+        //{ // 8.8.5-osm.99
+          //Gleis = gleis.Value, // 8.8.5-osm.99
+          //Richtung = richtung // 8.8.5-osm.99
+        //}; // 8.8.5-osm.99
+      //} // 8.8.5-osm.99
 
-      return (gleis, richtung);
+      //return (gleis, richtung); // 8.8.5-osm.99
+      if (_zuordnung == null) // 8.8.5-osm.99
+        LoadSignalMapping(StationName); // 8.8.5-osm.99
+      return _zuordnung.GetGleisUndRichtung(signal); // 8.8.5-osm.99
     }
 
     private void DrawTimeGrid()

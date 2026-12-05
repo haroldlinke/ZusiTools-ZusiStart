@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// ReplacementLoco.cs - Version: 8.8.5-osm.96 (2026-12-05) - Loktausch: Ersatzlok aus im Hintergrund gelesenen Daten im UI-Thread anlegen
+using Sovoma;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -130,6 +131,69 @@ namespace ZusiStart.Data
       _assignVariant = true;
       _dirty = false;
     }
+
+    // 8.8.5-osm.96: im Hintergrund gelesene Daten einer Ersatzlok (kein DependencyObject, darf in jedem Thread entstehen)
+    public sealed class Vorab // 8.8.5-osm.96
+    { // 8.8.5-osm.96
+      public string Name = ""; // 8.8.5-osm.96
+      public string VehicleFile = ""; // 8.8.5-osm.96
+      public string Variant = ""; // 8.8.5-osm.96
+      public readonly List<(FahrzeugVariante Variante, List<Indusi> Indusis)> Varianten = new(); // 8.8.5-osm.96
+    } // 8.8.5-osm.96
+
+    // 8.8.5-osm.96: liest Fahrzeug- und Fuehrerstandsdateien einer Ersatzlok - fuer den Hintergrund-Thread
+    public static Vorab LiesVorab(XElement x) // 8.8.5-osm.96
+    { // 8.8.5-osm.96
+      var vorab = new Vorab { Name = x.GetAttrValue("name", "<unbenannt>") }; // 8.8.5-osm.96
+      string vehicleFile = Zusi.DataPath[0] + x.GetAttrValue("file", ""); // 8.8.5-osm.96
+      if (!File.Exists(vehicleFile)) // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+        vehicleFile = Zusi.DataPath[2] + x.GetAttrValue("file", ""); // 8.8.5-osm.96
+        if (!File.Exists(vehicleFile)) // 8.8.5-osm.96
+          throw new ReplacementLocoException(vorab.Name, vehicleFile); // 8.8.5-osm.96
+      } // 8.8.5-osm.96
+      vorab.VehicleFile = vehicleFile; // 8.8.5-osm.96
+      vorab.Variant = x.GetAttrValue("variant", ""); // 8.8.5-osm.96
+      try // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+        FahrzeugDatei fd = new(vehicleFile); // 8.8.5-osm.96
+        fd.Parse(); // 8.8.5-osm.96
+        foreach (FahrzeugVariante fv in fd.Root.Varianten) // 8.8.5-osm.96
+          vorab.Varianten.Add((fv, VehicleVariant.LiesIndusis(fv))); // 8.8.5-osm.96
+      } // 8.8.5-osm.96
+      catch // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+      } // 8.8.5-osm.96
+      return vorab; // 8.8.5-osm.96
+    } // 8.8.5-osm.96
+
+    // 8.8.5-osm.96: Ersatzlok aus vorab gelesenen Daten anlegen - im UI-Thread aufrufen (DependencyObject gehoert dem anlegenden Thread)
+    public ReplacementLoco(Vorab vorab) // 8.8.5-osm.96
+    { // 8.8.5-osm.96
+      _ignoreChanges = true; // 8.8.5-osm.96
+      try // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+        foreach (var (fv, indusis) in vorab.Varianten) // 8.8.5-osm.96
+          _variants.Add(new VehicleVariant(fv, indusis)); // 8.8.5-osm.96
+        Name = vorab.Name; // 8.8.5-osm.96
+        VehicleFile = vorab.VehicleFile; // 8.8.5-osm.96
+        foreach (VehicleVariant v in _variants) // 8.8.5-osm.96 - gleiche Auswahl wie im Konstruktor mit XElement
+        { // 8.8.5-osm.96
+          string vName = v.Name; // 8.8.5-osm.96
+          if (vName != null ? string.Compare(vorab.Variant, vName) == 0 : string.Compare(vorab.Variant, v.Description, true) == 0) // 8.8.5-osm.96
+          { // 8.8.5-osm.96
+            SelectedVariant = v; // 8.8.5-osm.96
+            break; // 8.8.5-osm.96
+          } // 8.8.5-osm.96
+        } // 8.8.5-osm.96
+        _assignVariant = true; // 8.8.5-osm.96
+        _dirty = false; // 8.8.5-osm.96
+      } // 8.8.5-osm.96
+      finally // 8.8.5-osm.96
+      { // 8.8.5-osm.96
+        _ignoreChanges = false; // 8.8.5-osm.96
+      } // 8.8.5-osm.96
+    } // 8.8.5-osm.96
 
     public ReplacementLoco(ReplacementLoco source)
     {

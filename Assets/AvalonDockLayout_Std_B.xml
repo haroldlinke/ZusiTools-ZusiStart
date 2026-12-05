@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- AvalonDockLayout_Std_B.xml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" statt "Favorites" -->
 <LayoutRoot>
   <RootPanel Orientation="Vertical">
     <LayoutPanel Orientation="Horizontal" DockHeight="1.6610169491525424*">
@@ -10,7 +11,7 @@
         <LayoutAnchorablePaneGroup Orientation="Horizontal" DockHeight="1.7969151670951158*">
           <LayoutAnchorablePane Id="d62c1384-3fc8-4fd3-bb7d-06fd6af41d36" DockWidth="0.7136886102403344*" DockHeight="1.7969151670951158*">
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Information" IsSelected="True" ContentId="IdInformation" LastActivationTimeStamp="08/08/2026 11:27:41" />
-            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Favorites" ContentId="IdFavorites" FloatingLeft="714" FloatingTop="622" FloatingWidth="389" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:40" />
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Favoriten" ContentId="IdFavorites" FloatingLeft="714" FloatingTop="622" FloatingWidth="389" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:40" />
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Tracking" ContentId="IdTracking" FloatingLeft="338" FloatingTop="519" FloatingWidth="244" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:39" />
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="RouteGraph" ContentId="IdRouteGraph" FloatingLeft="388" FloatingTop="619" FloatingWidth="501" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:38" />
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Bildfahrplan" ContentId="IdBildfahrplan" FloatingLeft="962" FloatingTop="510" FloatingWidth="325" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:31" PreviousContainerId="d62c1384-3fc8-4fd3-bb7d-06fd6af41d36" PreviousContainerIndex="4" />
