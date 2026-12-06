@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.104 (2026-12-06) - Reiter "ZusiMeterApp" auch bei alten gespeicherten Layouts einhaengen
 // DataManager.cs - Version: 8.8.6-osm.103 (2026-12-06) - Reiter "ZusiMeter": nach dem Laden eines Fenster-Layouts neben "Bildfahrplan" einhaengen, falls er fehlt
 // DataManager.cs - Version: 8.8.6-osm.102 (2026-12-06) - Favoriten: getauschte Zuege nach Neustart wieder gefunden (Fahrplanname mit '_' statt ' ')
 // DataManager.cs - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten": Titel nach dem Laden eines Fenster-Layouts setzen
@@ -1599,12 +1600,51 @@ namespace ZusiStart.Data
           zm.Content = mw.ZusiMeterControl; // 8.8.6-osm.103
         } // 8.8.6-osm.103
         zm.Title = LocalizationManager.Translate("ZusiMeter"); // 8.8.6-osm.103
+        ZusiMeterAppReiterSicherstellen(mw, AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList()); // 8.8.6-osm.104
       } // 8.8.6-osm.103
       catch (Exception ex) // 8.8.6-osm.103
       { // 8.8.6-osm.103
         _log.Error("ZusiMeterReiterSicherstellen: " + ex.Message); // 8.8.6-osm.103
       } // 8.8.6-osm.103
     } // 8.8.6-osm.103
+
+    // 8.8.6-osm.104: Reiter "ZusiMeterApp" - fehlt er im gespeicherten Layout, direkt hinter "ZusiMeter" einhaengen
+    private void ZusiMeterAppReiterSicherstellen(MainWindow mw, List<AvalonDock.Layout.LayoutAnchorable> alle) // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      try // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        AvalonDock.Layout.LayoutAnchorable app = alle.FirstOrDefault(a => a.ContentId == "IdZusiMeterApp"); // 8.8.6-osm.104
+        if (app == null) // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          app = mw.ZusiMeterAppAnchorable; // 8.8.6-osm.104
+          if (app.Parent is AvalonDock.Layout.ILayoutContainer alterBehaelter) // 8.8.6-osm.104
+            alterBehaelter.RemoveChild(app); // 8.8.6-osm.104
+          if (app.Content == null) // 8.8.6-osm.104
+            app.Content = mw.ZusiMeterAppControl; // 8.8.6-osm.104
+          AvalonDock.Layout.LayoutAnchorable zm = AvalonDock.Layout.Extensions.Descendents(mw.DockManager.Layout).OfType<AvalonDock.Layout.LayoutAnchorable>().FirstOrDefault(a => a.ContentId == "IdZusiMeter"); // 8.8.6-osm.104
+          if (zm?.Parent is AvalonDock.Layout.LayoutAnchorablePane zmPane) // 8.8.6-osm.104
+            zmPane.Children.Insert(zmPane.Children.IndexOf(zm) + 1, app); // 8.8.6-osm.104
+          else // 8.8.6-osm.104
+          { // 8.8.6-osm.104
+            var pane = AvalonDock.Layout.Extensions.Descendents(mw.DockManager.Layout).OfType<AvalonDock.Layout.LayoutAnchorablePane>().FirstOrDefault(); // 8.8.6-osm.104
+            if (pane != null) // 8.8.6-osm.104
+              pane.Children.Add(app); // 8.8.6-osm.104
+          } // 8.8.6-osm.104
+          _log.Info("Fenster-Layout ohne Reiter ZusiMeterApp - Reiter neben ZusiMeter eingefuegt"); // 8.8.6-osm.104
+        } // 8.8.6-osm.104
+        else if (app.Content == null) // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          if (mw.ZusiMeterAppAnchorable != app && mw.ZusiMeterAppAnchorable.Content == mw.ZusiMeterAppControl) // 8.8.6-osm.104
+            mw.ZusiMeterAppAnchorable.Content = null; // 8.8.6-osm.104
+          app.Content = mw.ZusiMeterAppControl; // 8.8.6-osm.104
+        } // 8.8.6-osm.104
+        app.Title = LocalizationManager.Translate("ZusiMeterApp"); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+      catch (Exception ex) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        _log.Error("ZusiMeterAppReiterSicherstellen: " + ex.Message); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+    } // 8.8.6-osm.104
 
     public void LoadGeneralOptions()
     {

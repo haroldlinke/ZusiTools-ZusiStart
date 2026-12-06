@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - "Alle Fenster öffnen" holt auch den Reiter "ZusiMeter" zurueck
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - beim Beenden nach ungespeichertem Layout im Reiter "ZusiMeterApp" fragen
+// MainWindow.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - "Alle Fenster öffnen" holt auch den Reiter "ZusiMeter" zurueck
 // MainWindow.xaml.cs - Version: 8.8.4-osm.86 (2026-12-01) - "Alle Fenster öffnen" holt auch einen geschlossenen/abgedockten Routegraph zurueck
 // MainWindow.xaml.cs - Version: 8.8.4-osm.81 (2026-12-01) - kein automatischer Fahrplan-Routegraph, wenn "Routegraph für einzelnen Fahrplan" aus ist
 // MainWindow.xaml.cs - Version: 8.8.4-osm.80 (2026-12-01) - nach dem Laden der Zuege den Routegraph des gesamten Netzes vorladen (Option)
@@ -971,6 +972,13 @@ namespace ZusiStart
     protected override void OnClosing(CancelEventArgs e)
     {
       _log.Debug("MainWindow OnClosing");
+      // 8.8.6-osm.104: ungespeichertes ZusiMeter-Layout im Reiter "ZusiMeterApp" - Abbrechen laesst ZusiStart offen
+      if (ZusiMeterAppControl != null && !ZusiMeterAppControl.BeendenErlaubt()) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        _log.Info("Beenden abgebrochen (ZusiMeter-Layout nicht gespeichert)"); // 8.8.6-osm.104
+        e.Cancel = true; // 8.8.6-osm.104
+        return; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
       SaveWindowSettings();
       DataManager.Instance.SaveGeneralOptions();
       base.OnClosing(e);

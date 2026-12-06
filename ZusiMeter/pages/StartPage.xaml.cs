@@ -1,4 +1,5 @@
-﻿// Decompiled with JetBrains decompiler
+﻿// StartPage.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - Doppelklick auf ein Layout: Befehl an den eigenen ZusiMeter-Reiter senden
+// Decompiled with JetBrains decompiler
 // Type: ZusiMeter.Pages.StartPage
 // Assembly: ZusiMeter, Version=3.13.0.2, Culture=neutral, PublicKeyToken=null
 // MVID: A0F120AF-B357-4240-A6C3-9D75D75958B8
@@ -23,7 +24,8 @@ namespace ZusiMeter.Pages
 
     private void LayoutItem_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-      ZusiMeterControl.CommandLoadLayout.Execute((object) null, (IInputElement) null);
+      //ZusiMeterControl.CommandLoadLayout.Execute((object) null, (IInputElement) null); // 8.8.6-osm.104
+      ZusiMeterControl.CommandLoadLayout.Execute((object) null, (IInputElement) this); // 8.8.6-osm.104
     }
 
     private void LvLayoutFiles_SelectionChanged(object sender, SelectionChangedEventArgs e)

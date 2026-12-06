@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.103 (2026-12-06) - zusimeter.xsd in den Programmordner kopieren (Reiter ZusiMeter); ZusiFahrpultLib 8.0.4 (kein Absturz beim Beenden) -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.104 (2026-12-06) - ZusiMeter-Dokumentation (PDF) fuer den Reiter ZusiMeterApp mitkopieren -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.103 (2026-12-06) - zusimeter.xsd in den Programmordner kopieren (Reiter ZusiMeter); ZusiFahrpultLib 8.0.4 (kein Absturz beim Beenden) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.101 (2026-12-05) - Version 8.8.6 -->
 <!-- ZusiStart.csproj - Version: 8.8.5-osm.88 (2026-12-02) - Version 8.8.5 -->
 <!-- ZusiStart.csproj - Version: 8.8.4-osm.52 (2026-11-27) - Ordner "help\Claude outputs" vom Build ausgeschlossen -->
@@ -214,6 +215,10 @@
     <None Update="NativeStandards.csv">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <!-- 8.8.6-osm.104: Dokumentation fuer ZusiMeterApp (Info -> Dokumentation) -->
+    <None Update="ZusiMeter\help\ZusiMeter_Docu_Deutsch.pdf"> <!-- 8.8.6-osm.104 -->
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory> <!-- 8.8.6-osm.104 -->
+    </None> <!-- 8.8.6-osm.104 -->
     <None Update="ZusiMeter\GaugePool.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
