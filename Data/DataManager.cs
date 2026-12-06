@@ -1,4 +1,6 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.105 (2026-12-06) - Wechsel des Fenster-Layouts: ausgewaehlten Zug und aktive Reiter behalten
+// DataManager.cs - Version: 8.8.6-osm.104 (2026-12-06) - Reiter "ZusiMeterApp" auch bei alten gespeicherten Layouts einhaengen
 // DataManager.cs - Version: 8.8.6-osm.103 (2026-12-06) - Reiter "ZusiMeter": nach dem Laden eines Fenster-Layouts neben "Bildfahrplan" einhaengen, falls er fehlt
 // DataManager.cs - Version: 8.8.6-osm.102 (2026-12-06) - Favoriten: getauschte Zuege nach Neustart wieder gefunden (Fahrplanname mit '_' statt ' ')
 // DataManager.cs - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten": Titel nach dem Laden eines Fenster-Layouts setzen
@@ -1506,7 +1508,123 @@ namespace ZusiStart.Data
       serializer.Serialize(filename);
     }
 
+    // 8.8.6-osm.105: beim Wechsel des Fenster-Layouts (z.B. A -> B beim Zugstart) ausgewaehlten Zug und aktive Reiter behalten
+    public bool LayoutWirdGeladen { get; private set; } // 8.8.6-osm.105
+
+    private sealed class LayoutZustand // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      public List<string> AktiveReiter = new(); // 8.8.6-osm.105
+      public Zug? Zug; // 8.8.6-osm.105
+      public TimeTableRelation? Fahrplan; // 8.8.6-osm.105
+      public TrainItem? ZugItem; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private LayoutZustand LayoutZustandMerken() // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      LayoutZustand z = new LayoutZustand { Zug = CurrentTrain, ZugItem = CurrentTrainItem, Fahrplan = SelectedTimeTableRelation }; // 8.8.6-osm.105
+      try // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.105
+        if (layout != null) // 8.8.6-osm.105
+          z.AktiveReiter = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutContent>() // 8.8.6-osm.105
+            .Where(c => c.IsSelected && !string.IsNullOrEmpty(c.ContentId)).Select(c => c.ContentId).ToList(); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      catch (Exception ex) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Error("LayoutZustandMerken: " + ex.Message); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      return z; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private void LayoutZustandWiederherstellen(LayoutZustand z) // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      try // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.105
+        if (layout != null) // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutContent>().ToList(); // 8.8.6-osm.105
+          foreach (string id in z.AktiveReiter) // 8.8.6-osm.105
+          { // 8.8.6-osm.105
+            AvalonDock.Layout.LayoutContent? c = alle.FirstOrDefault(a => a.ContentId == id); // 8.8.6-osm.105
+            if (c != null && !c.IsSelected) // 8.8.6-osm.105
+              c.IsSelected = true; // nur wenn es den Reiter im neuen Layout gibt // 8.8.6-osm.105
+          } // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      catch (Exception ex) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Error("LayoutZustandWiederherstellen (Reiter): " + ex.Message); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      ZugWiederherstellen(z); // 8.8.6-osm.105
+      // Baumansichten melden die verlorene Auswahl teils erst beim Einhaengen/Zeichnen - danach nochmals pruefen
+      Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        try // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          ZugWiederherstellen(z); // 8.8.6-osm.105
+          if (z.Zug != null) // 8.8.6-osm.105
+          { // 8.8.6-osm.105
+            ZugInBaumMarkieren(TimeTableTrains, z.Zug); // 8.8.6-osm.105
+            ZugInBaumMarkieren(FoundTrains, z.Zug); // 8.8.6-osm.105
+          } // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+        catch (Exception ex) // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          _log.Error("LayoutZustandWiederherstellen (Zug): " + ex.Message); // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+        // Auswahl-Ereignisse aus dem Markieren noch abwarten, dann wieder normal reagieren
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => LayoutWirdGeladen = false)); // 8.8.6-osm.105
+      })); // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private void ZugWiederherstellen(LayoutZustand z) // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      // Fahrplanliste: beim Einhaengen wird die Auswahl geleert - gewaehlten Fahrplan zurueckholen (fuellt die Zugliste neu)
+      if (z.Fahrplan != null && SelectedTimeTableRelation != z.Fahrplan && Relations.Contains(z.Fahrplan)) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Info($"Fenster-Layout gewechselt - Fahrplan {z.Fahrplan.TimeTable?.Name} wiederhergestellt"); // 8.8.6-osm.105
+        SelectedTimeTableRelation = z.Fahrplan; // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      if (z.Zug == null || (CurrentTrain == z.Zug && CurrentTrainItem == z.ZugItem)) // 8.8.6-osm.105
+        return; // 8.8.6-osm.105
+      _log.Info($"Fenster-Layout gewechselt - ausgewaehlten Zug {z.Zug.Gattung} {z.Zug.Nummer} wiederhergestellt"); // 8.8.6-osm.105
+      CurrentTrainItem = null; // 8.8.6-osm.105
+      CurrentTrain = z.Zug; // 8.8.6-osm.105
+      CurrentTrainItem = z.ZugItem; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private static bool ZugInBaumMarkieren(IEnumerable<TrainsViewModel> items, Zug zug) // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      foreach (TrainsViewModel tvm in items) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        if (tvm.Object == zug) // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          if (!tvm.IsSelected) // 8.8.6-osm.105
+            tvm.IsSelected = true; // 8.8.6-osm.105
+          return true; // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+        if (ZugInBaumMarkieren(tvm.Children, zug)) // 8.8.6-osm.105
+          return true; // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      return false; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
     public void LoadDockLayout(string layouttype)
+    {
+      LayoutZustand zustand = LayoutZustandMerken(); // 8.8.6-osm.105
+      LayoutWirdGeladen = true; // 8.8.6-osm.105
+      try // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        LoadDockLayoutIntern(layouttype); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      finally // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        LayoutZustandWiederherstellen(zustand); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private void LoadDockLayoutIntern(string layouttype) // bisher LoadDockLayout // 8.8.6-osm.105
     {
       if (layouttype.StartsWith("Std_"))
       {
@@ -1599,12 +1717,51 @@ namespace ZusiStart.Data
           zm.Content = mw.ZusiMeterControl; // 8.8.6-osm.103
         } // 8.8.6-osm.103
         zm.Title = LocalizationManager.Translate("ZusiMeter"); // 8.8.6-osm.103
+        ZusiMeterAppReiterSicherstellen(mw, AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList()); // 8.8.6-osm.104
       } // 8.8.6-osm.103
       catch (Exception ex) // 8.8.6-osm.103
       { // 8.8.6-osm.103
         _log.Error("ZusiMeterReiterSicherstellen: " + ex.Message); // 8.8.6-osm.103
       } // 8.8.6-osm.103
     } // 8.8.6-osm.103
+
+    // 8.8.6-osm.104: Reiter "ZusiMeterApp" - fehlt er im gespeicherten Layout, direkt hinter "ZusiMeter" einhaengen
+    private void ZusiMeterAppReiterSicherstellen(MainWindow mw, List<AvalonDock.Layout.LayoutAnchorable> alle) // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      try // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        AvalonDock.Layout.LayoutAnchorable app = alle.FirstOrDefault(a => a.ContentId == "IdZusiMeterApp"); // 8.8.6-osm.104
+        if (app == null) // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          app = mw.ZusiMeterAppAnchorable; // 8.8.6-osm.104
+          if (app.Parent is AvalonDock.Layout.ILayoutContainer alterBehaelter) // 8.8.6-osm.104
+            alterBehaelter.RemoveChild(app); // 8.8.6-osm.104
+          if (app.Content == null) // 8.8.6-osm.104
+            app.Content = mw.ZusiMeterAppControl; // 8.8.6-osm.104
+          AvalonDock.Layout.LayoutAnchorable zm = AvalonDock.Layout.Extensions.Descendents(mw.DockManager.Layout).OfType<AvalonDock.Layout.LayoutAnchorable>().FirstOrDefault(a => a.ContentId == "IdZusiMeter"); // 8.8.6-osm.104
+          if (zm?.Parent is AvalonDock.Layout.LayoutAnchorablePane zmPane) // 8.8.6-osm.104
+            zmPane.Children.Insert(zmPane.Children.IndexOf(zm) + 1, app); // 8.8.6-osm.104
+          else // 8.8.6-osm.104
+          { // 8.8.6-osm.104
+            var pane = AvalonDock.Layout.Extensions.Descendents(mw.DockManager.Layout).OfType<AvalonDock.Layout.LayoutAnchorablePane>().FirstOrDefault(); // 8.8.6-osm.104
+            if (pane != null) // 8.8.6-osm.104
+              pane.Children.Add(app); // 8.8.6-osm.104
+          } // 8.8.6-osm.104
+          _log.Info("Fenster-Layout ohne Reiter ZusiMeterApp - Reiter neben ZusiMeter eingefuegt"); // 8.8.6-osm.104
+        } // 8.8.6-osm.104
+        else if (app.Content == null) // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          if (mw.ZusiMeterAppAnchorable != app && mw.ZusiMeterAppAnchorable.Content == mw.ZusiMeterAppControl) // 8.8.6-osm.104
+            mw.ZusiMeterAppAnchorable.Content = null; // 8.8.6-osm.104
+          app.Content = mw.ZusiMeterAppControl; // 8.8.6-osm.104
+        } // 8.8.6-osm.104
+        app.Title = LocalizationManager.Translate("ZusiMeterApp"); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+      catch (Exception ex) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        _log.Error("ZusiMeterAppReiterSicherstellen: " + ex.Message); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+    } // 8.8.6-osm.104
 
     public void LoadGeneralOptions()
     {

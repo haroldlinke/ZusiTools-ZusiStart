@@ -1,4 +1,5 @@
-﻿// Decompiled with JetBrains decompiler
+﻿// EditorPage.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - Anzeige loeschen (Entf) wieder aktiv: Fokus im Fenster des Reiters suchen
+// Decompiled with JetBrains decompiler
 // Type: ZusiMeter.Pages.EditorPage
 // Assembly: ZusiMeter, Version=3.13.0.2, Culture=neutral, PublicKeyToken=null
 // MVID: A0F120AF-B357-4240-A6C3-9D75D75958B8
@@ -351,14 +352,29 @@ namespace ZusiMeter.Pages
 
     private void OnCanRemoveGauge(object sender, CanExecuteRoutedEventArgs e)
     {
+      IInputElement fokus = this.FokusElement(); // 8.8.6-osm.104
+      if (fokus != null && fokus is IGaugeControl) // 8.8.6-osm.104
+        e.CanExecute = true; // 8.8.6-osm.104
+      e.Handled = true; // 8.8.6-osm.104
       //IInputElement focusedElement = FocusManager.GetFocusedElement((DependencyObject) Application.Current.ZusiMeterControl);
       //if (focusedElement != null && focusedElement is IGaugeControl)
       //  e.CanExecute = true;
       //e.Handled = true;
     }
 
+    // 8.8.6-osm.104: fokussiertes Element im Fenster, in dem der Editor liegt (Hauptfenster von ZusiStart oder schwebender Reiter)
+    private IInputElement FokusElement() // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      DependencyObject fenster = (DependencyObject)Window.GetWindow(this) ?? this; // 8.8.6-osm.104
+      return FocusManager.GetFocusedElement(fenster) ?? Keyboard.FocusedElement; // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
     private void OnRemoveGauge(object sender, ExecutedRoutedEventArgs e)
     {
+      IInputElement fokus = this.FokusElement(); // 8.8.6-osm.104
+      if (fokus != null && fokus is IGaugeControl) // 8.8.6-osm.104
+        this.placeholder.RemoveGauge(fokus as UIElement, true); // 8.8.6-osm.104
+      e.Handled = true; // 8.8.6-osm.104
       //IInputElement focusedElement = FocusManager.GetFocusedElement((DependencyObject) Application.Current.ZusiMeterControl);
       //if (focusedElement != null && focusedElement is IGaugeControl)
       //  this.placeholder.RemoveGauge(focusedElement as UIElement, true);

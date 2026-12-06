@@ -1,4 +1,6 @@
-﻿// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Anzeigen, die sich erst beim Sichtbarwerden des Reiters anmelden, nachtraeglich bei Zusi anfordern (vorher 0 Anzeigen -> keine Daten); Anzeigen nicht doppelt anmelden
+﻿// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.107 (2026-12-06) - App-Modus: Hintergrundbild der ZusiMeter-App (bkgnd.png) aus dem ZusiMeter-Ordner von ZusiStart
+// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - App-Modus fuer den Reiter "ZusiMeterApp": Menue, Layoutauswahl, Editor, Zurueck, Anzeige ohne Rand im eigenen Fenster, Info/Doku, Speichern-Rueckfrage beim Beenden
+// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Anzeigen, die sich erst beim Sichtbarwerden des Reiters anmelden, nachtraeglich bei Zusi anfordern (vorher 0 Anzeigen -> keine Daten); Anzeigen nicht doppelt anmelden
 // ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - eigenes Neuverbinden wieder entfernt (der FahrpultClient versucht es selbst alle 4 s; das Entsorgen in seiner Warteschleife fuehrte zu ObjectDisposedException), Diagnose-Log fuer Anzeigen und erste Daten
 // ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Fahrpult: nach Trennung durch Zusi (z.B. beim Start von Zusi) automatisch neu verbinden
 // ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - als Reiter in ZusiStart: Laden nur einmal ausfuehren, Hinweis wenn ZusiMeter ausgeschaltet ist; Aufbau erst beim ersten Anzeigen, wenn die Optionen beim Erzeugen des Hauptfensters noch nicht geladen sind (NullReferenceException)
@@ -97,8 +99,15 @@ namespace ZusiMeter
     private bool _beaconDetected;
     private readonly ConcurrentQueue<EventArgs> _dataQueue = new ConcurrentQueue<EventArgs>();
     private readonly AutoResetEvent _dataWakeUp = new AutoResetEvent(false);
-    private readonly bool _dataCancellation;
+    //private readonly bool _dataCancellation; // 8.8.6-osm.104
+    private volatile bool _dataCancellation; // beim Schliessen des Fensters ohne Rand beenden // 8.8.6-osm.104
     private bool _trackWindow;
+    // 8.8.6-osm.104: App-Modus (Reiter "ZusiMeterApp" und Fenster ohne Rand)
+    public bool AppModus { get; private set; } // 8.8.6-osm.104
+    private readonly string _startLayout; // Fenster ohne Rand: dieses Layout sofort anzeigen // 8.8.6-osm.104
+    private readonly bool _ohneRand; // Steuerelement liegt in einem Fenster ohne Rand // 8.8.6-osm.104
+    private Window _ohneRandFenster; // 8.8.6-osm.104
+    public bool MenueSichtbar => this.AppModus && !this._ohneRand; // 8.8.6-osm.104
     private string? _curentlayoutfile = null;
     private static string? _selectedOptions = null;
     private static string? _currentlayoutfolder = null;
@@ -343,6 +352,10 @@ namespace ZusiMeter
           if (executablePath != null)
           {
             string folderpath = Path.Combine(executablePath, "ZusiMeterExampleLayouts");
+            // 8.8.6-osm.104: in ZusiStart liegen die Beispiellayouts unter ZusiMeter\ZusiMeterLayouts
+            string zusiStartBeispiele = Path.Combine(executablePath, "ZusiMeter", "ZusiMeterLayouts"); // 8.8.6-osm.104
+            if (!Directory.Exists(folderpath) && Directory.Exists(zusiStartBeispiele)) // 8.8.6-osm.104
+              folderpath = zusiStartBeispiele; // 8.8.6-osm.104
             if (!Directory.Exists(folderpath))
             {
               try
@@ -407,8 +420,17 @@ namespace ZusiMeter
       //Window.TopmostProperty.AddOwner(typeof(ZusiMeterControl), (PropertyMetadata)new FrameworkPropertyMetadata((object)false, new PropertyChangedCallback(ZusiMeterControl.OnTopMostChanged)));
     }
 
-    public ZusiMeterControl()
+    //public ZusiMeterControl() // 8.8.6-osm.104
+    public ZusiMeterControl() : this(false, null, false) // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
+    // 8.8.6-osm.104: App-Modus - volle ZusiMeter-App (Reiter "ZusiMeterApp", siehe ZusiMeterAppControl)
+    protected ZusiMeterControl(bool appModus, string startLayout, bool ohneRand) // 8.8.6-osm.104
     { // 8.8.6-osm.103
+      this.AppModus = appModus; // 8.8.6-osm.104
+      this._startLayout = startLayout; // 8.8.6-osm.104
+      this._ohneRand = ohneRand; // 8.8.6-osm.104
       // Als Reiter im Hauptfenster entsteht das Steuerelement, bevor die Optionen geladen sind (options == null): // 8.8.6-osm.103
       // dann erst beim ersten Anzeigen aufbauen. Kopien fuer Vollbild/Rahmenlos werden wie bisher sofort aufgebaut. // 8.8.6-osm.103
       if (ZusiStart.Data.DataManager.Instance.options != null) // 8.8.6-osm.103
@@ -433,7 +455,8 @@ namespace ZusiMeter
     {
 
       //if (ZusiStart.Data.DataManager.Instance.options.Show_ZusiMeter_Data) // 8.8.6-osm.103
-      if (ZusiStart.Data.DataManager.Instance.options?.Show_ZusiMeter_Data == true) // 8.8.6-osm.103
+      //if (ZusiStart.Data.DataManager.Instance.options?.Show_ZusiMeter_Data == true) // 8.8.6-osm.103 // 8.8.6-osm.104
+      if (this.AppModus || ZusiStart.Data.DataManager.Instance.options?.Show_ZusiMeter_Data == true) // App-Modus unabhaengig von der Option // 8.8.6-osm.104
       {
         this._aufgebaut = true; // 8.8.6-osm.103
         this.DataContext = this;
@@ -473,7 +496,8 @@ namespace ZusiMeter
         this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandBack, new ExecutedRoutedEventHandler(this.OnBack), (CanExecuteRoutedEventHandler)((s, e) => e.CanExecute = !this.SelectLayout)));
         //this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandExitApp, (ExecutedRoutedEventHandler)((s, e) => this.Close())));
         this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandMinimizeApp, new ExecutedRoutedEventHandler(this.OnMinimize), new CanExecuteRoutedEventHandler(this.OnCanMinimize)));
-        this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandSendToAutoStart, new ExecutedRoutedEventHandler(this.OnSendToAutoStart), new CanExecuteRoutedEventHandler(this.OnCanLoadLayout)));
+        //this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandSendToAutoStart, new ExecutedRoutedEventHandler(this.OnSendToAutoStart), new CanExecuteRoutedEventHandler(this.OnCanLoadLayout))); // 8.8.6-osm.104
+        this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandSendToAutoStart, new ExecutedRoutedEventHandler(this.OnSendToAutoStart), (CanExecuteRoutedEventHandler)((s, e) => e.CanExecute = false))); // in ZusiStart nicht moeglich (der Eintrag wuerde ZusiStart statt ZusiMeter starten) // 8.8.6-osm.104
         this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandFullScreen, new ExecutedRoutedEventHandler(this.OnFullScreen)));
         this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandOpenIPConnConf, new ExecutedRoutedEventHandler(this.OnOpenIPConnConf)));
         this.CommandBindings.Add(new CommandBinding((ICommand)ZusiMeterControl.CommandEditFullScreen, new ExecutedRoutedEventHandler(this.OnEditFullScreen)));
@@ -517,6 +541,15 @@ namespace ZusiMeter
 
     private void ZusiMeterControl_Loaded(object sender, RoutedEventArgs e)
     {
+      if (this.AppModus) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        if (this._aufgebaut && !this._geladen) // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          this._geladen = true; // 8.8.6-osm.104
+          this.AppModusLaden(); // 8.8.6-osm.104
+        } // 8.8.6-osm.104
+        return; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
       //if (ZusiStart.Data.DataManager.Instance.options.Show_ZusiMeter_Data) // 8.8.6-osm.103
       if (ZusiStart.Data.DataManager.Instance.options?.Show_ZusiMeter_Data == true && !this._geladen) // 8.8.6-osm.103
       {
@@ -550,6 +583,173 @@ namespace ZusiMeter
         //LoadLayout2(Standard_Layoutfilename);
       }
     }
+
+    // 8.8.6-osm.104: Start im App-Modus wie in der eigenstaendigen ZusiMeter-App (MainWindow_Loaded)
+    // 8.8.6-osm.107: Hintergrundbild wie in der eigenstaendigen App (dort aus Themes/Generic.xaml, das in ZusiStart nicht eingebunden ist)
+    private void HintergrundSetzen() // 8.8.6-osm.107
+    { // 8.8.6-osm.107
+      try // 8.8.6-osm.107
+      { // 8.8.6-osm.107
+        string datei = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ZusiMeter", "images", "bkgnd.png"); // 8.8.6-osm.107
+        if (!File.Exists(datei)) // 8.8.6-osm.107
+        { // 8.8.6-osm.107
+          ZusiMeterControl._log.Warn("ZusiMeter: Hintergrundbild fehlt: " + datei); // 8.8.6-osm.107
+          return; // 8.8.6-osm.107
+        } // 8.8.6-osm.107
+        var bild = new System.Windows.Media.Imaging.BitmapImage(); // 8.8.6-osm.107
+        bild.BeginInit(); // 8.8.6-osm.107
+        bild.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; // 8.8.6-osm.107
+        bild.UriSource = new Uri(datei, UriKind.Absolute); // 8.8.6-osm.107
+        bild.EndInit(); // 8.8.6-osm.107
+        bild.Freeze(); // 8.8.6-osm.107
+        var pinsel = new System.Windows.Media.ImageBrush(bild); // 8.8.6-osm.107
+        pinsel.Freeze(); // 8.8.6-osm.107
+        this.Resources["NewBackgroundBrush"] = pinsel; // 8.8.6-osm.107
+      } // 8.8.6-osm.107
+      catch (Exception ex) // 8.8.6-osm.107
+      { // 8.8.6-osm.107
+        ZusiMeterControl._log.Error("ZusiMeter: Hintergrundbild: " + ex.Message); // 8.8.6-osm.107
+      } // 8.8.6-osm.107
+    } // 8.8.6-osm.107
+
+    private void AppModusLaden() // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      this.HintergrundSetzen(); // 8.8.6-osm.107
+      this.DataProcessor(); // 8.8.6-osm.104
+      BackgroundSettings.ApplyUserSettings(Settings.Default.DefaultDialBackground, Settings.Default.DefaultTextBackground); // 8.8.6-osm.104
+      switch (this.ZusiConfiguration) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        case ZusiConfigurationMode.AutoDetect: // 8.8.6-osm.104
+          if (!this._beaconReceiver.IsListening) // 8.8.6-osm.104
+            this._beaconReceiver.ReceiveAsync(); // 8.8.6-osm.104
+          this._timerGracePeriod.Start(); // 8.8.6-osm.104
+          break; // 8.8.6-osm.104
+        case ZusiConfigurationMode.Manual: // 8.8.6-osm.104
+          this._beaconReceiver.ShutDown(); // 8.8.6-osm.104
+          this.CheckConfiguration(); // 8.8.6-osm.104
+          break; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+      if (this._ohneRand) // 8.8.6-osm.104
+        this.statusBar.Visibility = Visibility.Collapsed; // 8.8.6-osm.104
+      if (!string.IsNullOrEmpty(this._startLayout)) // 8.8.6-osm.104
+        this.Dispatcher.BeginInvoke(new Action<string>(s => this.LoadLayout2(s)), DispatcherPriority.Loaded, this._startLayout); // 8.8.6-osm.104
+      else // 8.8.6-osm.104
+        this.ZurLayoutauswahl(); // 8.8.6-osm.104
+      ZusiMeterControl._log.Info("ZusiMeter: App-Modus gestartet" + (this._ohneRand ? " (Fenster ohne Rand)" : "")); // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
+    // 8.8.6-osm.104: Startseite mit Layoutauswahl anzeigen (wie OnBack der eigenstaendigen App)
+    private void ZurLayoutauswahl() // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      this.SelectLayout = true; // 8.8.6-osm.104
+      this.ShowMainMenu = true; // 8.8.6-osm.104
+      this.ShowStatusBar = true; // 8.8.6-osm.104
+      this.ShowNoMoveCloseIcons = IsOptionSet("ShowNoMoveCloseIcons"); // 8.8.6-osm.104
+      this.startPage.Visibility = Visibility.Visible; // 8.8.6-osm.104
+      this.editorPage.Visibility = Visibility.Collapsed; // 8.8.6-osm.104
+      this.ClearLayout(); // 8.8.6-osm.104
+      this._trackWindow = false; // 8.8.6-osm.104
+      this.CheckConfiguration(); // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
+    // 8.8.6-osm.104: Layout in einem eigenen Fenster ohne Rand anzeigen (eigene Verbindung zu Zusi);
+    // der Reiter kehrt zur Layoutauswahl zurueck. Verschieben mit der Maus, Schliessen mit Esc oder Kontextmenue.
+    private void OhneRandOeffnen(string layoutFileName) // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      if (string.IsNullOrEmpty(layoutFileName) || !File.Exists(layoutFileName)) // 8.8.6-osm.104
+        return; // 8.8.6-osm.104
+      try // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        this.DisconnectFahrpult(); // 8.8.6-osm.104
+        this.ZurLayoutauswahl(); // 8.8.6-osm.104
+        ZusiMeterControl inhalt = new ZusiMeterAppControl(layoutFileName, true); // 8.8.6-osm.104
+        inhalt.Background = Brushes.Transparent; // 8.8.6-osm.104
+        Window fenster = new Window // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          Title = "ZusiMeter - " + Path.GetFileNameWithoutExtension(layoutFileName), // 8.8.6-osm.104
+          WindowStyle = WindowStyle.None, // 8.8.6-osm.104
+          AllowsTransparency = true, // 8.8.6-osm.104
+          Background = Brushes.Transparent, // 8.8.6-osm.104
+          ResizeMode = ResizeMode.NoResize, // 8.8.6-osm.104
+          SizeToContent = SizeToContent.WidthAndHeight, // 8.8.6-osm.104
+          WindowStartupLocation = WindowStartupLocation.CenterScreen, // 8.8.6-osm.104
+          Topmost = true, // 8.8.6-osm.104
+          Content = inhalt // 8.8.6-osm.104
+        }; // 8.8.6-osm.104
+        inhalt._ohneRandFenster = fenster; // 8.8.6-osm.104
+        ContextMenu menue = new ContextMenu(); // 8.8.6-osm.104
+        MenuItem vordergrund = new MenuItem { Header = "Immer im Vordergrund", IsCheckable = true, IsChecked = true }; // 8.8.6-osm.104
+        vordergrund.Click += (s, a) => fenster.Topmost = vordergrund.IsChecked; // 8.8.6-osm.104
+        MenuItem schliessen = new MenuItem { Header = "Schließen (Esc)" }; // 8.8.6-osm.104
+        schliessen.Click += (s, a) => fenster.Close(); // 8.8.6-osm.104
+        menue.Items.Add(vordergrund); // 8.8.6-osm.104
+        menue.Items.Add(schliessen); // 8.8.6-osm.104
+        fenster.ContextMenu = menue; // 8.8.6-osm.104
+        fenster.MouseLeftButtonDown += (s, a) => // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          try { fenster.DragMove(); } catch { } // 8.8.6-osm.104
+        }; // 8.8.6-osm.104
+        fenster.KeyDown += (s, a) => // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          if (a.Key == Key.Escape) // 8.8.6-osm.104
+            fenster.Close(); // 8.8.6-osm.104
+        }; // 8.8.6-osm.104
+        fenster.Closed += (s, a) => inhalt.Beenden(); // 8.8.6-osm.104
+        fenster.Show(); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+      catch (Exception ex) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        ZusiMeterControl._log.Error("ZusiMeter: Fenster ohne Rand: " + ex); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
+    // 8.8.6-osm.104: Verbindung und Datenverarbeitung beenden (Fenster ohne Rand geschlossen)
+    public void Beenden() // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      try // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        this.DisconnectFahrpult(); // 8.8.6-osm.104
+        this._beaconReceiver?.ShutDown(); // 8.8.6-osm.104
+        this._dataCancellation = true; // 8.8.6-osm.104
+        this._dataWakeUp.Set(); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+      catch (Exception ex) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        ZusiMeterControl._log.Error("ZusiMeter: Beenden: " + ex.Message); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
+    // 8.8.6-osm.104: beim Beenden von ZusiStart nach ungespeicherten Aenderungen im Layout-Editor fragen
+    public bool BeendenErlaubt() // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      if (!this.AppModus || !this._aufgebaut) // 8.8.6-osm.104
+        return true; // 8.8.6-osm.104
+      try // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        return this.SavePropmt((string)null); // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+      catch (Exception ex) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        ZusiMeterControl._log.Error("ZusiMeter: BeendenErlaubt: " + ex.Message); // 8.8.6-osm.104
+        return true; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
+    } // 8.8.6-osm.104
+
+    // 8.8.6-osm.104: Pfad der ZusiMeter-Dokumentation (liegt in ZusiStart unter ZusiMeter\help)
+    public static string DokuPfad() // 8.8.6-osm.104
+    { // 8.8.6-osm.104
+      string exeOrdner = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule?.FileName) ?? ""; // 8.8.6-osm.104
+      string[] kandidaten = // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        Path.Combine(exeOrdner, "ZusiMeter", "help", "ZusiMeter_Docu_Deutsch.pdf"), // 8.8.6-osm.104
+        Path.Combine(exeOrdner, "help", "ZusiMeter_Docu_Deutsch.pdf"), // 8.8.6-osm.104
+        Path.GetFullPath("help/ZusiMeter_Docu_Deutsch.pdf") // 8.8.6-osm.104
+      }; // 8.8.6-osm.104
+      foreach (string k in kandidaten) // 8.8.6-osm.104
+        if (File.Exists(k)) // 8.8.6-osm.104
+          return k; // 8.8.6-osm.104
+      return kandidaten[0]; // 8.8.6-osm.104
+    } // 8.8.6-osm.104
 
     private void ZusiMeterControl_RegisterGauge(object sender, RoutedEventArgs e)
     {
@@ -772,6 +972,8 @@ namespace ZusiMeter
 
     private void OnAbout(object sender, ExecutedRoutedEventArgs e)
     {
+      // 8.8.6-osm.104: einfacher Info-Text (der Dialog der eigenstaendigen App braucht deren Ressourcen)
+      System.Windows.MessageBox.Show("ZusiMeter - Führerstandsanzeigen und Fahrpulte für Zusi 3\n\nCopyright © 2017-2024 Holger Maaß, Harold Linke\n\nIn ZusiStart " + ZusiStart.Properties.BuildVersion.Text + " integriert.", "Über ZusiMeter", MessageBoxButton.OK, MessageBoxImage.Information); // 8.8.6-osm.104
       //AboutDlg aboutDlg = new AboutDlg();
       //aboutDlg.Owner = (Window)this;
       //aboutDlg.ShowDialog();
@@ -787,8 +989,9 @@ namespace ZusiMeter
     {
       try
       {
-        string relativePath = "help/ZusiMeter_Docu_Deutsch.pdf";
-        string absolutePath = Path.GetFullPath(relativePath);
+        //string relativePath = "help/ZusiMeter_Docu_Deutsch.pdf"; // 8.8.6-osm.104
+        //string absolutePath = Path.GetFullPath(relativePath); // 8.8.6-osm.104
+        string absolutePath = DokuPfad(); // 8.8.6-osm.104
         Process.Start("cmd.exe", $"/c start \"\" \"{absolutePath}\"");
         //Process.Start(absolutePath);
       }
@@ -802,7 +1005,8 @@ namespace ZusiMeter
     public static bool IsOptionSet(string option)
     {
       if (string.IsNullOrEmpty(option)) return false;
-      if (_selectedOptions.Contains(option)) return true;
+      //if (_selectedOptions.Contains(option)) return true; // 8.8.6-osm.104
+      if (_selectedOptions != null && _selectedOptions.Contains(option)) return true; // 8.8.6-osm.104
       return false;
     }
 
@@ -837,7 +1041,8 @@ namespace ZusiMeter
     private void OnOptions(object sender, ExecutedRoutedEventArgs e)
     {
       OptionsDlg optionsDlg = new OptionsDlg(this);
-      optionsDlg.Owner = Application.Current.MainWindow;
+      //optionsDlg.Owner = Application.Current.MainWindow; // 8.8.6-osm.104
+      optionsDlg.Owner = Window.GetWindow(this) ?? Application.Current.MainWindow; // 8.8.6-osm.104
 
 
       optionsDlg.OptionsListBox.SelectedValue = _selectedOptions;
@@ -1033,6 +1238,20 @@ namespace ZusiMeter
 
     private void OnBack(object sender, ExecutedRoutedEventArgs e)
     {
+      // 8.8.6-osm.104: App-Modus - im Fenster ohne Rand schliessen, sonst zur Layoutauswahl
+      if (this.AppModus) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        if (this._ohneRandFenster != null) // 8.8.6-osm.104
+        { // 8.8.6-osm.104
+          this._ohneRandFenster.Close(); // 8.8.6-osm.104
+          return; // 8.8.6-osm.104
+        } // 8.8.6-osm.104
+        if (!this.SavePropmt("Soll das aktuelle Layout schnell noch gespeichert werden?")) // 8.8.6-osm.104
+          return; // 8.8.6-osm.104
+        this.DisconnectFahrpult(); // 8.8.6-osm.104
+        this.ZurLayoutauswahl(); // 8.8.6-osm.104
+        return; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
       //if (WindowStyle == WindowStyle.None)
       //{
       //  //Fullscreenmode was on
@@ -1216,6 +1435,15 @@ namespace ZusiMeter
 
     private void OnFullScreen(object sender, ExecutedRoutedEventArgs e)
     {
+      // 8.8.6-osm.104: App-Modus - angezeigtes Layout im Fenster ohne Rand oeffnen
+      if (this.AppModus) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        if (this._ohneRandFenster != null) // 8.8.6-osm.104
+          this._ohneRandFenster.Close(); // 8.8.6-osm.104
+        else if (!this.SelectLayout && this.editorPage.Visibility != Visibility.Visible) // 8.8.6-osm.104
+          this.OhneRandOeffnen(this._curentlayoutfile); // 8.8.6-osm.104
+        return; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
       //if (this.WindowStyle == WindowStyle.None)
       //{
       //  this.LoadLayoutFrameless(false);
@@ -1397,6 +1625,14 @@ namespace ZusiMeter
 
     private void LoadLayout(string layoutFileName)
     {
+      if (this.AppModus && !this._ohneRand) // 8.8.6-osm.104
+      { // 8.8.6-osm.104
+        if (IsOptionSet("Modeframeless")) // 8.8.6-osm.104
+          this.OhneRandOeffnen(layoutFileName); // 8.8.6-osm.104
+        else // 8.8.6-osm.104
+          this.LoadLayout2(layoutFileName); // 8.8.6-osm.104
+        return; // 8.8.6-osm.104
+      } // 8.8.6-osm.104
       if (IsOptionSet("Modeframeless")) // load layout in frameless mode
       {
         if (!DataManager.Instance.framelesswindow_already_loaded)
