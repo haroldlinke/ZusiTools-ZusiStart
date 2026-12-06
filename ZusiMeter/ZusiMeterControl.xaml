@@ -29,8 +29,8 @@
 
     <DockPanel x:Name="mainPanel">
       <!-- 8.8.6-osm.104: Menue der ZusiMeter-App, nur im App-Modus (Reiter "ZusiMeterApp") -->
-      <Menu DockPanel.Dock="Top" Padding="0,0" <!-- 8.8.6-osm.104 -->
-            Visibility="{Binding MenueSichtbar, RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+      <Menu DockPanel.Dock="Top" Padding="0,0"
+            Visibility="{Binding MenueSichtbar, RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"> <!-- 8.8.6-osm.104 -->
         <MenuItem Header="_Datei"> <!-- 8.8.6-osm.104 -->
           <MenuItem Command="{x:Static local:ZusiMeterControl.CommandNewGraphicLayout}" CommandTarget="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}}"/>
           <MenuItem Command="{x:Static local:ZusiMeterControl.CommandNewTextLayout}" CommandTarget="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}}"/>
@@ -49,8 +49,8 @@
         <MenuItem Header="_Bearbeiten" Visibility="{Binding Visibility, ElementName=editorPage}"> <!-- 8.8.6-osm.104 -->
           <MenuItem Command="{x:Static pg:EditorPage.CommandRemoveGauge}" CommandTarget="{Binding ElementName=editorPage}"/>
         </MenuItem> <!-- 8.8.6-osm.104 -->
-        <MenuItem Header="_Einstellungen" <!-- 8.8.6-osm.104 -->
-                  Visibility="{Binding SelectLayout, RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+        <MenuItem Header="_Einstellungen"
+                  Visibility="{Binding SelectLayout, RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"> <!-- 8.8.6-osm.104 -->
           <MenuItem Command="{x:Static local:ZusiMeterControl.CommandOptions}" Header="_Optionen" CommandTarget="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ZusiMeterControl}}}"/>
         </MenuItem> <!-- 8.8.6-osm.104 -->
         <MenuItem Header="_Info"> <!-- 8.8.6-osm.104 -->
