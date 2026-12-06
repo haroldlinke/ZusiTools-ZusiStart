@@ -1,4 +1,8 @@
 ﻿
+8.8.6.102 - 06.12.2026
+Korrekturen:
+- Favoriten: Ein gespeicherter Zug mit getauschter Garnitur fehlte nach einem Neustart in der Favoritenliste (bei Fahrplänen mit "_" im Dateinamen).
+
 8.8.6 - 05.12.2026
 Neu:
 - Bildfahrplan:

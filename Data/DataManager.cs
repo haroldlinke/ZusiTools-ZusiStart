@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.102 (2026-12-06) - Favoriten: getauschte Zuege nach Neustart wieder gefunden (Fahrplanname mit '_' statt ' ')
 // DataManager.cs - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten": Titel nach dem Laden eines Fenster-Layouts setzen
 // DataManager.cs - Version: 8.8.5-osm.96 (2026-12-05) - Absturz beim Loktausch: Ersatzloks im Hintergrund nur lesen, Objekte im UI-Thread anlegen
 // DataManager.cs - Version: 8.8.4-osm.80 (2026-12-01) - Ereignis ZuegeGeladen (Ende von Phase 2, z.B. fuer das Vorladen des Routegraph)
@@ -2874,7 +2875,9 @@ Keine Erklärungen außerhalb des JSON.
       timetablename = timetablename.Replace(" ", "_");
       foreach (string t in favorite_timetables)
       {
-        if (timetablename == t)
+        //if (timetablename == t) // 8.8.6-osm.102
+        // 8.8.6-osm.102: getauschte Zuege verweisen auf "<Name mit Leerzeichen>.fpn" -> beide Seiten vereinheitlichen
+        if (string.Equals(timetablename, (t ?? "").Replace(" ", "_"), StringComparison.OrdinalIgnoreCase)) // 8.8.6-osm.102
           return true;
       }
 
@@ -5298,7 +5301,10 @@ Keine Erklärungen außerhalb des JSON.
 
       string selectedTrainFilename = Selected_Train.GetDocument().Filename;
       string selectedTimeTableFilename = timeTable.GetDocument().Filename;
-      string tmpTimeTableName = timeTable.Name;
+      //string tmpTimeTableName = timeTable.Name; // 8.8.6-osm.102
+      // 8.8.6-osm.102: timeTable.Name hat '_' durch ' ' ersetzt -> der getauschte Zug verwies auf eine nicht vorhandene .fpn
+      //   und wurde beim Neustart nicht mehr als Favorit erkannt. Echten Dateinamen des Fahrplans verwenden.
+      string tmpTimeTableName = Path.GetFileNameWithoutExtension(selectedTimeTableFilename); // 8.8.6-osm.102
 
 
       //if (Directory.Exists(tmpBaseFolder))
