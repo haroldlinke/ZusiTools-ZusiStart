@@ -1,4 +1,8 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.103 (2026-12-06) - neuer Reiter "ZusiMeter"
+﻿// BuildVersion.cs - Version: 8.8.6-osm.107 (2026-12-06) - ZusiMeterApp: Bilder und Hintergrund
+// BuildVersion.cs - Version: 8.8.6-osm.106 (2026-12-06) - ZusiMeterApp: Layoutliste lesbar
+// BuildVersion.cs - Version: 8.8.6-osm.105 (2026-12-06) - Layoutwechsel: Zug und Reiter behalten
+// BuildVersion.cs - Version: 8.8.6-osm.104 (2026-12-06) - neuer Reiter "ZusiMeterApp"
+// BuildVersion.cs - Version: 8.8.6-osm.103 (2026-12-06) - neuer Reiter "ZusiMeter"
 // BuildVersion.cs - Version: 8.8.6-osm.102 (2026-12-06) - Favoriten: getauschte Zuege nach Neustart wieder vorhanden
 // BuildVersion.cs - Version: 8.8.6-osm.101 (2026-12-05) - Release-Version 8.8.6 (Build-Zaehler laeuft weiter)
 // BuildVersion.cs - Version: 8.8.5-osm.100 (2026-12-05) - Bildfahrplan: kleine Gleisnummern entfallen
@@ -34,11 +38,19 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.5.100"; // 8.8.5-osm.100 // 8.8.6-osm.101
     //public const string Text = "8.8.6.101"; // 8.8.6-osm.101 // 8.8.6-osm.102
     //public const string Text = "8.8.6.102"; // 8.8.6-osm.102 // 8.8.6-osm.103
-    public const string Text = "8.8.6.103"; // 8.8.6-osm.103
+    //public const string Text = "8.8.6.103"; // 8.8.6-osm.103 // 8.8.6-osm.104
+    //public const string Text = "8.8.6.104"; // 8.8.6-osm.104 // 8.8.6-osm.105
+    //public const string Text = "8.8.6.105"; // 8.8.6-osm.105 // 8.8.6-osm.106
+    //public const string Text = "8.8.6.106"; // 8.8.6-osm.106 // 8.8.6-osm.107
+    public const string Text = "8.8.6.107"; // 8.8.6-osm.107
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
     //public const string Datum = "2026-12-06"; // 8.8.6-osm.102 // 8.8.6-osm.103
-    public const string Datum = "2026-12-06"; // 8.8.6-osm.103
+    //public const string Datum = "2026-12-06"; // 8.8.6-osm.103 // 8.8.6-osm.104
+    //public const string Datum = "2026-12-06"; // 8.8.6-osm.104 // 8.8.6-osm.105
+    //public const string Datum = "2026-12-06"; // 8.8.6-osm.105 // 8.8.6-osm.106
+    //public const string Datum = "2026-12-06"; // 8.8.6-osm.106 // 8.8.6-osm.107
+    public const string Datum = "2026-12-06"; // 8.8.6-osm.107
   }
 }

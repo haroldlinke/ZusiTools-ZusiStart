@@ -1,4 +1,5 @@
-﻿using System;
+﻿// HelpDlg.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - Dokumentation im ZusiMeter-Ordner von ZusiStart suchen
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,8 +42,9 @@ namespace ZusiMeter
       try
       {
         await webView.EnsureCoreWebView2Async(null);
-        string relativePath = "help/ZusiMeter_Docu_Deutsch.pdf";
-        string absolutePath = Path.GetFullPath(relativePath);
+        //string relativePath = "help/ZusiMeter_Docu_Deutsch.pdf"; // 8.8.6-osm.104
+        //string absolutePath = Path.GetFullPath(relativePath); // 8.8.6-osm.104
+        string absolutePath = ZusiMeterControl.DokuPfad(); // 8.8.6-osm.104
         webView.Source = new Uri($"file:///{absolutePath}");
       }
       catch (Exception ex)
