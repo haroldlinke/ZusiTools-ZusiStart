@@ -1,17 +1,14 @@
 ﻿
-8.8.6.105 - 06.12.2026
+8.8.6.107 - 06.12.2026
+Neu:
+- ZusiMeter:
+  - Neuer Reiter "ZusiMeter" direkt neben "Bildfahrplan": zeigt die ZusiMeter-Anzeigen (Instrumente) in ZusiStart an. Eingeschaltet wird ZusiMeter in den Optionen unter "Zugdaten beim Tracking anzeigen".
+  - Neuer Reiter "ZusiMeterApp" neben "ZusiMeter": enthält das ganze ZusiMeter-Programm mit Layoutauswahl, Layout-Editor (neue Grafik- und Textlayouts anlegen, bearbeiten, speichern), Optionen und Dokumentation. Er funktioniert auch, wenn die ZusiMeter-Anzeige in den Optionen ausgeschaltet ist.
+  - "Ohne Rand" zeigt das gewählte Layout in einem eigenen, randlosen Fenster an, das sich mit der Maus verschieben und mit Esc schließen lässt.
+  - Beim Beenden von ZusiStart wird gefragt, ob ein geändertes ZusiMeter-Layout gespeichert werden soll.
+
 Korrekturen:
 - Beim Zugstart und nach dem Ende der Zugfahrt (Wechsel der Fensteranordnung) bleibt der ausgewählte Zug ausgewählt, und die geöffneten Reiter bleiben aktiv, soweit es sie in der anderen Anordnung gibt.
-
-8.8.6.104 - 06.12.2026
-Neu:
-- Neuer Reiter "ZusiMeterApp" neben "ZusiMeter": enthält das ganze ZusiMeter-Programm mit Layoutauswahl, Layout-Editor (neue Grafik- und Textlayouts anlegen, bearbeiten, speichern), Optionen und Dokumentation. Er funktioniert auch, wenn die ZusiMeter-Anzeige in den Optionen ausgeschaltet ist.
-- ZusiMeterApp: "Ohne Rand" zeigt das gewählte Layout in einem eigenen, randlosen Fenster an, das sich mit der Maus verschieben und mit Esc schließen lässt.
-- Beim Beenden von ZusiStart wird gefragt, ob ein geändertes ZusiMeter-Layout gespeichert werden soll.
-
-8.8.6.103 - 06.12.2026
-Neu:
-- Neuer Reiter "ZusiMeter" direkt neben "Bildfahrplan": zeigt die ZusiMeter-Anzeigen (Instrumente) in ZusiStart an. Eingeschaltet wird ZusiMeter in den Optionen unter "Zugdaten beim Tracking anzeigen".
 
 8.8.6.102 - 06.12.2026
 Korrekturen:
