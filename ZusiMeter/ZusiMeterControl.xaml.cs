@@ -1,4 +1,5 @@
-﻿// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - App-Modus fuer den Reiter "ZusiMeterApp": Menue, Layoutauswahl, Editor, Zurueck, Anzeige ohne Rand im eigenen Fenster, Info/Doku, Speichern-Rueckfrage beim Beenden
+﻿// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.107 (2026-12-06) - App-Modus: Hintergrundbild der ZusiMeter-App (bkgnd.png) aus dem ZusiMeter-Ordner von ZusiStart
+// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - App-Modus fuer den Reiter "ZusiMeterApp": Menue, Layoutauswahl, Editor, Zurueck, Anzeige ohne Rand im eigenen Fenster, Info/Doku, Speichern-Rueckfrage beim Beenden
 // ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Anzeigen, die sich erst beim Sichtbarwerden des Reiters anmelden, nachtraeglich bei Zusi anfordern (vorher 0 Anzeigen -> keine Daten); Anzeigen nicht doppelt anmelden
 // ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - eigenes Neuverbinden wieder entfernt (der FahrpultClient versucht es selbst alle 4 s; das Entsorgen in seiner Warteschleife fuehrte zu ObjectDisposedException), Diagnose-Log fuer Anzeigen und erste Daten
 // ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Fahrpult: nach Trennung durch Zusi (z.B. beim Start von Zusi) automatisch neu verbinden
@@ -584,8 +585,36 @@ namespace ZusiMeter
     }
 
     // 8.8.6-osm.104: Start im App-Modus wie in der eigenstaendigen ZusiMeter-App (MainWindow_Loaded)
+    // 8.8.6-osm.107: Hintergrundbild wie in der eigenstaendigen App (dort aus Themes/Generic.xaml, das in ZusiStart nicht eingebunden ist)
+    private void HintergrundSetzen() // 8.8.6-osm.107
+    { // 8.8.6-osm.107
+      try // 8.8.6-osm.107
+      { // 8.8.6-osm.107
+        string datei = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ZusiMeter", "images", "bkgnd.png"); // 8.8.6-osm.107
+        if (!File.Exists(datei)) // 8.8.6-osm.107
+        { // 8.8.6-osm.107
+          ZusiMeterControl._log.Warn("ZusiMeter: Hintergrundbild fehlt: " + datei); // 8.8.6-osm.107
+          return; // 8.8.6-osm.107
+        } // 8.8.6-osm.107
+        var bild = new System.Windows.Media.Imaging.BitmapImage(); // 8.8.6-osm.107
+        bild.BeginInit(); // 8.8.6-osm.107
+        bild.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; // 8.8.6-osm.107
+        bild.UriSource = new Uri(datei, UriKind.Absolute); // 8.8.6-osm.107
+        bild.EndInit(); // 8.8.6-osm.107
+        bild.Freeze(); // 8.8.6-osm.107
+        var pinsel = new System.Windows.Media.ImageBrush(bild); // 8.8.6-osm.107
+        pinsel.Freeze(); // 8.8.6-osm.107
+        this.Resources["NewBackgroundBrush"] = pinsel; // 8.8.6-osm.107
+      } // 8.8.6-osm.107
+      catch (Exception ex) // 8.8.6-osm.107
+      { // 8.8.6-osm.107
+        ZusiMeterControl._log.Error("ZusiMeter: Hintergrundbild: " + ex.Message); // 8.8.6-osm.107
+      } // 8.8.6-osm.107
+    } // 8.8.6-osm.107
+
     private void AppModusLaden() // 8.8.6-osm.104
     { // 8.8.6-osm.104
+      this.HintergrundSetzen(); // 8.8.6-osm.107
       this.DataProcessor(); // 8.8.6-osm.104
       BackgroundSettings.ApplyUserSettings(Settings.Default.DefaultDialBackground, Settings.Default.DefaultTextBackground); // 8.8.6-osm.104
       switch (this.ZusiConfiguration) // 8.8.6-osm.104
