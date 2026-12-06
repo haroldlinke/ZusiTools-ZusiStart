@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.103 (2026-12-06) - Reiter "ZusiMeter": nach dem Laden eines Fenster-Layouts neben "Bildfahrplan" einhaengen, falls er fehlt
 // DataManager.cs - Version: 8.8.6-osm.102 (2026-12-06) - Favoriten: getauschte Zuege nach Neustart wieder gefunden (Fahrplanname mit '_' statt ' ')
 // DataManager.cs - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten": Titel nach dem Laden eines Fenster-Layouts setzen
 // DataManager.cs - Version: 8.8.5-osm.96 (2026-12-05) - Absturz beim Loktausch: Ersatzloks im Hintergrund nur lesen, Objekte im UI-Thread anlegen
@@ -1521,6 +1522,7 @@ namespace ZusiStart.Data
           var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
           serializer.Deserialize(filename);
           FavoritenTitelSetzen(); // 8.8.5-osm.97
+          ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
         }
         else
         {
@@ -1538,6 +1540,7 @@ namespace ZusiStart.Data
         var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
         serializer.Deserialize(filename);
         FavoritenTitelSetzen(); // 8.8.5-osm.97
+        ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
       }
     }
 
@@ -1555,6 +1558,53 @@ namespace ZusiStart.Data
         _log.Error("FavoritenTitelSetzen: " + ex.Message); // 8.8.5-osm.97
       } // 8.8.5-osm.97
     } // 8.8.5-osm.97
+
+    // 8.8.6-osm.103: Reiter "ZusiMeter" - gespeicherte Layouts kennen ihn noch nicht (er fiele beim Laden weg);
+    // dann wird er direkt hinter "Bildfahrplan" eingehaengt. Das Steuerelement wird nicht neu erzeugt.
+    public void ZusiMeterReiterSicherstellen() // 8.8.6-osm.103
+    { // 8.8.6-osm.103
+      try // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        MainWindow mw = DataManager.Instance.main_window; // 8.8.6-osm.103
+        if (mw == null) return; // 8.8.6-osm.103
+        var layout = mw.DockManager.Layout; // 8.8.6-osm.103
+        var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.6-osm.103
+        AvalonDock.Layout.LayoutAnchorable zm = alle.FirstOrDefault(a => a.ContentId == "IdZusiMeter"); // 8.8.6-osm.103
+        if (zm == null) // 8.8.6-osm.103
+        { // 8.8.6-osm.103
+          zm = mw.ZusiMeterAnchorable; // 8.8.6-osm.103
+          if (zm.Parent is AvalonDock.Layout.ILayoutContainer alterBehaelter) // 8.8.6-osm.103
+            alterBehaelter.RemoveChild(zm); // 8.8.6-osm.103
+          if (zm.Content == null) // 8.8.6-osm.103
+            zm.Content = mw.ZusiMeterControl; // 8.8.6-osm.103
+          AvalonDock.Layout.LayoutAnchorable bfp = alle.FirstOrDefault(a => a.ContentId == "IdBildfahrplan"); // 8.8.6-osm.103
+          AvalonDock.Layout.LayoutAnchorable info = alle.FirstOrDefault(a => a.ContentId == "IdInformation"); // 8.8.6-osm.103
+          if (bfp?.Parent is AvalonDock.Layout.LayoutAnchorablePane bfpPane) // 8.8.6-osm.103
+            bfpPane.Children.Insert(bfpPane.Children.IndexOf(bfp) + 1, zm); // 8.8.6-osm.103
+          else if (info?.Parent is AvalonDock.Layout.LayoutAnchorablePane infoPane) // 8.8.6-osm.103
+            infoPane.Children.Add(zm); // 8.8.6-osm.103
+          else // 8.8.6-osm.103
+          { // 8.8.6-osm.103
+            var pane = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorablePane>().FirstOrDefault(); // 8.8.6-osm.103
+            if (pane != null) // 8.8.6-osm.103
+              pane.Children.Add(zm); // 8.8.6-osm.103
+          } // 8.8.6-osm.103
+          _log.Info("Fenster-Layout ohne Reiter ZusiMeter - Reiter neben Bildfahrplan eingefuegt"); // 8.8.6-osm.103
+        } // 8.8.6-osm.103
+        else if (zm.Content == null) // 8.8.6-osm.103
+        { // 8.8.6-osm.103
+          // Layout enthaelt den Reiter, das Steuerelement wurde aber nicht zugeordnet // 8.8.6-osm.103
+          if (mw.ZusiMeterAnchorable != zm && mw.ZusiMeterAnchorable.Content == mw.ZusiMeterControl) // 8.8.6-osm.103
+            mw.ZusiMeterAnchorable.Content = null; // 8.8.6-osm.103
+          zm.Content = mw.ZusiMeterControl; // 8.8.6-osm.103
+        } // 8.8.6-osm.103
+        zm.Title = LocalizationManager.Translate("ZusiMeter"); // 8.8.6-osm.103
+      } // 8.8.6-osm.103
+      catch (Exception ex) // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        _log.Error("ZusiMeterReiterSicherstellen: " + ex.Message); // 8.8.6-osm.103
+      } // 8.8.6-osm.103
+    } // 8.8.6-osm.103
 
     public void LoadGeneralOptions()
     {

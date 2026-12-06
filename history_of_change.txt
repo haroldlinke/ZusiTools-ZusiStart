@@ -1,4 +1,8 @@
 ﻿
+8.8.6.103 - 06.12.2026
+Neu:
+- Neuer Reiter "ZusiMeter" direkt neben "Bildfahrplan": zeigt die ZusiMeter-Anzeigen (Instrumente) in ZusiStart an. Eingeschaltet wird ZusiMeter in den Optionen unter "Zugdaten beim Tracking anzeigen".
+
 8.8.6.102 - 06.12.2026
 Korrekturen:
 - Favoriten: Ein gespeicherter Zug mit getauschter Garnitur fehlte nach einem Neustart in der Favoritenliste (bei Fahrplänen mit "_" im Dateinamen).

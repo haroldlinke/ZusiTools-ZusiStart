@@ -1,4 +1,5 @@
-﻿<!-- MainWindow.xaml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" deutsch benannt -->
+﻿<!-- MainWindow.xaml - Version: 8.8.6-osm.103 (2026-12-06) - neuer Reiter "ZusiMeter" neben "Bildfahrplan" -->
+<!-- MainWindow.xaml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" deutsch benannt -->
 <!-- MainWindow.xaml - Version: 8.8.4-osm.72 (2026-11-30) - Menue Info: "Logdatei öffnen", "Log-Ordner öffnen" -->
 <!-- MainWindow.xaml - Version: 8.8.4-osm.71 (2026-11-28) - Favoriten: Checkbox "Zug direkt übernehmen" -->
 <!-- MainWindow.xaml - Version: 8.8.4-osm.40 (2026-11-27) - Menue Tools: Fahrplandateien pruefen (Roundtrip) -->
@@ -1350,6 +1351,10 @@ Map data from
             <ad:LayoutAnchorable x:Name="BildfahrplanAnchorable" Title="{Binding Source='Bildfahrplan', Converter={StaticResource Loc}}" ContentId="IdBildfahrplan">
               <ctrls:BildfahrplanControl x:Name="BildfahrplanControl"/>
             </ad:LayoutAnchorable>
+            <!-- 8.8.6-osm.103: Reiter "ZusiMeter" direkt neben "Bildfahrplan" -->
+            <ad:LayoutAnchorable x:Name="ZusiMeterAnchorable" Title="{Binding Source='ZusiMeter', Converter={StaticResource Loc}}" ContentId="IdZusiMeter"> <!-- 8.8.6-osm.103 -->
+              <zusiMeter:ZusiMeterControl x:Name="ZusiMeterControl"/> <!-- 8.8.6-osm.103 -->
+            </ad:LayoutAnchorable> <!-- 8.8.6-osm.103 -->
           </ad:LayoutAnchorablePane>
 
           <ad:LayoutAnchorablePane x:Name="S2Z2T5">

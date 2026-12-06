@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.4-osm.86 (2026-12-01) - "Alle Fenster öffnen" holt auch einen geschlossenen/abgedockten Routegraph zurueck
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - "Alle Fenster öffnen" holt auch den Reiter "ZusiMeter" zurueck
+// MainWindow.xaml.cs - Version: 8.8.4-osm.86 (2026-12-01) - "Alle Fenster öffnen" holt auch einen geschlossenen/abgedockten Routegraph zurueck
 // MainWindow.xaml.cs - Version: 8.8.4-osm.81 (2026-12-01) - kein automatischer Fahrplan-Routegraph, wenn "Routegraph für einzelnen Fahrplan" aus ist
 // MainWindow.xaml.cs - Version: 8.8.4-osm.80 (2026-12-01) - nach dem Laden der Zuege den Routegraph des gesamten Netzes vorladen (Option)
 // MainWindow.xaml.cs - Version: 8.8.4-osm.71 (2026-11-28) - Favoriten: "Zug direkt übernehmen" setzt den gewaehlten Favoriten als ausgewaehlten Zug
@@ -1208,6 +1209,7 @@ namespace ZusiStart
       try
       {
         _log.Debug("Executing Show All Layout command");
+        DataManager.Instance.ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
         var layout = DockManager.Layout;
 
         // 1. Geschlossene Fenster wieder anzeigen

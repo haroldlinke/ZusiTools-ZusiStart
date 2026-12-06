@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.101 (2026-12-05) - Version 8.8.6 -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.103 (2026-12-06) - zusimeter.xsd in den Programmordner kopieren (Reiter ZusiMeter); ZusiFahrpultLib 8.0.4 (kein Absturz beim Beenden) -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.101 (2026-12-05) - Version 8.8.6 -->
 <!-- ZusiStart.csproj - Version: 8.8.5-osm.88 (2026-12-02) - Version 8.8.5 -->
 <!-- ZusiStart.csproj - Version: 8.8.4-osm.52 (2026-11-27) - Ordner "help\Claude outputs" vom Build ausgeschlossen -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -42,7 +43,8 @@
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.1" />
     <PackageReference Include="ZusiDisplayLib" Version="8.0.2" />
-    <PackageReference Include="ZusiFahrpultLib" Version="8.0.2" />
+    <!--<PackageReference Include="ZusiFahrpultLib" Version="8.0.2" />--> <!-- 8.8.6-osm.103 -->
+    <PackageReference Include="ZusiFahrpultLib" Version="8.0.4" /> <!-- 8.8.6-osm.103 -->
     <PackageReference Include="ZusiKlassenLib" Version="8.0.16" />
     <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.2" />
     <PackageReference Include="ZusiPicLib" Version="8.0.1" />
@@ -256,6 +258,13 @@
     </None>
     <None Update="ZusiMeter\Resources\zusimeter.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <!-- 8.8.6-osm.103: ZusiMeterGaugesLib liest zusimeter.xsd aus dem Programmordner (Reiter ZusiMeter) -->
+    <None Update="zusimeter.xsd"> <!-- 8.8.6-osm.103 -->
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory> <!-- 8.8.6-osm.103 -->
+    </None> <!-- 8.8.6-osm.103 -->
+    <None Update="ZusiMeter\zusimeter.xsd">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="ZusiMeter\ZusiMeterLayouts\Zusimeter_Standard_Layout.zmlf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
