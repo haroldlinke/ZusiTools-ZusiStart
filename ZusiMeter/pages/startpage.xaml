@@ -1,3 +1,4 @@
+<!-- startpage.xaml - Version: 8.8.6-osm.106 (2026-12-06) - Layoutliste: helle Schrift; Bilder aus dem ZusiMeter-Ordner von ZusiStart -->
 <UserControl x:Class="ZusiMeter.Pages.StartPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:cm="clr-namespace:ZusiMeterGaugesLib.Common;assembly=ZusiMeterGaugesLib"
@@ -47,12 +48,12 @@
         </Grid.ColumnDefinitions>
         <Label Content="Neues Layout anlegen" VerticalAlignment="Top" Grid.ColumnSpan="2" Foreground="WhiteSmoke"/>
         <Border Grid.Row="1" Background="#FF999999" BorderBrush="#FFABADB3" BorderThickness="1,1,0,1">
-          <Image Stretch="None" Source="/ZusiMeter;component/Images/graphic.jpg"/>
+          <Image Stretch="None" Source="pack://siteoforigin:,,,/ZusiMeter/images/graphic.jpg"/> <!-- 8.8.6-osm.106 (vorher /ZusiMeter;component/Images/graphic.jpg) -->
         </Border>
         <Border Grid.Row="1" Grid.Column="1" Background="#FFBBBBB3" BorderBrush="#FFABADB3"
                 BorderThickness="0,1,1,1">
           <Image Stretch="None" HorizontalAlignment="Center"
-                 Source="/ZusiMeter;component/Images/textbased.jpg"/>
+                 Source="pack://siteoforigin:,,,/ZusiMeter/images/textbased.jpg"/> <!-- 8.8.6-osm.106 (vorher /ZusiMeter;component/Images/textbased.jpg) -->
         </Border>
         <Button Command="{x:Static local:ZusiMeterControl.CommandNewGraphicLayout}" Grid.Row="3" Margin="0,5,48,1"/>
         <Button Command="{x:Static local:ZusiMeterControl.CommandNewTextLayout}" Grid.Row="3" Margin="0,6,0,0"
@@ -79,9 +80,11 @@
             <DataTemplate>
               <StackPanel Margin="3,0,0,0" Width="64" ToolTip="{Binding Converter={StaticResource ExtractFilenameConverter}}">
                 <Image Margin="0,0,0,3" HorizontalAlignment="Center" Stretch="None"
-                       Source="/ZusiMeter;component/Images/listviewitem.png"/>
-                <TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Text="{Binding Converter={StaticResource ExtractFilenameConverter}}"/>
+                       Source="pack://siteoforigin:,,,/ZusiMeter/images/listviewitem.png"/> <!-- 8.8.6-osm.106 (vorher /ZusiMeter;component/Images/listviewitem.png) -->
+                <!--<TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding Converter={StaticResource ExtractFilenameConverter}}"/>--> <!-- 8.8.6-osm.106 -->
+                <TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="WhiteSmoke"
+                           Text="{Binding Converter={StaticResource ExtractFilenameConverter}}"/> <!-- 8.8.6-osm.106 -->
                 <StackPanel.ContextMenu>
                   <ContextMenu>
                     <MenuItem Header="Layout anzeigen" Command="{x:Static local:ZusiMeterControl.CommandLoadLayout}"/>
