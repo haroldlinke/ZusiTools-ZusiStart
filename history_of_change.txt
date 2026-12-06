@@ -1,4 +1,8 @@
 ﻿
+8.8.6.105 - 06.12.2026
+Korrekturen:
+- Beim Zugstart und nach dem Ende der Zugfahrt (Wechsel der Fensteranordnung) bleibt der ausgewählte Zug ausgewählt, und die geöffneten Reiter bleiben aktiv, soweit es sie in der anderen Anordnung gibt.
+
 8.8.6.104 - 06.12.2026
 Neu:
 - Neuer Reiter "ZusiMeterApp" neben "ZusiMeter": enthält das ganze ZusiMeter-Programm mit Layoutauswahl, Layout-Editor (neue Grafik- und Textlayouts anlegen, bearbeiten, speichern), Optionen und Dokumentation. Er funktioniert auch, wenn die ZusiMeter-Anzeige in den Optionen ausgeschaltet ist.

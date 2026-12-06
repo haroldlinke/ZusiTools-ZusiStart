@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - beim Beenden nach ungespeichertem Layout im Reiter "ZusiMeterApp" fragen
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.105 (2026-12-06) - Zugauswahl beim Wechsel des Fenster-Layouts nicht zuruecksetzen
+// MainWindow.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - beim Beenden nach ungespeichertem Layout im Reiter "ZusiMeterApp" fragen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - "Alle Fenster öffnen" holt auch den Reiter "ZusiMeter" zurueck
 // MainWindow.xaml.cs - Version: 8.8.4-osm.86 (2026-12-01) - "Alle Fenster öffnen" holt auch einen geschlossenen/abgedockten Routegraph zurueck
 // MainWindow.xaml.cs - Version: 8.8.4-osm.81 (2026-12-01) - kein automatischer Fahrplan-Routegraph, wenn "Routegraph für einzelnen Fahrplan" aus ist
@@ -4223,6 +4224,11 @@ setTimeout(() => {
     private void TreeView_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
       _log.Debug("Selected train changed - updating current train and related views based on new selection");
+      if (DataManager.Instance.LayoutWirdGeladen) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Debug("Auswahl in der Zugliste beim Wechsel des Fenster-Layouts ignoriert"); // 8.8.6-osm.105
+        return; // 8.8.6-osm.105
+      } // 8.8.6-osm.105
       TrainsViewModel? tvm = e.NewValue as TrainsViewModel;
       DataManager.Instance.CurrentTrainItem = null;
       DataManager.Instance.CurrentTrain = tvm?.Object;
@@ -4303,6 +4309,11 @@ setTimeout(() => {
     private void SelectedTimeTableChanged(object sender, SelectionChangedEventArgs e)
     {
       _log.Debug("Selected timetable relation changed - updating views and related data based on new selection");
+      if (DataManager.Instance.LayoutWirdGeladen) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Debug("Fahrplanauswahl beim Wechsel des Fenster-Layouts ignoriert"); // 8.8.6-osm.105
+        return; // 8.8.6-osm.105
+      } // 8.8.6-osm.105
       //Ensure the sender is a ListBox
       if (sender is ListBox listBox)
       {
@@ -5072,6 +5083,8 @@ setTimeout(() => {
     private void FoundTrainTreeView_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
       _log.Debug("Selected found train changed - updating current found train and related views based on new selection");
+      if (DataManager.Instance.LayoutWirdGeladen) // 8.8.6-osm.105
+        return; // 8.8.6-osm.105
       TrainsViewModel? tvm = e.NewValue as TrainsViewModel;
       DataManager.Instance.CurrentTrain = tvm?.Object;
     }

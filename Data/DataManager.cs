@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.105 (2026-12-06) - Wechsel des Fenster-Layouts: ausgewaehlten Zug und aktive Reiter behalten
 // DataManager.cs - Version: 8.8.6-osm.104 (2026-12-06) - Reiter "ZusiMeterApp" auch bei alten gespeicherten Layouts einhaengen
 // DataManager.cs - Version: 8.8.6-osm.103 (2026-12-06) - Reiter "ZusiMeter": nach dem Laden eines Fenster-Layouts neben "Bildfahrplan" einhaengen, falls er fehlt
 // DataManager.cs - Version: 8.8.6-osm.102 (2026-12-06) - Favoriten: getauschte Zuege nach Neustart wieder gefunden (Fahrplanname mit '_' statt ' ')
@@ -1507,7 +1508,123 @@ namespace ZusiStart.Data
       serializer.Serialize(filename);
     }
 
+    // 8.8.6-osm.105: beim Wechsel des Fenster-Layouts (z.B. A -> B beim Zugstart) ausgewaehlten Zug und aktive Reiter behalten
+    public bool LayoutWirdGeladen { get; private set; } // 8.8.6-osm.105
+
+    private sealed class LayoutZustand // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      public List<string> AktiveReiter = new(); // 8.8.6-osm.105
+      public Zug? Zug; // 8.8.6-osm.105
+      public TimeTableRelation? Fahrplan; // 8.8.6-osm.105
+      public TrainItem? ZugItem; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private LayoutZustand LayoutZustandMerken() // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      LayoutZustand z = new LayoutZustand { Zug = CurrentTrain, ZugItem = CurrentTrainItem, Fahrplan = SelectedTimeTableRelation }; // 8.8.6-osm.105
+      try // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.105
+        if (layout != null) // 8.8.6-osm.105
+          z.AktiveReiter = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutContent>() // 8.8.6-osm.105
+            .Where(c => c.IsSelected && !string.IsNullOrEmpty(c.ContentId)).Select(c => c.ContentId).ToList(); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      catch (Exception ex) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Error("LayoutZustandMerken: " + ex.Message); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      return z; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private void LayoutZustandWiederherstellen(LayoutZustand z) // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      try // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.105
+        if (layout != null) // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutContent>().ToList(); // 8.8.6-osm.105
+          foreach (string id in z.AktiveReiter) // 8.8.6-osm.105
+          { // 8.8.6-osm.105
+            AvalonDock.Layout.LayoutContent? c = alle.FirstOrDefault(a => a.ContentId == id); // 8.8.6-osm.105
+            if (c != null && !c.IsSelected) // 8.8.6-osm.105
+              c.IsSelected = true; // nur wenn es den Reiter im neuen Layout gibt // 8.8.6-osm.105
+          } // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      catch (Exception ex) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Error("LayoutZustandWiederherstellen (Reiter): " + ex.Message); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      ZugWiederherstellen(z); // 8.8.6-osm.105
+      // Baumansichten melden die verlorene Auswahl teils erst beim Einhaengen/Zeichnen - danach nochmals pruefen
+      Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        try // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          ZugWiederherstellen(z); // 8.8.6-osm.105
+          if (z.Zug != null) // 8.8.6-osm.105
+          { // 8.8.6-osm.105
+            ZugInBaumMarkieren(TimeTableTrains, z.Zug); // 8.8.6-osm.105
+            ZugInBaumMarkieren(FoundTrains, z.Zug); // 8.8.6-osm.105
+          } // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+        catch (Exception ex) // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          _log.Error("LayoutZustandWiederherstellen (Zug): " + ex.Message); // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+        // Auswahl-Ereignisse aus dem Markieren noch abwarten, dann wieder normal reagieren
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => LayoutWirdGeladen = false)); // 8.8.6-osm.105
+      })); // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private void ZugWiederherstellen(LayoutZustand z) // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      // Fahrplanliste: beim Einhaengen wird die Auswahl geleert - gewaehlten Fahrplan zurueckholen (fuellt die Zugliste neu)
+      if (z.Fahrplan != null && SelectedTimeTableRelation != z.Fahrplan && Relations.Contains(z.Fahrplan)) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        _log.Info($"Fenster-Layout gewechselt - Fahrplan {z.Fahrplan.TimeTable?.Name} wiederhergestellt"); // 8.8.6-osm.105
+        SelectedTimeTableRelation = z.Fahrplan; // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      if (z.Zug == null || (CurrentTrain == z.Zug && CurrentTrainItem == z.ZugItem)) // 8.8.6-osm.105
+        return; // 8.8.6-osm.105
+      _log.Info($"Fenster-Layout gewechselt - ausgewaehlten Zug {z.Zug.Gattung} {z.Zug.Nummer} wiederhergestellt"); // 8.8.6-osm.105
+      CurrentTrainItem = null; // 8.8.6-osm.105
+      CurrentTrain = z.Zug; // 8.8.6-osm.105
+      CurrentTrainItem = z.ZugItem; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private static bool ZugInBaumMarkieren(IEnumerable<TrainsViewModel> items, Zug zug) // 8.8.6-osm.105
+    { // 8.8.6-osm.105
+      foreach (TrainsViewModel tvm in items) // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        if (tvm.Object == zug) // 8.8.6-osm.105
+        { // 8.8.6-osm.105
+          if (!tvm.IsSelected) // 8.8.6-osm.105
+            tvm.IsSelected = true; // 8.8.6-osm.105
+          return true; // 8.8.6-osm.105
+        } // 8.8.6-osm.105
+        if (ZugInBaumMarkieren(tvm.Children, zug)) // 8.8.6-osm.105
+          return true; // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      return false; // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
     public void LoadDockLayout(string layouttype)
+    {
+      LayoutZustand zustand = LayoutZustandMerken(); // 8.8.6-osm.105
+      LayoutWirdGeladen = true; // 8.8.6-osm.105
+      try // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        LoadDockLayoutIntern(layouttype); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+      finally // 8.8.6-osm.105
+      { // 8.8.6-osm.105
+        LayoutZustandWiederherstellen(zustand); // 8.8.6-osm.105
+      } // 8.8.6-osm.105
+    } // 8.8.6-osm.105
+
+    private void LoadDockLayoutIntern(string layouttype) // bisher LoadDockLayout // 8.8.6-osm.105
     {
       if (layouttype.StartsWith("Std_"))
       {
