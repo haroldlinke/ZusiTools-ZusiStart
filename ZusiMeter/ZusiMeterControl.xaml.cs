@@ -1,4 +1,8 @@
-﻿using log4net;
+﻿// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Anzeigen, die sich erst beim Sichtbarwerden des Reiters anmelden, nachtraeglich bei Zusi anfordern (vorher 0 Anzeigen -> keine Daten); Anzeigen nicht doppelt anmelden
+// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - eigenes Neuverbinden wieder entfernt (der FahrpultClient versucht es selbst alle 4 s; das Entsorgen in seiner Warteschleife fuehrte zu ObjectDisposedException), Diagnose-Log fuer Anzeigen und erste Daten
+// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - Fahrpult: nach Trennung durch Zusi (z.B. beim Start von Zusi) automatisch neu verbinden
+// ZusiMeterControl.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - als Reiter in ZusiStart: Laden nur einmal ausfuehren, Hinweis wenn ZusiMeter ausgeschaltet ist; Aufbau erst beim ersten Anzeigen, wenn die Optionen beim Erzeugen des Hauptfensters noch nicht geladen sind (NullReferenceException)
+using log4net;
 using Microsoft.Win32;
 using Sovoma;
 using Sovoma.WPF.Converter;
@@ -73,8 +77,15 @@ namespace ZusiMeter
     private readonly List<ZProgID> _gaugeProgIds = new();
     private FahrpultClient _fahrpult;
     //private ZusiStart.Connection.Fahrpult _fahrpult;
-    private readonly LayoutBackground _background;
-    private readonly bool _initialized;
+    //private readonly LayoutBackground _background; // 8.8.6-osm.103
+    private LayoutBackground _background; // wird ggf. erst beim ersten Anzeigen gesetzt // 8.8.6-osm.103
+    //private readonly bool _initialized; // 8.8.6-osm.103
+    private bool _initialized; // 8.8.6-osm.103
+    private bool _geladen; // Loaded kommt im Dock-Reiter mehrfach // 8.8.6-osm.103
+    private bool _aufgebaut; // Aufbauen() ist mit eingeschaltetem ZusiMeter gelaufen // 8.8.6-osm.103
+    private System.Windows.Threading.DispatcherTimer _wiederverbindenTimer; // 8.8.6-osm.103
+    private volatile bool _ersteDatenGemeldet; // je Verbindung einmal ins Log // 8.8.6-osm.103
+    private System.Windows.Threading.DispatcherTimer _anzeigenTimer; // nachtraeglich angemeldete Anzeigen sammeln // 8.8.6-osm.103
     private bool _mustReconnect;
     private double _colWidth;
     private double _rowHeight;
@@ -397,10 +408,34 @@ namespace ZusiMeter
     }
 
     public ZusiMeterControl()
+    { // 8.8.6-osm.103
+      // Als Reiter im Hauptfenster entsteht das Steuerelement, bevor die Optionen geladen sind (options == null): // 8.8.6-osm.103
+      // dann erst beim ersten Anzeigen aufbauen. Kopien fuer Vollbild/Rahmenlos werden wie bisher sofort aufgebaut. // 8.8.6-osm.103
+      if (ZusiStart.Data.DataManager.Instance.options != null) // 8.8.6-osm.103
+        this.Aufbauen(); // 8.8.6-osm.103
+      else // 8.8.6-osm.103
+        this.Loaded += new RoutedEventHandler(this.ZusiMeterControl_ErstesAnzeigen); // 8.8.6-osm.103
+    } // 8.8.6-osm.103
+
+    // 8.8.6-osm.103: verzoegerter Aufbau beim ersten Anzeigen des Reiters
+    private void ZusiMeterControl_ErstesAnzeigen(object sender, RoutedEventArgs e) // 8.8.6-osm.103
+    { // 8.8.6-osm.103
+      if (this._aufgebaut) // 8.8.6-osm.103
+        return; // 8.8.6-osm.103
+      this.Aufbauen(); // 8.8.6-osm.103
+      // der in Aufbauen() angemeldete Loaded-Handler laeuft fuer dieses Loaded nicht mehr mit // 8.8.6-osm.103
+      if (this._aufgebaut) // 8.8.6-osm.103
+        this.ZusiMeterControl_Loaded(this, e); // 8.8.6-osm.103
+    } // 8.8.6-osm.103
+
+    //public ZusiMeterControl() // 8.8.6-osm.103
+    private void Aufbauen() // bisheriger Konstruktor // 8.8.6-osm.103
     {
 
-      if (ZusiStart.Data.DataManager.Instance.options.Show_ZusiMeter_Data)
+      //if (ZusiStart.Data.DataManager.Instance.options.Show_ZusiMeter_Data) // 8.8.6-osm.103
+      if (ZusiStart.Data.DataManager.Instance.options?.Show_ZusiMeter_Data == true) // 8.8.6-osm.103
       {
+        this._aufgebaut = true; // 8.8.6-osm.103
         this.DataContext = this;
 
         //OptionItems = new ObservableCollection<string> { "First", "Second", "Third" };
@@ -459,6 +494,16 @@ namespace ZusiMeter
         this.IsIPBoardSwitchVisible = this.ZusiConfiguration == ZusiConfigurationMode.Manual;
         this._willIPBoardSwitchVisible = this.IsIPBoardSwitchVisible;
       }
+      else // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        this.Content = new TextBlock // 8.8.6-osm.103
+        { // 8.8.6-osm.103
+          Text = "ZusiMeter ist ausgeschaltet.\nEinschalten unter Optionen: \"Zugdaten beim Tracking anzeigen - ZusiMeter-Layout-Datei\", danach den Reiter erneut öffnen.", // 8.8.6-osm.103
+          TextWrapping = TextWrapping.Wrap, // 8.8.6-osm.103
+          Foreground = Brushes.White, // 8.8.6-osm.103
+          Margin = new Thickness(12) // 8.8.6-osm.103
+        }; // 8.8.6-osm.103
+      } // 8.8.6-osm.103
     }
 
     private void ZusiMeterControl_Closing(object sender, CancelEventArgs e)
@@ -472,8 +517,10 @@ namespace ZusiMeter
 
     private void ZusiMeterControl_Loaded(object sender, RoutedEventArgs e)
     {
-      if (ZusiStart.Data.DataManager.Instance.options.Show_ZusiMeter_Data)
+      //if (ZusiStart.Data.DataManager.Instance.options.Show_ZusiMeter_Data) // 8.8.6-osm.103
+      if (ZusiStart.Data.DataManager.Instance.options?.Show_ZusiMeter_Data == true && !this._geladen) // 8.8.6-osm.103
       {
+        this._geladen = true; // 8.8.6-osm.103
         this.DataProcessor();
         ZusiStart.Data.DataManager.Instance.zusiMeterControl = this;
         string[] commandLineArgs = Environment.GetCommandLineArgs();
@@ -509,7 +556,11 @@ namespace ZusiMeter
       e.Handled = true;
       if (this.SelectLayout || !(e.OriginalSource is IGauge originalSource))
         return;
+      if (this._gauges.Contains(originalSource)) // Reiter erneut angezeigt: schon angemeldet // 8.8.6-osm.103
+        return; // 8.8.6-osm.103
       this._gauges.Add(originalSource);
+      if (this._fahrpult != null && this._trackWindow) // Layout war schon fertig und verbunden // 8.8.6-osm.103
+        this.AnzeigenNachmeldenPlanen(); // 8.8.6-osm.103
       switch (originalSource)
       {
         case RailRunner railRunner:
@@ -591,12 +642,19 @@ namespace ZusiMeter
       this.Dispatcher.BeginInvoke(new Action<object, object>((v, i) => //**HLI
       { //**HLI
         this.ZusiConnectionState = e.ClientAccepted ? (e.NeededDataAccepted ? 2 : 1) : 0; //**HLI
+        this._ersteDatenGemeldet = false; // 8.8.6-osm.103
+        ZusiMeterControl._log.Info($"ZusiMeter: Fahrpult verbunden - Client akzeptiert {e.ClientAccepted}, Daten akzeptiert {e.NeededDataAccepted}, {v} [{i}]"); // 8.8.6-osm.103
         this.ZusiConnectionString = "Zusi-Version " + v + "/[" + i + "]"; //**HLI
       }), DispatcherPriority.Loaded, (object)e.ZusiVersion, (object)e.ZusiConnectionInfo); // **HLI
     }
 
     private void Fahrpult_FtdDataReceived(object sender, FtdDataReceivedEventArgs e)
     {
+      if (!this._ersteDatenGemeldet) // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        this._ersteDatenGemeldet = true; // 8.8.6-osm.103
+        ZusiMeterControl._log.Info($"ZusiMeter: erste Fuehrerstandsdaten empfangen, {this._gauges.Count} Anzeigen im Layout"); // 8.8.6-osm.103
+      } // 8.8.6-osm.103
       this._dataQueue.Enqueue((EventArgs)e);
       this._dataWakeUp.Set();
     }
@@ -630,6 +688,10 @@ namespace ZusiMeter
     private void Fahrpult_Disconnected(object sender, EventArgs e)
     {
       ZusiMeterControl._log.Debug((object)"Fahrpult getrennt");
+      // sender == null: Trennung durch DisconnectFahrpult() selbst; sonst hat Zusi die Verbindung beendet // 8.8.6-osm.103
+      //if (sender != null) // 8.8.6-osm.103
+      //  this.Dispatcher.BeginInvoke(new Action(this.WiederverbindenPlanen)); // 8.8.6-osm.103
+      // kein eigenes Neuverbinden: der FahrpultClient (WaitLoopTime) verbindet selbst neu // 8.8.6-osm.103
       this.Dispatcher.BeginInvoke((() =>
       {
         this.ZusiConnectionState = 0;
@@ -640,6 +702,26 @@ namespace ZusiMeter
         this._gauges.ForEach((Action<IGauge>)(g => g.ResetValue()));
       }));
     }
+
+    // 8.8.6-osm.103: Der FahrpultClient versucht es nach einer Trennung nicht erneut (z.B. wenn Zusi beim Starten
+    // die erste Verbindung wieder schliesst) - deshalb nach kurzer Pause selbst neu verbinden.
+    private void WiederverbindenPlanen() // 8.8.6-osm.103
+    { // 8.8.6-osm.103
+      if (this._wiederverbindenTimer == null) // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        this._wiederverbindenTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; // 8.8.6-osm.103
+        this._wiederverbindenTimer.Tick += (s, a) => // 8.8.6-osm.103
+        { // 8.8.6-osm.103
+          this._wiederverbindenTimer.Stop(); // 8.8.6-osm.103
+          if (this._fahrpult == null || this.ZusiConnectionState != 0) // 8.8.6-osm.103
+            return; // 8.8.6-osm.103
+          ZusiMeterControl._log.Info("ZusiMeter: Fahrpult wird neu verbunden"); // 8.8.6-osm.103
+          this.ReconnectFahrpult(); // 8.8.6-osm.103
+        }; // 8.8.6-osm.103
+      } // 8.8.6-osm.103
+      this._wiederverbindenTimer.Stop(); // 8.8.6-osm.103
+      this._wiederverbindenTimer.Start(); // 8.8.6-osm.103
+    } // 8.8.6-osm.103
 
     private void CbxIPBoard_Checked(object sender, RoutedEventArgs e)
     {
@@ -1353,23 +1435,24 @@ namespace ZusiMeter
         this.CreateFahrpult();
         this.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-          this._gaugeIds.Clear();
-          this._gaugeProgIds.Clear();
-          foreach (IGauge gauge in this._gauges)
-          {
-            if (gauge.FtdID != ZFtdID.None)
-              this._gaugeIds.Add(gauge.FtdID);
-            if (gauge.GetAdditionalIDs().Count<ZFtdID>() > 0)
-            {
-              foreach (ZFtdID additionalId in gauge.GetAdditionalIDs())
-                this._gaugeIds.Add(additionalId);
-            }
-            if (gauge.GetProgIDs().Count<ZProgID>() > 0)
-            {
-              foreach (ZProgID progId in gauge.GetProgIDs())
-                this._gaugeProgIds.Add(progId);
-            }
-          }
+          //this._gaugeIds.Clear(); // 8.8.6-osm.103
+          //this._gaugeProgIds.Clear(); // 8.8.6-osm.103
+          //foreach (IGauge gauge in this._gauges) // 8.8.6-osm.103
+          //{ // 8.8.6-osm.103
+          //  if (gauge.FtdID != ZFtdID.None) // 8.8.6-osm.103
+          //    this._gaugeIds.Add(gauge.FtdID); // 8.8.6-osm.103
+          //  if (gauge.GetAdditionalIDs().Count<ZFtdID>() > 0) // 8.8.6-osm.103
+          //  { // 8.8.6-osm.103
+          //    foreach (ZFtdID additionalId in gauge.GetAdditionalIDs()) // 8.8.6-osm.103
+          //      this._gaugeIds.Add(additionalId); // 8.8.6-osm.103
+          //  } // 8.8.6-osm.103
+          //  if (gauge.GetProgIDs().Count<ZProgID>() > 0) // 8.8.6-osm.103
+          //  { // 8.8.6-osm.103
+          //    foreach (ZProgID progId in gauge.GetProgIDs()) // 8.8.6-osm.103
+          //      this._gaugeProgIds.Add(progId); // 8.8.6-osm.103
+          //  } // 8.8.6-osm.103
+          //} // 8.8.6-osm.103
+          this.AnzeigenIdsSammeln(); // 8.8.6-osm.103
           this.ConnectFahrpult();
           //if (WindowPosition.IsValid)
           //{
@@ -1411,6 +1494,45 @@ namespace ZusiMeter
       });
       zmlFile.Parse();
     }
+
+    // 8.8.6-osm.103: benoetigte Werte aller angemeldeten Anzeigen sammeln (bisher direkt in LoadLayout2)
+    private void AnzeigenIdsSammeln() // 8.8.6-osm.103
+    { // 8.8.6-osm.103
+      this._gaugeIds.Clear(); // 8.8.6-osm.103
+      this._gaugeProgIds.Clear(); // 8.8.6-osm.103
+      foreach (IGauge gauge in this._gauges) // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        if (gauge.FtdID != ZFtdID.None) // 8.8.6-osm.103
+          this._gaugeIds.Add(gauge.FtdID); // 8.8.6-osm.103
+        foreach (ZFtdID additionalId in gauge.GetAdditionalIDs()) // 8.8.6-osm.103
+          this._gaugeIds.Add(additionalId); // 8.8.6-osm.103
+        foreach (ZProgID progId in gauge.GetProgIDs()) // 8.8.6-osm.103
+          this._gaugeProgIds.Add(progId); // 8.8.6-osm.103
+      } // 8.8.6-osm.103
+    } // 8.8.6-osm.103
+
+    // 8.8.6-osm.103: Im Dock-Reiter melden sich die Anzeigen erst an, wenn der Reiter sichtbar wird - dann ist die
+    // Verbindung zu Zusi schon mit den bis dahin bekannten Werten (oft keinen) aufgebaut. Kurz sammeln und neu anfordern.
+    private void AnzeigenNachmeldenPlanen() // 8.8.6-osm.103
+    { // 8.8.6-osm.103
+      if (this._anzeigenTimer == null) // 8.8.6-osm.103
+      { // 8.8.6-osm.103
+        this._anzeigenTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; // 8.8.6-osm.103
+        this._anzeigenTimer.Tick += (s, a) => // 8.8.6-osm.103
+        { // 8.8.6-osm.103
+          this._anzeigenTimer.Stop(); // 8.8.6-osm.103
+          List<ZFtdID> alteIds = this._gaugeIds.Distinct<ZFtdID>().OrderBy(i => i).ToList(); // 8.8.6-osm.103
+          List<ZProgID> alteProgIds = this._gaugeProgIds.Distinct<ZProgID>().OrderBy(i => i).ToList(); // 8.8.6-osm.103
+          this.AnzeigenIdsSammeln(); // 8.8.6-osm.103
+          if (alteIds.SequenceEqual(this._gaugeIds.Distinct<ZFtdID>().OrderBy(i => i)) && alteProgIds.SequenceEqual(this._gaugeProgIds.Distinct<ZProgID>().OrderBy(i => i))) // 8.8.6-osm.103
+            return; // 8.8.6-osm.103
+          ZusiMeterControl._log.Info($"ZusiMeter: {this._gauges.Count} Anzeigen nachtraeglich angemeldet - Werte bei Zusi neu anfordern"); // 8.8.6-osm.103
+          this.ReconnectFahrpult(); // 8.8.6-osm.103
+        }; // 8.8.6-osm.103
+      } // 8.8.6-osm.103
+      this._anzeigenTimer.Stop(); // 8.8.6-osm.103
+      this._anzeigenTimer.Start(); // 8.8.6-osm.103
+    } // 8.8.6-osm.103
 
     private void ClearLayout()
     {
@@ -1505,6 +1627,7 @@ namespace ZusiMeter
           break;
       }
 
+      ZusiMeterControl._log.Info($"ZusiMeter: verbinde Fahrpult - Layout '{this._curentlayoutfile}', {this._gauges.Count} Anzeigen, {this._gaugeIds.Distinct<ZFtdID>().Count()} Fuehrerstandswerte, {this._gaugeProgIds.Distinct<ZProgID>().Count()} Programmwerte"); // 8.8.6-osm.103
       this._fahrpult.SetNeededData(this._gaugeIds.Distinct<ZFtdID>());
       this._fahrpult.SetNeededData(this._gaugeProgIds.Distinct<ZProgID>());
       if (Settings.Default.ZusiConfiguration == 0)
@@ -1568,11 +1691,13 @@ namespace ZusiMeter
       {
         this.DisconnectFahrpult();
         this.CreateFahrpult();
+        this.ZusiConnectionState = 0; // sonst bricht ConnectFahrpult ab (Zuruecksetzen in Fahrpult_Disconnected erfolgt erst spaeter) // 8.8.6-osm.103
         this.ConnectFahrpult();
         this._mustReconnect = false;
       }
       catch (Exception ex)
       {
+        ZusiMeterControl._log.Error("ZusiMeter: ReconnectFahrpult: " + ex.Message); // 8.8.6-osm.103
       }
     }
 
