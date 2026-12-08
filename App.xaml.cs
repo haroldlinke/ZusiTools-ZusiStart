@@ -1,4 +1,5 @@
-﻿// App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
+﻿// App.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
 // App.xaml.cs - Version: 8.8.5-osm.93 (2026-12-02) - Fehler 'menuSite': Fokus abweisen, wenn ein Menue ohne Fenster im Weg liegt; Rueckfallebene in DispatcherUnhandledException mit Log des Fokus-Wegs
 // App.xaml.cs - Version: 8.8.5-osm.92 (2026-12-02) - Fokus fuer Menues ohne Fenster abweisen (Fehler 'menuSite' beim Klick auf den Reiter RouteGraph)
 // App.xaml.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
@@ -17,7 +18,7 @@ using System.Windows;
 using System.Windows.Input; // 8.8.5-osm.92
 using System.Windows.Media; // 8.8.5-osm.93
 using System.Text; // 8.8.5-osm.93
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 using ZusiStart.Data;
 
 namespace ZusiStart

@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// Fahrpult.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using log4net;
 using Sovoma;
 using Sovoma.WPF.Converter;
 //using SovomaLib.Converter;
@@ -14,11 +15,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using ZusiFahrpultLib;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Common;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
 using ZusiStart.Data;
 using static ZusiCLIProject.FileLibrary.Zusi3.Strecke;
-using static ZusiKlassenLib2.Zusi;
+using static ZusiKlassenLib.Zusi; // 8.8.6-osm.109
 
 namespace ZusiStart.Connection
 {

@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.100 (2026-12-05) - Gleisbelegung: kleine Gleisnummern an den Gleislinien entfallen
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.100 (2026-12-05) - Gleisbelegung: kleine Gleisnummern an den Gleislinien entfallen
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbelegung einzeichnen (BFP_GleiseEinzeichnen), Gleisbelegung aus vorhandener Zugliste, Absturz ohne Fahrplan behoben
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.98 (2026-12-05) - Option "Bildfahrplan automatisch erstellen" (BFP_AutoErzeugen, Standard aus)
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.90 (2026-12-02) - ausgewaehlten Zug hervorheben (gelb, dicker, im Vordergrund), folgt der Zugauswahl
@@ -13,9 +14,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.TimeTable;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
 using ZusiStart.Data;
 using ZusiStart.Gleisbelegung;
 
@@ -204,7 +205,7 @@ namespace ZusiStart.Controls
     private System.Windows.Threading.DispatcherTimer _autoTimer; // 8.8.5-osm.98
     private bool _autoAusstehend = false; // 8.8.5-osm.98
     private bool _setzeCheckbox = false; // 8.8.5-osm.98
-    private ZusiKlassenLib2.TimeTable.TimeTable _letzterFahrplan = null; // 8.8.5-osm.98
+    private ZusiKlassenLib.TimeTable.TimeTable _letzterFahrplan = null; // 8.8.5-osm.98 // 8.8.6-osm.109
 
     private void SetzeAutoCheckbox(bool an) // 8.8.5-osm.98
     {
@@ -446,7 +447,7 @@ namespace ZusiStart.Controls
       SelectedZug = DataManager.Instance.SelectedZug;
 
       TimeTableRelation timetablerelation = DataManager.Instance.SelectedTimeTableRelation;
-      ZusiKlassenLib2.TimeTable.TimeTable timeTable = timetablerelation?.TimeTable;
+      ZusiKlassenLib.TimeTable.TimeTable timeTable = timetablerelation?.TimeTable; // 8.8.6-osm.109
 
       bool zuglisteNeu = !(zuglisteWiederverwenden && timeTable != null && ReferenceEquals(timeTable, _letzterFahrplan) && Zugliste != null); // 8.8.5-osm.98
 

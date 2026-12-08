@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// TrainItem.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using log4net;
 using Microsoft.VisualBasic.Logging;
 using System;
 using System.Collections.Generic;
@@ -7,9 +8,9 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Xml.Linq;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using ZusiStart.Dialogs;
 using ZusiStart.Data;
 using static Microsoft.WindowsAPICodePack.Shell.PropertySystem.SystemProperties.System;

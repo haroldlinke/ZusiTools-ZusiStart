@@ -1,4 +1,5 @@
-﻿// trackingitem.cs
+﻿// trackingitem.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// trackingitem.cs
 // Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
 // Version: 8.8.4-osm.6 (2026-11-24) - Karte folgt dem Zug (ueber main_window.RouteGraphControl statt Tabs)
 using Sovoma;
@@ -10,8 +11,8 @@ using System.Windows.Shapes;
 //using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Common;
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
 using ZusiStart.Data;
 using ZusiStart.ViewModels;
 

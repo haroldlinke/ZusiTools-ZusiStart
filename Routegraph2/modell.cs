@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.4-osm.73 (2026-11-30) - Zwischenspeicher pro Streckenmodul (routegraphcache.cs), Abschliessen() ausgelagert
+﻿// modell.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// modell.cs - Version: 8.8.4-osm.73 (2026-11-30) - Zwischenspeicher pro Streckenmodul (routegraphcache.cs), Abschliessen() ausgelagert
 // modell.cs - Version: 8.8.4-osm.69 (2026-11-28) - Fahrstrassen der Module (beim Laden bis 300 Module, sonst bei Bedarf nachgelesen)
 // modell.cs - Version: 8.8.4-osm.65 (2026-11-28) - Routegraph-Datenmodell; Streckendaten werden mit der ZusiKlassenlib2 gelesen (ersetzt ZusiBfpl.dll)
 //
@@ -322,10 +323,10 @@ namespace ZusiCLIProject.Routegraph2.Modell
     public static string[] Verzeichnisse()
     {
       var result = new List<string>();
-      foreach (var typ in new[] { ZusiKlassenLib2.DataPathType.Official, ZusiKlassenLib2.DataPathType.OfficialProf, ZusiKlassenLib2.DataPathType.DataDir })
+      foreach (var typ in new[] { ZusiKlassenLib.DataPathType.Official, ZusiKlassenLib.DataPathType.OfficialProf, ZusiKlassenLib.DataPathType.DataDir }) // 8.8.6-osm.109
       {
         string? p = null;
-        try { p = ZusiKlassenLib2.Zusi.DataPath[typ]; } catch (Exception) { }
+        try { p = ZusiKlassenLib.Zusi.DataPath[typ]; } catch (Exception) { } // 8.8.6-osm.109
         if (string.IsNullOrEmpty(p))
           continue;
         p = p.TrimEnd('\\', '/');
@@ -358,9 +359,9 @@ namespace ZusiCLIProject.Routegraph2.Modell
         return null;
       if (Path.IsPathFullyQualified(zusiPfad))
         return File.Exists(zusiPfad) ? zusiPfad : null;
-      var art = ZusiKlassenLib2.DataPathType.Unknown;
+      var art = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
       string? voll = null;
-      try { voll = ZusiKlassenLib2.Zusi.GetAbsolutePathOf(zusiPfad.TrimStart('\\', '/'), ref art); } catch (Exception) { }
+      try { voll = ZusiKlassenLib.Zusi.GetAbsolutePathOf(zusiPfad.TrimStart('\\', '/'), ref art); } catch (Exception) { } // 8.8.6-osm.109
       if (!string.IsNullOrEmpty(voll) && File.Exists(voll))
         return voll;
       return FindeDatei(Verzeichnisse(), zusiPfad) is string f && File.Exists(f) ? f : null;
@@ -418,11 +419,11 @@ namespace ZusiCLIProject.Routegraph2.Modell
     /// <summary>Streckenmodule (Zusi-Pfade) eines Fahrplans.</summary>
     public static List<string> LeseFahrplanModule(string vollpfad, string zusiPfad)
     {
-      bool alt = ZusiKlassenLib2.ZusiObject.OhneUnbekannte;
-      ZusiKlassenLib2.ZusiObject.OhneUnbekannte = true;
+      bool alt = ZusiKlassenLib.ZusiObject.OhneUnbekannte; // 8.8.6-osm.109
+      ZusiKlassenLib.ZusiObject.OhneUnbekannte = true; // 8.8.6-osm.109
       try
       {
-        var tf = new ZusiKlassenLib2.TimeTable.TimeTableFile(vollpfad);
+        var tf = new ZusiKlassenLib.TimeTable.TimeTableFile(vollpfad); // 8.8.6-osm.109
         tf.Parse(true);
         var result = new List<string>();
         foreach (var sm in tf.Root.StrModules)
@@ -436,18 +437,18 @@ namespace ZusiCLIProject.Routegraph2.Modell
       }
       finally
       {
-        ZusiKlassenLib2.ZusiObject.OhneUnbekannte = alt;
+        ZusiKlassenLib.ZusiObject.OhneUnbekannte = alt; // 8.8.6-osm.109
       }
     }
 
     /// <summary>Liest eine .st3-Datei und baut daraus das Routegraph-Modell (ohne Verknuepfung zu anderen Modulen).</summary>
     public static Strecke LeseStrecke(string vollpfad, string zusiPfad, bool mitFahrstrassen = false) // 8.8.4-osm.69 mitFahrstrassen
     {
-      bool alt = ZusiKlassenLib2.ZusiObject.OhneUnbekannte;
-      ZusiKlassenLib2.ZusiObject.OhneUnbekannte = true;
+      bool alt = ZusiKlassenLib.ZusiObject.OhneUnbekannte; // 8.8.6-osm.109
+      ZusiKlassenLib.ZusiObject.OhneUnbekannte = true; // 8.8.6-osm.109
       try
       {
-        var sd = new ZusiKlassenLib2.Route.StreckenDatei(vollpfad);
+        var sd = new ZusiKlassenLib.Route.StreckenDatei(vollpfad); // 8.8.6-osm.109
         sd.Parse(true);
         var strecke = Baue(sd.Strecke, vollpfad, zusiPfad);
         if (mitFahrstrassen) // 8.8.4-osm.69
@@ -456,28 +457,28 @@ namespace ZusiCLIProject.Routegraph2.Modell
       }
       finally
       {
-        ZusiKlassenLib2.ZusiObject.OhneUnbekannte = alt;
+        ZusiKlassenLib.ZusiObject.OhneUnbekannte = alt; // 8.8.6-osm.109
       }
     }
 
     /// <summary>8.8.4-osm.69: nur die Fahrstrassen einer .st3 lesen (fuer Module, die ohne Fahrstrassen geladen wurden).</summary>
     public static List<ZusiCLIProject.Routegraph2.FahrstrasseDaten> LeseFahrstrassen(string vollpfad, string zusiPfad)
     {
-      bool alt = ZusiKlassenLib2.ZusiObject.OhneUnbekannte;
-      ZusiKlassenLib2.ZusiObject.OhneUnbekannte = true;
+      bool alt = ZusiKlassenLib.ZusiObject.OhneUnbekannte; // 8.8.6-osm.109
+      ZusiKlassenLib.ZusiObject.OhneUnbekannte = true; // 8.8.6-osm.109
       try
       {
-        var sd = new ZusiKlassenLib2.Route.StreckenDatei(vollpfad);
+        var sd = new ZusiKlassenLib.Route.StreckenDatei(vollpfad); // 8.8.6-osm.109
         sd.Parse(true);
         return ZusiCLIProject.Routegraph2.Fahrstrassen.Uebernimm(sd.Strecke, zusiPfad);
       }
       finally
       {
-        ZusiKlassenLib2.ZusiObject.OhneUnbekannte = alt;
+        ZusiKlassenLib.ZusiObject.OhneUnbekannte = alt; // 8.8.6-osm.109
       }
     }
 
-    private static Strecke Baue(ZusiKlassenLib2.Route.Strecke quelle, string vollpfad, string zusiPfad)
+    private static Strecke Baue(ZusiKlassenLib.Route.Strecke quelle, string vollpfad, string zusiPfad) // 8.8.6-osm.109
     {
       var strecke = new Strecke { Pfad = zusiPfad, Vollpfad = vollpfad };
 
@@ -561,7 +562,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
       }
     }
 
-    private static void UebernimmRichtung(ZusiKlassenLib2.Route.InfoRichtung? info, Strecke.ElementInfo ziel)
+    private static void UebernimmRichtung(ZusiKlassenLib.Route.InfoRichtung? info, Strecke.ElementInfo ziel) // 8.8.6-osm.109
     {
       if (info == null)
         return;

@@ -1,4 +1,5 @@
-﻿// GleisbelegungControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbestimmung in GleisZuordnung ausgelagert (gemeinsam mit dem Bildfahrplan)
+﻿// GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// GleisbelegungControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbestimmung in GleisZuordnung ausgelagert (gemeinsam mit dem Bildfahrplan)
 using log4net;
 using System;
 using System.Collections.Generic;
@@ -20,7 +21,7 @@ using System.Windows.Shapes;
 using Xceed.Wpf.Toolkit.Zoombox;
 using ZusiCLIProject.FileLibrary.Zusi3;
 using ZusiFahrpultLib;
-using ZusiKlassenLib2.Fahrplan;
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 using ZusiStart.Gleisbelegung;
 using ZusiStart.KlLib2;
 
@@ -92,12 +93,12 @@ namespace ZusiStart.Controls
     }
     private ZusiCLIProject.FileLibrary.Zusi3.Zug[] _zugliste;
 
-    public ZusiKlassenLib2.Fahrplan.Zug[] Zugliste2
+    public ZusiKlassenLib.Fahrplan.Zug[] Zugliste2 // 8.8.6-osm.109
     {
       get => _zugliste2;
       set { _zugliste2 = value; Update2(); }
     }
-    private ZusiKlassenLib2.Fahrplan.Zug[] _zugliste2;
+    private ZusiKlassenLib.Fahrplan.Zug[] _zugliste2; // 8.8.6-osm.109
 
     public string FahrplanName
     {
@@ -494,7 +495,7 @@ namespace ZusiStart.Controls
           if (start != DateTime.MinValue && end != DateTime.MinValue)
           {
 
-            bool turnsHere = !e.FzgVerbandAktion.Equals(ZusiKlassenLib2.Fahrplan.TrainSetActionType.Default);
+            bool turnsHere = !e.FzgVerbandAktion.Equals(ZusiKlassenLib.Fahrplan.TrainSetActionType.Default); // 8.8.6-osm.109
             if (turnsHere)
             {
 

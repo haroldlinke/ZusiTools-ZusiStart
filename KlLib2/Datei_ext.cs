@@ -1,4 +1,5 @@
-﻿/*
+﻿// Datei_ext.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+/*
  * Copyright 2026 Harold Linke
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -39,8 +40,8 @@ namespace ZusiStart.KlLib2
 
     public static bool Exists(this Datei datei)
     {
-      ZusiKlassenLib2.DataPathType dtp = ZusiKlassenLib2.DataPathType.Unknown;
-      string path = ZusiKlassenLib2.Zusi.GetAbsolutePathOf(datei.Dateiname, ref dtp);
+      ZusiKlassenLib.DataPathType dtp = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
+      string path = ZusiKlassenLib.Zusi.GetAbsolutePathOf(datei.Dateiname, ref dtp); // 8.8.6-osm.109
       return !string.IsNullOrEmpty(path) && System.IO.File.Exists(path);
     }
 
@@ -50,8 +51,8 @@ namespace ZusiStart.KlLib2
       string _fullPath = string.Empty;
       if (!string.IsNullOrEmpty(datei.Dateiname))
       {
-        ZusiKlassenLib2.DataPathType dtp = ZusiKlassenLib2.DataPathType.Unknown;
-        _fullPath = ZusiKlassenLib2.Zusi.GetAbsolutePathOf(datei.Dateiname, ref dtp);
+        ZusiKlassenLib.DataPathType dtp = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
+        _fullPath = ZusiKlassenLib.Zusi.GetAbsolutePathOf(datei.Dateiname, ref dtp); // 8.8.6-osm.109
       }
 
       if (string.IsNullOrEmpty(_fullPath))

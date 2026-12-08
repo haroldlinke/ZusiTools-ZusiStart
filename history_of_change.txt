@@ -1,4 +1,8 @@
 ﻿
+8.8.6.109 - 08.12.2026
+Hinweise:
+- Das Lesen und Schreiben der Zusi-Dateien (Fahrpläne, Züge, Fahrzeuge, Strecken) übernimmt jetzt die gemeinsame Bibliothek ZusiKlassenLib, die auch andere Zusi-Tools verwenden.
+
 8.8.6.108 - 08.12.2026
 Hinweise:
 - ZusiMeter: Die Reiter "ZusiMeter" und "ZusiMeterApp" verwenden jetzt denselben Programmteil wie das eigenständige ZusiMeter. Verbesserungen kommen damit in beiden Programmen an.

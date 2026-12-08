@@ -1,4 +1,5 @@
-﻿using System;
+﻿// CreatePicturesDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using System;
 using System.IO;
 using System.Runtime.Serialization.Formatters.Binary;
 using System.Runtime.Serialization;
@@ -9,9 +10,9 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Landscape;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Landscape; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using log4net;
 using ZusiStart.Miscellaneous;
 using ZusiStart.Data;

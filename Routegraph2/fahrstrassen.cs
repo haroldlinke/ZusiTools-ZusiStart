@@ -1,3 +1,4 @@
+// fahrstrassen.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // fahrstrassen.cs - Version: 8.8.4-osm.69 (2026-11-28) - Fahrstrassen lesen und aufloesen (portiert aus routegraph2 0.1.22, model/fahrstrasse.cpp)
 //
 // FahrstrasseDaten: die fuer den Routegraph noetigen Angaben einer <Fahrstrasse> aus der .st3 (gelesen mit der ZusiKlassenlib2).
@@ -59,11 +60,11 @@ namespace ZusiCLIProject.Routegraph2
     private static readonly log4net.ILog Log = log4net.LogManager.GetLogger(typeof(Fahrstrassen));
 
     /// <summary>Uebernimmt die Fahrstrassen einer gelesenen Strecke (ZusiKlassenlib2) in die schlanke Form.</summary>
-    public static List<FahrstrasseDaten> Uebernimm(ZusiKlassenLib2.Route.Strecke quelle, string modulPfad)
+    public static List<FahrstrasseDaten> Uebernimm(ZusiKlassenLib.Route.Strecke quelle, string modulPfad) // 8.8.6-osm.109
     {
       var result = new List<FahrstrasseDaten>(quelle.FahrStrassen.Count);
       var modulNamen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // gleiche Strings teilen
-      FahrstrVerweis Verweis(ZusiKlassenLib2.Route.FahrstrItem item)
+      FahrstrVerweis Verweis(ZusiKlassenLib.Route.FahrstrItem item) // 8.8.6-osm.109
       {
         string modul = ZusiDaten.VerweisAlsZusiPfad(item.Datei?.Dateiname ?? "", modulPfad);
         if (!modulNamen.TryGetValue(modul, out var geteilt))

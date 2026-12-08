@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus dem NuGet-Paket ZusiMeterLib statt eigener Kopie im Ordner ZusiMeter -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2 -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus dem NuGet-Paket ZusiMeterLib statt eigener Kopie im Ordner ZusiMeter -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.104 (2026-12-06) - ZusiMeter-Dokumentation (PDF) fuer den Reiter ZusiMeterApp mitkopieren -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.103 (2026-12-06) - zusimeter.xsd in den Programmordner kopieren (Reiter ZusiMeter); ZusiFahrpultLib 8.0.4 (kein Absturz beim Beenden) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.101 (2026-12-05) - Version 8.8.6 -->
@@ -48,7 +49,9 @@
     <!--<PackageReference Include="ZusiFahrpultLib" Version="8.0.2" />--> <!-- 8.8.6-osm.103 -->
     <!--<PackageReference Include="ZusiFahrpultLib" Version="8.0.4" />--> <!-- 8.8.6-osm.103 --> <!-- 8.8.6-osm.108 -->
     <PackageReference Include="ZusiFahrpultLib" Version="8.0.5" /> <!-- 8.8.6-osm.108 -->
-    <PackageReference Include="ZusiKlassenLib" Version="8.0.16" />
+    <!--<PackageReference Include="ZusiKlassenLib" Version="8.0.16" />--> <!-- 8.8.6-osm.109 -->
+    <!-- 8.8.6-osm.109: ZusiKlassenLib 8.1.0 enthaelt alles aus dem bisherigen Ordner ZusiKlassenlib2 (Ordner entfernt) -->
+    <PackageReference Include="ZusiKlassenLib" Version="8.1.0" /> <!-- 8.8.6-osm.109 -->
     <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.2" />--> <!-- 8.8.6-osm.108 -->
     <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.3" /> <!-- 8.8.6-osm.108 -->
     <!-- 8.8.6-osm.108: ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) kommt aus der gemeinsamen Bibliothek, die auch ZusiMeter.exe verwendet;

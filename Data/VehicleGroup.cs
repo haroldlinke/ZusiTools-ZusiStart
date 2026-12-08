@@ -1,9 +1,10 @@
-﻿using System;
+﻿// VehicleGroup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 
 namespace ZusiStart.Data
 {

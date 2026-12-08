@@ -1,4 +1,5 @@
-﻿/*
+﻿// Zug_ext.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+/*
  * Copyright 2026 Harold Linke
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -146,7 +147,7 @@ namespace ZusiStart.KlLib2
       return false;
     }
 
-    public static ZusiCLIProject.FileLibrary.Zusi3.Zug.FahrzeugContainer[] Reihung2Container(this ZusiCLIProject.FileLibrary.Zusi3.Zug.FahrzeugContainer[] fahrzeugcontainer, ZusiKlassenLib2.Fahrplan.ZugReihung reihung)
+    public static ZusiCLIProject.FileLibrary.Zusi3.Zug.FahrzeugContainer[] Reihung2Container(this ZusiCLIProject.FileLibrary.Zusi3.Zug.FahrzeugContainer[] fahrzeugcontainer, ZusiKlassenLib.Fahrplan.ZugReihung reihung) // 8.8.6-osm.109
     {
       if (reihung != null)
       {
@@ -157,7 +158,7 @@ namespace ZusiStart.KlLib2
     }
 
     //---------------------------------------------------------------------
-    public static void ReplaceTrain(this ZusiCLIProject.FileLibrary.Zusi3.Zug zug, ZusiKlassenLib2.Fahrplan.ZugReihung reihung)
+    public static void ReplaceTrain(this ZusiCLIProject.FileLibrary.Zusi3.Zug zug, ZusiKlassenLib.Fahrplan.ZugReihung reihung) // 8.8.6-osm.109
     {
       if (reihung != null)
       {

@@ -1,3 +1,4 @@
+<!-- CLAUDE.md - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenlib2 ersetzt durch NuGet-Paket ZusiKlassenLib -->
 <!-- CLAUDE.md - Version: 8.8.5-osm.89 (2026-12-02) - Arbeitsanweisungen für Claude Code im Projekt ZusiStart -->
 
 # ZusiStart – Hinweise für Claude Code
@@ -19,7 +20,7 @@ Projektseite: https://zusi-tools.de/zusistart.html – Quellen: https://github.c
 - Wichtige Ordner:
   - `MainWindow.xaml(.cs)` + Teil-Klassen `MainWindow.*.cs` – Hauptfenster, Befehle, Dock-Fenster
   - `Data/DataManager.cs` – zentrale Daten (Fahrpläne, Züge, Fahrzeuge), Laden in zwei Phasen, Ereignis `ZuegeGeladen`
-  - `ZusiKlassenlib2/` – eigene Bibliothek zum Lesen/Schreiben der Zusi-Dateien (.fpn, .trn, .st3, .fzg …); **die einzige Stelle, die Zusi-Daten liest** (die alte ZusiKlassenLib/ZusiBfpl.dll wird nicht mehr verwendet)
+  - Zusi-Dateien (.fpn, .trn, .st3, .fzg …) liest und schreibt das NuGet-Paket **ZusiKlassenLib** (ab 8.1.0, Namespace `ZusiKlassenLib`, Repo haroldlinke/ZusiTools-ZusiKlassenLib); **die einzige Stelle, die Zusi-Daten liest**. Der frühere Ordner `ZusiKlassenlib2/` ist dort aufgegangen (8.8.6-osm.109); Änderungen an der Bibliothek dort machen und das Paket neu bauen (die alte ZusiBfpl.dll wird nicht mehr verwendet)
   - `Routegraph2/` – Routegraph (Port von zusitools/routegraph2 0.1.22):
     - `modell.cs` (Strecke, Element, `NetzLader`, `StreckenLader`), `streckennetz.cs` (Verknüpfung der Module), `routegraphcache.cs` (Cache je Modul unter `%LOCALAPPDATA%\ZusiStart\RoutegraphCache`), `fahrstrassen.cs`
     - `view/streckescene.cs` (Szene), `view/streckeview.cs` (Zoom/Scroll, Zoom in Prozent), `view/graphicsitems/` (u. a. `GleisSammelItem` = alle Gleise eines Moduls je Stift in einer Geometrie, mit Detailstufen je Zoom)

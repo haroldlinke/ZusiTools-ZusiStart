@@ -1,10 +1,11 @@
+// CommandsController.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using Microsoft.AspNetCore.Mvc;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Fahrplan;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 using ZusiStart.Data;
 using System.Windows;
 using System.Windows.Input;
-using ZusiKlassenLib2.Cab;
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
 
 
 [ApiController]

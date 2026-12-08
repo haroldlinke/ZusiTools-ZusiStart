@@ -1,4 +1,5 @@
-﻿// VehicleContainer.cs - Version: 8.8.4-osm.24 (2026-11-25) - Aufbau "nur aus Cache" fuer den Hintergrund-Thread, fehlende Bilder nachrendern
+﻿// VehicleContainer.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// VehicleContainer.cs - Version: 8.8.4-osm.24 (2026-11-25) - Aufbau "nur aus Cache" fuer den Hintergrund-Thread, fehlende Bilder nachrendern
 using log4net;
 using System;
 using System.Collections.Generic;
@@ -11,9 +12,9 @@ using System.Windows;
 using System.Windows.Media;
 using System.IO;
 using System.Windows.Controls;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 //using ZusiPicLib;
 using ZusiStart.Miscellaneous;
 using ZusiPicLib;

@@ -1,4 +1,5 @@
-﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.4-osm.36 (2026-11-26) - ONNX-Modell erst bei Bedarf laden; fehlt es, laeuft die KI-Suche trotzdem
+﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// OllamaPsudoFunctionCalling.cs - Version: 8.8.4-osm.36 (2026-11-26) - ONNX-Modell erst bei Bedarf laden; fehlt es, laeuft die KI-Suche trotzdem
 
 
 using GMap.NET.MapProviders;
@@ -16,12 +17,12 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using ZusiDisplayLib;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Cab;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.TimeTable;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using ZusiMeterGaugesLib.Gauges;
 using ZusiStart.Classes;
 using ZusiStart.Data;

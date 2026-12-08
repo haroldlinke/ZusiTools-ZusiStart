@@ -1,4 +1,5 @@
-﻿// Startup.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
+﻿// Startup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// Startup.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
 using IWshRuntimeLibrary; // Make sure to add the reference
 using log4net;
 using Microsoft.AspNetCore.Builder;
@@ -17,8 +18,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Fahrplan;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 using ZusiStart.Data;
 using Zusisuplib;
 using System;

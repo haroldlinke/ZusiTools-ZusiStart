@@ -1,4 +1,5 @@
-﻿using System;
+﻿// GleisbelegungWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,7 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using ZusiCLIProject.FileLibrary.Zusi3;
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 using ZusiStart.Data;
 
 namespace ZusiStart.Gleisbelegung
@@ -33,7 +34,7 @@ namespace ZusiStart.Gleisbelegung
       GleisControl.FahrplanName = timetablerelation != null ? timetablerelation.TimeTableName : "Unbekannt";
     }
 
-    public GleisbelegungWindow(ZusiKlassenLib2.Fahrplan.Zug[] zugliste, string station)
+    public GleisbelegungWindow(ZusiKlassenLib.Fahrplan.Zug[] zugliste, string station) // 8.8.6-osm.109
     {
       InitializeComponent();
 

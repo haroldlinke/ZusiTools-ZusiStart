@@ -1,4 +1,5 @@
-﻿// CombineEngine.cs
+﻿// CombineEngine.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// CombineEngine.cs
 using GMap.NET.MapProviders;
 using log4net;
 using System;
@@ -7,7 +8,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-using ZusiKlassenLib2.Fahrplan;
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 
 using ZusiStart.Data;
 using ZusiStart.Miscellaneous;
