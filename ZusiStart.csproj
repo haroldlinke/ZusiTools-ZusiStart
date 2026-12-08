@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.104 (2026-12-06) - ZusiMeter-Dokumentation (PDF) fuer den Reiter ZusiMeterApp mitkopieren -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus dem NuGet-Paket ZusiMeterLib statt eigener Kopie im Ordner ZusiMeter -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.104 (2026-12-06) - ZusiMeter-Dokumentation (PDF) fuer den Reiter ZusiMeterApp mitkopieren -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.103 (2026-12-06) - zusimeter.xsd in den Programmordner kopieren (Reiter ZusiMeter); ZusiFahrpultLib 8.0.4 (kein Absturz beim Beenden) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.101 (2026-12-05) - Version 8.8.6 -->
 <!-- ZusiStart.csproj - Version: 8.8.5-osm.88 (2026-12-02) - Version 8.8.5 -->
@@ -45,9 +46,14 @@
     <PackageReference Include="System.Drawing.Common" Version="10.0.1" />
     <PackageReference Include="ZusiDisplayLib" Version="8.0.2" />
     <!--<PackageReference Include="ZusiFahrpultLib" Version="8.0.2" />--> <!-- 8.8.6-osm.103 -->
-    <PackageReference Include="ZusiFahrpultLib" Version="8.0.4" /> <!-- 8.8.6-osm.103 -->
+    <!--<PackageReference Include="ZusiFahrpultLib" Version="8.0.4" />--> <!-- 8.8.6-osm.103 --> <!-- 8.8.6-osm.108 -->
+    <PackageReference Include="ZusiFahrpultLib" Version="8.0.5" /> <!-- 8.8.6-osm.108 -->
     <PackageReference Include="ZusiKlassenLib" Version="8.0.16" />
-    <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.2" />
+    <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.2" />--> <!-- 8.8.6-osm.108 -->
+    <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.3" /> <!-- 8.8.6-osm.108 -->
+    <!-- 8.8.6-osm.108: ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) kommt aus der gemeinsamen Bibliothek, die auch ZusiMeter.exe verwendet;
+         sie bringt GaugePool.xml, zusimeter.xsd, Beispiellayouts und Hilfe unter ZusiMeter\ im Programmordner mit -->
+    <PackageReference Include="ZusiMeterLib" Version="8.0.4" /> <!-- 8.8.6-osm.108 -->
     <PackageReference Include="ZusiPicLib" Version="8.0.1" />
     <PackageReference Include="Zusisuplib" Version="8.0.1" />
     <PackageReference Include="Dirkster.AvalonDock" Version="4.72.1" />
@@ -215,10 +221,11 @@
     <None Update="NativeStandards.csv">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <!-- 8.8.6-osm.104: Dokumentation fuer ZusiMeterApp (Info -> Dokumentation) -->
-    <None Update="ZusiMeter\help\ZusiMeter_Docu_Deutsch.pdf"> <!-- 8.8.6-osm.104 -->
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory> <!-- 8.8.6-osm.104 -->
-    </None> <!-- 8.8.6-osm.104 -->
+    <!-- 8.8.6-osm.108: kommt jetzt aus dem Paket ZusiMeterLib (Ordner ZusiMeter entfernt)
+    <!- - 8.8.6-osm.104: Dokumentation fuer ZusiMeterApp (Info -> Dokumentation) - ->
+    <None Update="ZusiMeter\help\ZusiMeter_Docu_Deutsch.pdf"> <!- - 8.8.6-osm.104 - ->
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory> <!- - 8.8.6-osm.104 - ->
+    </None> <!- - 8.8.6-osm.104 - ->
     <None Update="ZusiMeter\GaugePool.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -264,10 +271,10 @@
     <None Update="ZusiMeter\Resources\zusimeter.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <!-- 8.8.6-osm.103: ZusiMeterGaugesLib liest zusimeter.xsd aus dem Programmordner (Reiter ZusiMeter) -->
-    <None Update="zusimeter.xsd"> <!-- 8.8.6-osm.103 -->
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory> <!-- 8.8.6-osm.103 -->
-    </None> <!-- 8.8.6-osm.103 -->
+    <!- - 8.8.6-osm.103: ZusiMeterGaugesLib liest zusimeter.xsd aus dem Programmordner (Reiter ZusiMeter) - ->
+    <None Update="zusimeter.xsd"> <!- - 8.8.6-osm.103 - ->
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory> <!- - 8.8.6-osm.103 - ->
+    </None> <!- - 8.8.6-osm.103 - ->
     <None Update="ZusiMeter\zusimeter.xsd">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -283,6 +290,7 @@
     <None Update="ZusiMeter\ZusiMeterLayouts\Example03.zmlf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    -->
     <None Update="ZUSIStart_Installation.bat">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

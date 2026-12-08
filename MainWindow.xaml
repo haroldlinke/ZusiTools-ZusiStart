@@ -24,7 +24,7 @@
         xmlns:cv="clr-namespace:ZusiStart.Converter"
         xmlns:ctrls="clr-namespace:ZusiStart.Controls" 
         xmlns:data="clr-namespace:ZusiStart.Data"
-        xmlns:zusiMeter="clr-namespace:ZusiMeter"
+        xmlns:zusiMeter="clr-namespace:ZusiMeter;assembly=ZusiMeterLib"
         xmlns:routeGraph="clr-namespace:ZusiCLIProject.Routegraph2"
         xmlns:zg="clr-namespace:ZusiMeterGaugesLib.Gauges;assembly=ZusiMeterGaugesLib"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 

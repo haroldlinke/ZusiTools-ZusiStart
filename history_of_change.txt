@@ -1,4 +1,14 @@
 ﻿
+8.8.6.108 - 08.12.2026
+Hinweise:
+- ZusiMeter: Die Reiter "ZusiMeter" und "ZusiMeterApp" verwenden jetzt denselben Programmteil wie das eigenständige ZusiMeter. Verbesserungen kommen damit in beiden Programmen an.
+
+Neu:
+- ZusiMeter:
+  - Der Verbindungspunkt unten rechts zeigt wieder, ob eine Verbindung zu Zusi besteht.
+  - Ist ein Layout größer als der Reiter, erscheinen Bildlaufleisten.
+  - Neue Baugruppe PZB/LZB/ETCS und eine weitere Darstellung der Indusi (I60).
+
 8.8.6.107 - 06.12.2026
 Neu:
 - ZusiMeter:
