@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.111 (2026-12-08) - LetzterFahrplan oeffentlich (Gleisbelegung aus dem Routegraph-Kontextmenue)
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // RouteGraph2Control.xaml.cs
 // Version: 8.8.5-osm.94 (2026-12-03) - Klick auf den Reiter RouteGraph: Abdocken bis zum Loslassen der Maustaste gesperrt (Reiter sprang als Fenster heraus)
 // Version: 8.8.5-osm.91 (2026-12-02) - Fahrplan-Routegraph beim Klick auf den Reiter erst nach dem Loslassen der Maustaste erstellen (Fehler 'menuSite', Reiter wurde zum Fenster)
@@ -390,6 +391,8 @@ namespace ZusiCLIProject.Routegraph2
 
     // 8.8.4-osm.9: zuletzt erzeugter Fahrplan (routeGraphOpenFile wird nach dem Erzeugen geleert)
     private static string m_letzterFahrplan = "";
+    /// <summary>Fahrplan (.fpn), fuer den der Routegraph zuletzt erzeugt wurde; leer, wenn keiner.</summary> // 8.8.6-osm.111
+    public static string LetzterFahrplan => m_letzterFahrplan; // 8.8.6-osm.111
     private bool m_erzeugeAufAnforderung = false;
 
     private void OnGenerateRouteGraph(object sender, RoutedEventArgs e)

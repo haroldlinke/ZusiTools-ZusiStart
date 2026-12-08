@@ -1,4 +1,8 @@
 ﻿
+8.8.6.111 - 08.12.2026
+Korrekturen:
+- Routegraph: "Gleisbelegung anzeigen" im Kontextmenü einer Betriebsstelle funktioniert auch, wenn in der Fahrplanliste kein Fahrplan ausgewählt ist; ohne passenden Fahrplan erscheint ein Hinweis.
+
 8.8.6.110 - 08.12.2026
 Hinweise:
 - Routegraph: Der Routegraph ist jetzt ein eigener Programmteil, den künftig auch ZusiMeter verwendet. Einstellungen und Bedienung bleiben unverändert.
