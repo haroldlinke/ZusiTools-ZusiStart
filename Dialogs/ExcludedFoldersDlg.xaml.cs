@@ -1,9 +1,10 @@
+// ExcludedFoldersDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using log4net;
 using ZusiStart.Data;
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 using Microsoft.Win32; // For OpenFileDialog
 
 

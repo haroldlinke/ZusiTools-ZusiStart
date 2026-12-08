@@ -1,3 +1,4 @@
+// MainWindow.Zugsuche.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // MainWindow.Zugsuche.cs - Version: 8.8.4-osm.39 (2026-11-27) - Absturz beim JSON-Text behoben; Auswahllisten Von/Nach/Ueber nur Bahnhoefe
 // MainWindow.Zugsuche.cs - Version: 8.8.4-osm.38 (2026-11-26) - neu: Suchformular (ersetzt die KI-Zugsuche, KI fuellt optional das Formular aus)
 // Name:        MainWindow.Zugsuche.cs
@@ -116,7 +117,7 @@ namespace ZusiStart
               //  st.Add(f.Bestrst.Trim());                                    // 8.8.4-osm.39
               // 8.8.4-osm.39: nur Bahnhoefe/Haltepunkte: mindestens ein Zug hat dort eine Ankunftszeit (haelt dort),
               //   kein Hilfseintrag, und der Name ist kein Abzw, Bk, Signal usw. Andere Betriebsstellen kann man von Hand eingeben.
-              if (f?.Bestrst != null && f.Arrival != null && f.FplEintrag != ZusiKlassenLib2.Fahrplan.TimeTableItemType.Helper
+              if (f?.Bestrst != null && f.Arrival != null && f.FplEintrag != ZusiKlassenLib.Fahrplan.TimeTableItemType.Helper // 8.8.6-osm.109
                   && DataManager.IsValidName(f.Bestrst) && ZusiCLIProject.Routegraph2.StreckeScene.IsStationName(f.Bestrst))
                 st.Add(f.Bestrst.Trim());
             }

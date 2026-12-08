@@ -1,4 +1,5 @@
-﻿// VehicleVariant.cs - Version: 8.8.5-osm.96 (2026-12-05) - Loktausch: Konstruktor mit im Hintergrund gelesenen Indusis
+﻿// VehicleVariant.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// VehicleVariant.cs - Version: 8.8.5-osm.96 (2026-12-05) - Loktausch: Konstruktor mit im Hintergrund gelesenen Indusis
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -6,9 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
-using ZusiKlassenLib2.Cab;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 
 namespace ZusiStart.Data
 {

@@ -1,4 +1,5 @@
-﻿using System;
+﻿// OptionsDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Linq;
@@ -292,9 +293,9 @@ namespace ZusiStart.Dialogs
         ComboBox_BuchfahrplanLayout.Items.Clear();
         ComboBox_BuchfahrplanLayout.Items.Add("Automatisch aus TRN-Datei");
 
-        ZusiKlassenLib2.DataPathType _dataPath = ZusiKlassenLib2.DataPathType.Unknown;
+        ZusiKlassenLib.DataPathType _dataPath = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
         _log.Debug("Lade Buchfahrplanlayouts aus NativeStandards.csv");
-        string nativestandards_csv_file = ZusiKlassenLib2.Zusi.ZusiPath + @"_InstSetup\lib\timetable\lib\NativeStandards.csv";
+        string nativestandards_csv_file = ZusiKlassenLib.Zusi.ZusiPath + @"_InstSetup\lib\timetable\lib\NativeStandards.csv"; // 8.8.6-osm.109
 
         if (nativestandards_csv_file == null || !File.Exists(nativestandards_csv_file))
         {

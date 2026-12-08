@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// TimeTableOverviewControl.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using Sovoma;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,13 +15,13 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
-using ZusiKlassenLib2.TimeTable;
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
 using ZusiStart.Data;
 using System.Globalization;
 using System.Collections.ObjectModel;
 using Sovoma.WPF;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2;
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib; // 8.8.6-osm.109
 
 namespace ZusiStart.Controls
 {
@@ -83,7 +84,7 @@ namespace ZusiStart.Controls
   {
     #region private fields
 
-    private List<ZusiKlassenLib2.Fahrplan.Zug> _trains;
+    private List<ZusiKlassenLib.Fahrplan.Zug> _trains; // 8.8.6-osm.109
     private readonly ObservableCollection<DateTime> _dates = new();
     private readonly ObservableCollection<TimeTableInfo> _infos = new();
     private int _preferredSelection;
@@ -352,7 +353,7 @@ namespace ZusiStart.Controls
 #endif
 
         int n = _trains.Count;
-        int p = _trains.FindAll(t => t.Type == ZusiKlassenLib2.Fahrplan.TrainType.Passenger).Count;
+        int p = _trains.FindAll(t => t.Type == ZusiKlassenLib.Fahrplan.TrainType.Passenger).Count; // 8.8.6-osm.109
         nf += (n - p);
         np += p;
       });

@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// ReplacementTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using Sovoma;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -9,11 +10,11 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Xml;
 using System.Xml.Linq;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Cab;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 
 namespace ZusiStart.Data
 {

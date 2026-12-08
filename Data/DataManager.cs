@@ -1,4 +1,6 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph-Zustand liegt in Routegraph2Lib (RoutegraphDaten), hier nur weitergereicht
+// DataManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // DataManager.cs - Version: 8.8.6-osm.105 (2026-12-06) - Wechsel des Fenster-Layouts: ausgewaehlten Zug und aktive Reiter behalten
 // DataManager.cs - Version: 8.8.6-osm.104 (2026-12-06) - Reiter "ZusiMeterApp" auch bei alten gespeicherten Layouts einhaengen
 // DataManager.cs - Version: 8.8.6-osm.103 (2026-12-06) - Reiter "ZusiMeter": nach dem Laden eines Fenster-Layouts neben "Bildfahrplan" einhaengen, falls er fehlt
@@ -73,12 +75,12 @@ using ZusiCLIProject.Routegraph2;
 using ZusiDisplayLib;
 
 //using ZusiKlassenLib.TimeTable;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Cab;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.TimeTable;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using ZusiMeterGaugesLib.Gauges;
 using ZusiStart.Classes;
 using ZusiStart.Dialogs;
@@ -133,8 +135,8 @@ namespace ZusiStart.Data
     public delegate void ProgressChangedEventHandler(object sender, ProgressChangedEventArgs e);
 #endif
 
-  public record UtmBounds(double MinE, double MinN, double MaxE, double MaxN);
-  public record CanvasBounds(double MinX, double MinY, double MaxX, double MaxY);
+  //public record UtmBounds(double MinE, double MinN, double MaxE, double MaxN); // 8.8.6-osm.110: jetzt in Routegraph2Lib
+  //public record CanvasBounds(double MinX, double MinY, double MaxX, double MaxY); // 8.8.6-osm.110: jetzt in Routegraph2Lib
 
   //=========================================================================
   public class TimeTableGroup
@@ -348,14 +350,21 @@ namespace ZusiStart.Data
     public string ZusiDisplayStartParam = "";
     public string ZusiMeterStartCmd = "";
     public string ZusiMeterStartParam = "";
-    public bool RO_show_optimised_Streckenmodule = false;
+    //public bool RO_show_optimised_Streckenmodule = false; // 8.8.6-osm.110
+    public bool RO_show_optimised_Streckenmodule { get => RoutegraphDaten.Instance.RO_show_optimised_Streckenmodule; set => RoutegraphDaten.Instance.RO_show_optimised_Streckenmodule = value; } // 8.8.6-osm.110
 
     // routegraph related
-    public int utm_dx = 0;
-    public int utm_dy = 0;
-    public UtmBounds utmBounds = new UtmBounds(0, 0, 0, 0);
-    public CanvasBounds canvasBounds = new CanvasBounds(0, 0, 0, 0);
-    public string routeGraphOpenFile = "";
+    //public int utm_dx = 0; // 8.8.6-osm.110
+    //public int utm_dy = 0; // 8.8.6-osm.110
+    //public UtmBounds utmBounds = new UtmBounds(0, 0, 0, 0); // 8.8.6-osm.110
+    //public CanvasBounds canvasBounds = new CanvasBounds(0, 0, 0, 0); // 8.8.6-osm.110
+    //public string routeGraphOpenFile = ""; // 8.8.6-osm.110
+    // 8.8.6-osm.110: Zustand des Routegraphen liegt in Routegraph2Lib (RoutegraphDaten)
+    public int utm_dx { get => RoutegraphDaten.Instance.utm_dx; set => RoutegraphDaten.Instance.utm_dx = value; } // 8.8.6-osm.110
+    public int utm_dy { get => RoutegraphDaten.Instance.utm_dy; set => RoutegraphDaten.Instance.utm_dy = value; } // 8.8.6-osm.110
+    public UtmBounds utmBounds { get => RoutegraphDaten.Instance.utmBounds; set => RoutegraphDaten.Instance.utmBounds = value; } // 8.8.6-osm.110
+    public CanvasBounds canvasBounds { get => RoutegraphDaten.Instance.canvasBounds; set => RoutegraphDaten.Instance.canvasBounds = value; } // 8.8.6-osm.110
+    public string routeGraphOpenFile { get => RoutegraphDaten.Instance.routeGraphOpenFile; set => RoutegraphDaten.Instance.routeGraphOpenFile = value; } // 8.8.6-osm.110
 
 
     public int SkipTimeTableSelectionUpdate = 0;
@@ -911,7 +920,8 @@ namespace ZusiStart.Data
     //public string [] LODZugList = ["0","1","2","3"];
     public string LODZugList = "0123";
 
-    public TrackingItem rg_trackingItem = null;
+    //public TrackingItem rg_trackingItem = null; // 8.8.6-osm.110
+    public TrackingItem rg_trackingItem { get => RoutegraphDaten.Instance.rg_trackingItem; set => RoutegraphDaten.Instance.rg_trackingItem = value; } // 8.8.6-osm.110
     public ICommand TTcopyPathCommand { get; }
 
 
@@ -926,9 +936,11 @@ namespace ZusiStart.Data
     {
       public static BetriebsstellenManager Instance { get; } = new();
 
-      public ObservableCollection<string> Betriebsstellen { get; set; } = new();
+      //public ObservableCollection<string> Betriebsstellen { get; set; } = new(); // 8.8.6-osm.110
+      public ObservableCollection<string> Betriebsstellen => RoutegraphDaten.Instance.Betriebsstellen; // 8.8.6-osm.110: gemeinsam mit Routegraph2Lib
 
-      public static bool betriebstelle_in_rot = false;
+      //public static bool betriebstelle_in_rot = false; // 8.8.6-osm.110
+      public static bool betriebstelle_in_rot { get => RoutegraphDaten.betriebstelle_in_rot; set => RoutegraphDaten.betriebstelle_in_rot = value; } // 8.8.6-osm.110
     }
 
     //-----------------------------------------------------------
@@ -1464,7 +1476,7 @@ namespace ZusiStart.Data
     {
 #if true || !DEBUG
       _log.Debug("InitializeData called - starting data loading sequence");
-      ZusiKlassenLib2.Zusi.LeereDateiCache(); // 8.8.4-osm.45: nach "Fahrplaene neu laden" Dateien neu suchen
+      ZusiKlassenLib.Zusi.LeereDateiCache(); // 8.8.4-osm.45: nach "Fahrplaene neu laden" Dateien neu suchen // 8.8.6-osm.109
       _allTimeTables.Clear();
       _allTrains.Clear();
       _allTimeTableTrains.Clear();
@@ -4433,13 +4445,13 @@ Keine Erklärungen außerhalb des JSON.
       return IsImportant;
     }
 
-    public bool check_for_FIS(ZusiKlassenLib2.Fahrplan.Zug zug)
+    public bool check_for_FIS(ZusiKlassenLib.Fahrplan.Zug zug) // 8.8.6-osm.109
     {
       _log.Debug("check_for_FIS called for zug=" + (zug != null ? zug.Nummer : "null"));
       FIS_available = false;
       try
       {
-        ZusiKlassenLib2.Fahrplan.ZugDatei? CurrentZugFile = zug.Parent as ZusiKlassenLib2.Fahrplan.ZugDatei;
+        ZusiKlassenLib.Fahrplan.ZugDatei? CurrentZugFile = zug.Parent as ZusiKlassenLib.Fahrplan.ZugDatei; // 8.8.6-osm.109
 
         if (CurrentZugFile != null)
         {
@@ -4476,7 +4488,7 @@ Keine Erklärungen außerhalb des JSON.
     }
 
     //---------------------------------------------------------------------
-    public string BuildTempTimeTable(ZusiKlassenLib2.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename)
+    public string BuildTempTimeTable(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename) // 8.8.6-osm.109
     {
       _log.Debug("BuildTempTimeTable called for Selected_Train=" + (Selected_Train != null ? Selected_Train.Nummer : "null") + " and timeTable=" + (timeTable != null ? timeTable.Name : "null"));
       tempTimeTableFilename = "";
@@ -4504,7 +4516,7 @@ Keine Erklärungen außerhalb des JSON.
       // create temporary timetable folder
 
 
-      string tmpBaseFolder = ZusiKlassenLib2.Zusi.DataPath[2] + @"Temp\ZusiStart\TempTimetable\";
+      string tmpBaseFolder = ZusiKlassenLib.Zusi.DataPath[2] + @"Temp\ZusiStart\TempTimetable\"; // 8.8.6-osm.109
 
       TimeTableFile? CurrentTimeTableFile = timeTable.Parent as TimeTableFile;
 
@@ -4516,10 +4528,10 @@ Keine Erklärungen außerhalb des JSON.
         string timetable_pathfilename = CurrentTimeTableFile.Filename;
         string timetable_filename = Path.GetFileNameWithoutExtension(timetable_pathfilename);
         DataPathType dtp1 = DataPathType.Unknown;
-        string zusi_timetablepathfilename = ZusiKlassenLib2.Zusi.GetRelativePathOf(timetable_pathfilename, ref dtp1);
+        string zusi_timetablepathfilename = ZusiKlassenLib.Zusi.GetRelativePathOf(timetable_pathfilename, ref dtp1); // 8.8.6-osm.109
         string zusi_timetablepath = Path.GetDirectoryName(zusi_timetablepathfilename);
         string zusi_temp_timetablepath = zusi_timetablepath.Replace("Timetables", "Temp");
-        tmpBaseFolder = ZusiKlassenLib2.Zusi.DataPath[2] + zusi_temp_timetablepath + "\\";
+        tmpBaseFolder = ZusiKlassenLib.Zusi.DataPath[2] + zusi_temp_timetablepath + "\\"; // 8.8.6-osm.109
         tmpTimeTableName = timetable_filename;
       }
 
@@ -4550,7 +4562,7 @@ Keine Erklärungen außerhalb des JSON.
       // temporary timetable name
       DataPathType dtp = DataPathType.Unknown;
       tmpTimeTableName = string.Format("{0}{1}.fpn", tmpBaseFolder, tmpTimeTableName);
-      string tmpStrippedTimeTableName = ZusiKlassenLib2.Zusi.GetRelativePathOf(tmpTimeTableName, ref dtp);
+      string tmpStrippedTimeTableName = ZusiKlassenLib.Zusi.GetRelativePathOf(tmpTimeTableName, ref dtp); // 8.8.6-osm.109
 
       // clone temporary timetable from source
       //TimeTable testTimeTable = new(null, CurrentTimeTableFile.Root, false);
@@ -4558,7 +4570,7 @@ Keine Erklärungen außerhalb des JSON.
 
       // Fahrplandatei im Buchfahrplan
       dtp = DataPathType.Unknown;
-      string orgRelativeTimetableName = ZusiKlassenLib2.Zusi.GetRelativePathOf(selectedTimeTableFilename, ref dtp);
+      string orgRelativeTimetableName = ZusiKlassenLib.Zusi.GetRelativePathOf(selectedTimeTableFilename, ref dtp); // 8.8.6-osm.109
 
       _allTimeTableTrains.Clear();
       //foreach (var g in AllTrains
@@ -4954,8 +4966,8 @@ Keine Erklärungen außerhalb des JSON.
 
           if (zug.BuchfahrplanRohDatei != null && zug.BuchfahrplanRohDatei.Exists())
           {
-            dtp = ZusiKlassenLib2.DataPathType.Unknown;
-            string sourcefilename = ZusiKlassenLib2.Zusi.GetAbsolutePathOf(zug.BuchfahrplanRohDatei.Dateiname, ref dtp);
+            dtp = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
+            string sourcefilename = ZusiKlassenLib.Zusi.GetAbsolutePathOf(zug.BuchfahrplanRohDatei.Dateiname, ref dtp); // 8.8.6-osm.109
             destinationfilename = tmpTrainsFolder + zug.BuchfahrplanRohDatei.NameOnly;
 
             try
@@ -5091,7 +5103,7 @@ Keine Erklärungen außerhalb des JSON.
 
     //---------------------------------------------------------------------
     // Version using the F.Schn. xml-parser
-    public string BuildTempTimeTable2(ZusiKlassenLib2.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename)
+    public string BuildTempTimeTable2(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename) // 8.8.6-osm.109
     {
       _log.Debug("BuildTempTimeTable2 called for Selected_Train=" + (Selected_Train != null ? Selected_Train.Nummer : "null") + " and timeTable=" + (timeTable != null ? timeTable.Name : "null"));
       string result = null;
@@ -5481,7 +5493,7 @@ Keine Erklärungen außerhalb des JSON.
     //---------------------------------------------------------------------
     // used to create and save optimised timetable (e.g. if train or loco is replaced)
 
-    public void BuildTempTimeTable3(ZusiKlassenLib2.Fahrplan.Zug Selected_Train, TimeTable timeTable)
+    public void BuildTempTimeTable3(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable) // 8.8.6-osm.109
     {
       _log.Debug("BuildTempTimeTable3 called for Selected_Train=" + (Selected_Train != null ? Selected_Train.Nummer : "null") + " and timeTable=" + (timeTable != null ? timeTable.Name : "null"));
 
@@ -5495,7 +5507,7 @@ Keine Erklärungen außerhalb des JSON.
       string[] array2 = Selected_Train.FahrplanDatei.Dateiname.Split('\\');
       if (array2.Length >= 2)
       {
-        tmpBaseFolder = ZusiKlassenLib2.Zusi.DataPath[4] + array2[0] + @"\" + array2[1] + @"\" + array2[2] + @"\";
+        tmpBaseFolder = ZusiKlassenLib.Zusi.DataPath[4] + array2[0] + @"\" + array2[1] + @"\" + array2[2] + @"\"; // 8.8.6-osm.109
         //tmpBaseFolder = Zusi.DataPath[2] + @"Temp\ZusiStart\Replacementrains\";
         tmpTrainsFolder = tmpBaseFolder + array2[3].Remove(array2[3].Length - 4) + @"\";
       }
@@ -5541,7 +5553,7 @@ Keine Erklärungen außerhalb des JSON.
       // temporary timetable name
       DataPathType dtp = DataPathType.Unknown;
       tmpTimeTableName = string.Format("{0}{1}.fpn", tmpBaseFolder, tmpTimeTableName);
-      string tmpStrippedTimeTableName = ZusiKlassenLib2.Zusi.GetRelativePathOf(tmpTimeTableName, ref dtp);
+      string tmpStrippedTimeTableName = ZusiKlassenLib.Zusi.GetRelativePathOf(tmpTimeTableName, ref dtp); // 8.8.6-osm.109
 
       // clone temporary timetable from source
       //TimeTable testTimeTable = new(null, CurrentTimeTableFile.Root, false);
@@ -5549,7 +5561,7 @@ Keine Erklärungen außerhalb des JSON.
 
       // Fahrplandatei im Buchfahrplan
       dtp = DataPathType.Unknown;
-      string orgRelativeTimetableName = ZusiKlassenLib2.Zusi.GetRelativePathOf(selectedTimeTableFilename, ref dtp);
+      string orgRelativeTimetableName = ZusiKlassenLib.Zusi.GetRelativePathOf(selectedTimeTableFilename, ref dtp); // 8.8.6-osm.109
 
       _allTimeTableTrains.Clear();
       //foreach (var g in AllTrains

@@ -1,4 +1,5 @@
-﻿using System;
+﻿// LocoReplacementDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -13,9 +14,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using ZusiKlassenLib2.Cab;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using ZusiMeterGaugesLib.Gauges;
 using ZusiStart.Classes;
 using ZusiStart.Data;

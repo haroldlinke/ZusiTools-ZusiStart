@@ -1,4 +1,5 @@
-﻿// PictureManager.cs - Version: 8.8.4-osm.24 (2026-11-25) - CacheDateiname/LadeCacheBild fuer den Aufbau der Lokliste im Hintergrund
+﻿// PictureManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// PictureManager.cs - Version: 8.8.4-osm.24 (2026-11-25) - CacheDateiname/LadeCacheBild fuer den Aufbau der Lokliste im Hintergrund
 using log4net;
 using Microsoft.VisualBasic.Logging;
 using Sovoma;
@@ -10,13 +11,13 @@ using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Navigation;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.TimeTable;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
 using ZusiPicLib;
-using ZusiKlassenLib2.Vehicle;
-using ZusiKlassenLib2.Fahrplan;
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 using System.Windows.Media.Imaging;
 using System.Windows;
 using System.Xml.Linq;
@@ -220,7 +221,7 @@ namespace ZusiStart.Miscellaneous
         {
           if (popup_message != null)
             popup_message.Show();
-          string Arbeitsverzeichnis = ZusiKlassenLib2.Zusi.DataPath[0];
+          string Arbeitsverzeichnis = ZusiKlassenLib.Zusi.DataPath[0]; // 8.8.6-osm.109
           string cachefilename = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben).ToLower();
           string ls3_filename = fv.DateiAussenansicht.Dateiname;
           string ls3_filenamepath = Arbeitsverzeichnis + "\\" + ls3_filename;
@@ -308,7 +309,7 @@ namespace ZusiStart.Miscellaneous
         string cachefilename = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben + (!gedreht ? "-s2" : "-s1")).ToLower();
         string ls3_filename = fv.DateiAussenansicht.Dateiname;
 
-        string Arbeitsverzeichnis = ZusiKlassenLib2.Zusi.DataPath[0];
+        string Arbeitsverzeichnis = ZusiKlassenLib.Zusi.DataPath[0]; // 8.8.6-osm.109
         string[] ZusiDataDirs = { Arbeitsverzeichnis };
         string DateiNameRelativ = ls3_filename;
         NativeMethods.ls3Ansicht mode = NativeMethods.ls3Ansicht.Seitenansicht;

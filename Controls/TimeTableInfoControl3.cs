@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// TimeTableInfoControl3.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using log4net;
 using Sovoma.WPF;// Utilities;
 using Sovoma;
 using System;
@@ -10,10 +11,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using ZusiStart.Miscellaneous;
 using System.IO;
 //using System.Drawing;
@@ -28,7 +29,7 @@ using ZusiStart.Dialogs;
 using Microsoft.VisualBasic.Logging;
 using ZusiStart.Data;
 using static System.Net.Mime.MediaTypeNames;
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 using CommunityToolkit.Mvvm.Input;
 using System.Windows.Input;
 

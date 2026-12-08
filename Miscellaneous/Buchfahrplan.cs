@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// Buchfahrplan.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using log4net;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -434,8 +435,8 @@ namespace ZusiBuchfahrplanlib
 
     public List<Bitmap> show_Buchfahrplan2(string fileName, string buchfahrplanDll)
     {
-      ZusiKlassenLib2.DataPathType _dataPath = ZusiKlassenLib2.DataPathType.Unknown;
-      string nativestandards_csv_file = ZusiKlassenLib2.Zusi.GetAbsolutePathOf(@"\..\_InstSetup\lib\timetable\lib\NativeStandards.csv",ref _dataPath);
+      ZusiKlassenLib.DataPathType _dataPath = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
+      string nativestandards_csv_file = ZusiKlassenLib.Zusi.GetAbsolutePathOf(@"\..\_InstSetup\lib\timetable\lib\NativeStandards.csv",ref _dataPath); // 8.8.6-osm.109
 
       ZusiCLIProject.FileLibrary.Zusi3.BuchfahrplanCreationEntryPoints.BuchfahrplanCreationEpoche.ManualInitNativeStandardsFileName(nativestandards_csv_file);
       
@@ -449,7 +450,7 @@ namespace ZusiBuchfahrplanlib
       var epoche = ZusiCLIProject.FileLibrary.Zusi3.BuchfahrplanCreationEntryPoints.BuchfahrplanCreationEpoche.CreateByDllPfadLikeWrittenInTrnFiles(buchfahrplanDLL_name);
       var logging = new List<string>();
 
-      string workingdir = ZusiKlassenLib2.Zusi.DataPath[ZusiKlassenLib2.DataPathType.Official];
+      string workingdir = ZusiKlassenLib.Zusi.DataPath[ZusiKlassenLib.DataPathType.Official]; // 8.8.6-osm.109
       var context = epoche.CreateRenderingContext(workingdir, 
         fileName,  
         null,

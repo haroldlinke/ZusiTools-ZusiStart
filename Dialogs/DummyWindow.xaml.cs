@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// DummyWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using log4net;
 using Sovoma;
 using System;
 using System.Collections.Generic;
@@ -22,9 +23,9 @@ using System.Windows.Media.Media3D;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Landscape;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Landscape; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 
 namespace ZusiStart
 {

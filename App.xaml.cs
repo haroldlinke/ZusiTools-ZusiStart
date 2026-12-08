@@ -1,4 +1,6 @@
-﻿// App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
+﻿// App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
+// App.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
 // App.xaml.cs - Version: 8.8.5-osm.93 (2026-12-02) - Fehler 'menuSite': Fokus abweisen, wenn ein Menue ohne Fenster im Weg liegt; Rueckfallebene in DispatcherUnhandledException mit Log des Fokus-Wegs
 // App.xaml.cs - Version: 8.8.5-osm.92 (2026-12-02) - Fokus fuer Menues ohne Fenster abweisen (Fehler 'menuSite' beim Klick auf den Reiter RouteGraph)
 // App.xaml.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
@@ -17,7 +19,7 @@ using System.Windows;
 using System.Windows.Input; // 8.8.5-osm.92
 using System.Windows.Media; // 8.8.5-osm.93
 using System.Text; // 8.8.5-osm.93
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 using ZusiStart.Data;
 
 namespace ZusiStart
@@ -38,6 +40,7 @@ namespace ZusiStart
       EventManager.RegisterClassHandler(typeof(UIElement), Keyboard.PreviewGotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(Fokus_PreviewGotKeyboardFocus), true); // 8.8.5-osm.93
       DispatcherUnhandledException += App_DispatcherUnhandledException; // 8.8.5-osm.93
       ZusiMeter.ZusiMeterHost.Current = new ZusiStart.Data.ZusiStartZusiMeterHost(); // ZusiMeterControl (Bibliothek ZusiMeterLib) an die ZusiStart-Optionen anbinden // 8.8.6-osm.108
+      ZusiCLIProject.Routegraph2.RoutegraphHost.Current = new ZusiStart.Data.ZusiStartRoutegraphHost(); // Routegraph (Bibliothek Routegraph2Lib) an ZusiStart anbinden // 8.8.6-osm.110
       // setup log4net
       //GlobalContext.Properties["LogPath"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
       //log4net.Config.XmlConfigurator.Configure();

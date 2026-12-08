@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// HttpMiniServer.txt - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using log4net;
 using Sovoma;
 using System;
 using System.Collections.Generic;
@@ -11,7 +12,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 using ZusiStart.Data;
 
 namespace ZusiStart.Miscellaneous

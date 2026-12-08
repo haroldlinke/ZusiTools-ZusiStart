@@ -1,4 +1,5 @@
-﻿// PictureManager2.cs - Version: 8.8.4-osm.20 (2026-11-25) - Cache-Schluessel des Zugbilds enthaelt Drehung, SA-Schaltung, Lichter, Variantenindex und Zugrichtung
+﻿// PictureManager2.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// PictureManager2.cs - Version: 8.8.4-osm.20 (2026-11-25) - Cache-Schluessel des Zugbilds enthaelt Drehung, SA-Schaltung, Lichter, Variantenindex und Zugrichtung
 using log4net;
 using Microsoft.VisualBasic.Logging;
 using Sovoma;
@@ -20,12 +21,12 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Xml.Linq;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.TimeTable;
-using ZusiKlassenLib2.Vehicle;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
+using ZusiKlassenLib.Vehicle; // 8.8.6-osm.109
 using ZusiPicLib;
 using ZusiStart.Data;
 using ZusiStart.Miscellaneous;
@@ -260,7 +261,7 @@ namespace ZusiStart.Miscellaneous
 
         if (popup_message != null)
           popup_message.Show();
-        string Arbeitsverzeichnis = ZusiKlassenLib2.Zusi.DataPath[0];
+        string Arbeitsverzeichnis = ZusiKlassenLib.Zusi.DataPath[0]; // 8.8.6-osm.109
         string cachefilename = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben).ToLower();
         string ls3_filename = fv.DateiAussenansicht.Dateiname;
         string ls3_filenamepath = Arbeitsverzeichnis + "\\" + ls3_filename;
@@ -427,7 +428,7 @@ namespace ZusiStart.Miscellaneous
         {
           if (popup_message != null)
             popup_message.Show();
-          string Arbeitsverzeichnis = ZusiKlassenLib2.Zusi.DataPath[0];
+          string Arbeitsverzeichnis = ZusiKlassenLib.Zusi.DataPath[0]; // 8.8.6-osm.109
           //string cachefilename = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben).ToLower();
           string cachefilename = filename;
           //string ls3_filename = fv.DateiAussenansicht.Dateiname;
@@ -507,7 +508,7 @@ namespace ZusiStart.Miscellaneous
         {
           if (popup_message != null)
             popup_message.Show();
-          string Arbeitsverzeichnis = ZusiKlassenLib2.Zusi.DataPath[0];
+          string Arbeitsverzeichnis = ZusiKlassenLib.Zusi.DataPath[0]; // 8.8.6-osm.109
           string cachefilename = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben).ToLower();
           string ls3_filename = fv.DateiAussenansicht.Dateiname;
           string ls3_filenamepath = Arbeitsverzeichnis + "\\" + ls3_filename;
@@ -595,7 +596,7 @@ namespace ZusiStart.Miscellaneous
         string cachefilename = string.Format("{0}-{1}-{2}", fzg.Name, fv.IDHaupt, fv.IDNeben + (!gedreht ? "-s2" : "-s1")).ToLower();
         string ls3_filename = fv.DateiAussenansicht.Dateiname;
 
-        string Arbeitsverzeichnis = ZusiKlassenLib2.Zusi.DataPath[0];
+        string Arbeitsverzeichnis = ZusiKlassenLib.Zusi.DataPath[0]; // 8.8.6-osm.109
         string[] ZusiDataDirs = { Arbeitsverzeichnis };
         string DateiNameRelativ = ls3_filename;
         NativeMethods.ls3Ansicht mode = NativeMethods.ls3Ansicht.Seitenansicht;

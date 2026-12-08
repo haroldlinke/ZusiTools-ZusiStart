@@ -1,4 +1,5 @@
 ﻿#define WITH_TIMETABLE
+// RecentTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // RecentTrain.cs - Version: 8.8.4-osm.22 (2026-11-25) - Favoriten-Gruppen (Eigenschaft Gruppe, gespeichert als <gruppe>)
 
 using Sovoma;
@@ -12,10 +13,10 @@ using System.Xml;
 using System.Xml.Linq;
 using System.Windows;
 using ZusiDisplayLib;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.TimeTable;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
 using ZusiStart.Data;
 using log4net;
 

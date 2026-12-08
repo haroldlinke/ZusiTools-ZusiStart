@@ -1,3 +1,4 @@
+// MainWindow.Roundtrip.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // MainWindow.Roundtrip.cs - Version: 8.8.4-osm.40 (2026-11-27) - neu: Menue Tools > "Fahrplandateien prüfen (Lesen/Schreiben)…"
 // Name:        MainWindow.Roundtrip.cs
 // Path:        MainWindow.Roundtrip.cs
@@ -15,8 +16,8 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Common;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
 
 namespace ZusiStart
 {

@@ -1,4 +1,5 @@
-﻿// BeadsControl.cs - Version: 8.8.4-osm.77 (2026-11-30) - rote Betriebsstellen: Namen aus dem Zugfahrplan (Betrst) statt nur aus dem Buchfahrplan
+﻿// BeadsControl.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// BeadsControl.cs - Version: 8.8.4-osm.77 (2026-11-30) - rote Betriebsstellen: Namen aus dem Zugfahrplan (Betrst) statt nur aus dem Buchfahrplan
 // BeadsControl.cs - Version: 8.8.4-osm.75 (2026-11-30) - Betriebsstellen fuer den Routegraph nur noch vom ausgewaehlten Zug (UebertrageBetriebsstellen), nicht von jeder Favoriten-Zeile
 // BeadsControl.cs - Version: 8.8.4-osm.44 (2026-11-27) - kein NullReferenceException mehr, wenn nach einer Suche kein Zug ausgewaehlt ist
 using log4net;
@@ -24,8 +25,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Fahrplan;
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 using ZusiStart.Data;
 
 namespace ZusiStart.Controls

@@ -1,4 +1,5 @@
-﻿using GMap.NET;
+﻿// TabItemViewModel.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using GMap.NET;
 using GMap.NET.WindowsPresentation;
 using Microsoft.VisualBasic.Logging;
 using Microsoft.Web.WebView2.Core;
@@ -10,9 +11,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ZusiCLIProject.Routegraph2;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Cab;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
 using ZusiStart.Controls;
 using ZusiStart.Data;
 using ZusiStart.Miscellaneous;

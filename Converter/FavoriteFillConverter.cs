@@ -1,4 +1,5 @@
-﻿using System;
+﻿// FavoriteFillConverter.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -16,7 +17,7 @@ namespace ZusiStart.Converter
   {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-      var train = value as ZusiKlassenLib2.Fahrplan.Zug;
+      var train = value as ZusiKlassenLib.Fahrplan.Zug; // 8.8.6-osm.109
       string timeTablefilename = train.FahrplanDatei.FullPath;
       RecentTrain rt = new(train, timeTablefilename);
       var favorites = parameter as RecentTrainsCollection;

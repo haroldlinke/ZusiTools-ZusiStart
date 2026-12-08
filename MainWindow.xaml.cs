@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.105 (2026-12-06) - Zugauswahl beim Wechsel des Fenster-Layouts nicht zuruecksetzen
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+// MainWindow.xaml.cs - Version: 8.8.6-osm.105 (2026-12-06) - Zugauswahl beim Wechsel des Fenster-Layouts nicht zuruecksetzen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - beim Beenden nach ungespeichertem Layout im Reiter "ZusiMeterApp" fragen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - "Alle Fenster öffnen" holt auch den Reiter "ZusiMeter" zurueck
 // MainWindow.xaml.cs - Version: 8.8.4-osm.86 (2026-12-01) - "Alle Fenster öffnen" holt auch einen geschlossenen/abgedockten Routegraph zurueck
@@ -76,12 +77,12 @@ using ZusiCLIProject.Routegraph2;
 using ZusiCLIProject.Zusi3Fahrschule2;
 using ZusiDisplayLib;
 using ZusiFahrpultLib;
-using ZusiKlassenLib2;
-using ZusiKlassenLib2.Buchfahrplan;
-using ZusiKlassenLib2.Cab;
-using ZusiKlassenLib2.Common;
-using ZusiKlassenLib2.Fahrplan;
-using ZusiKlassenLib2.TimeTable;
+using ZusiKlassenLib; // 8.8.6-osm.109
+using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.Cab; // 8.8.6-osm.109
+using ZusiKlassenLib.Common; // 8.8.6-osm.109
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
+using ZusiKlassenLib.TimeTable; // 8.8.6-osm.109
 using ZusiMeterGaugesLib;
 using ZusiMeterGaugesLib.Gauges;
 using ZusiMeterGaugesLib.Interfaces;
@@ -4969,7 +4970,7 @@ setTimeout(() => {
             System.Windows.Point point = selectedItem.TimeTable.Utm.ToLatLon();
             UpdateMarkerPosition(point.Y, point.X);
             _log.Debug("Updated marker position to " + point.Y.ToString() + "," + point.X.ToString());
-            ZusiKlassenLib2.Common.UTM fplUtm = selectedItem.TimeTable.Utm;                // 8.8.4-osm.51
+            ZusiKlassenLib.Common.UTM fplUtm = selectedItem.TimeTable.Utm;                // 8.8.4-osm.51 // 8.8.6-osm.109
             if (fplUtm != null && fplUtm.Zone != 0)                                        // 8.8.4-osm.51
               RouteGraphControl?.ZentriereAufUtm(fplUtm.WE, fplUtm.NS, fplUtm.Zone);       // 8.8.4-osm.51 auch im ZUSI-Routegraph
             //UpdateRailwayOverlay(point.Y, point.X);

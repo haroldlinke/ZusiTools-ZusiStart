@@ -1,8 +1,9 @@
-﻿using IpcCommLib;
+﻿// Simulator.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+using IpcCommLib;
 using Sovoma;
 using System.IO;
 using System.Linq;
-using ZusiKlassenLib2;
+using ZusiKlassenLib; // 8.8.6-osm.109
 
 namespace ZusiStart.Connection
 {
