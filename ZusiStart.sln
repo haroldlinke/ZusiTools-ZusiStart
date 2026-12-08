@@ -5,22 +5,42 @@ VisualStudioVersion = 17.11.35219.272
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZusiStart", "ZusiStart.csproj", "{C674233D-37A7-414B-8ACC-ED60E0452C80}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Routegraph2Lib", "Routegraph2Lib\Routegraph2Lib.csproj", "{D940F1EB-D538-4139-9200-08A08ED0C8E6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
 		Release|x64 = Release|x64
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Debug|x64.ActiveCfg = Debug|x64
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Debug|x64.Build.0 = Debug|x64
+		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Debug|x86.Build.0 = Debug|Any CPU
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Release|x64.ActiveCfg = Release|x64
 		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Release|x64.Build.0 = Release|x64
+		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Release|x86.ActiveCfg = Release|Any CPU
+		{C674233D-37A7-414B-8ACC-ED60E0452C80}.Release|x86.Build.0 = Release|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Debug|x64.Build.0 = Debug|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Debug|x86.Build.0 = Debug|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Release|x64.ActiveCfg = Release|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Release|x64.Build.0 = Release|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Release|x86.ActiveCfg = Release|Any CPU
+		{D940F1EB-D538-4139-9200-08A08ED0C8E6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

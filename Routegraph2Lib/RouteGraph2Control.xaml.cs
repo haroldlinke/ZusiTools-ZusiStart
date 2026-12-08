@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+// RouteGraph2Control.xaml.cs
 // Version: 8.8.5-osm.94 (2026-12-03) - Klick auf den Reiter RouteGraph: Abdocken bis zum Loslassen der Maustaste gesperrt (Reiter sprang als Fenster heraus)
 // Version: 8.8.5-osm.91 (2026-12-02) - Fahrplan-Routegraph beim Klick auf den Reiter erst nach dem Loslassen der Maustaste erstellen (Fehler 'menuSite', Reiter wurde zum Fenster)
 // Version: 8.8.4-osm.87 (2026-12-01) - Visualisierung und "Gleise ohne Gleisfunktion zeigen" werden gespeichert und beim Start wiederhergestellt
@@ -37,7 +38,7 @@
 // Version: 8.8.4-osm.1 (2026-11-23) - Menue/Einstellungen fuer OpenStreetMap-Hintergrund
 using AvalonDock.Layout;
 using log4net;
-using Microsoft.VisualBasic.Logging;
+//using Microsoft.VisualBasic.Logging; // 8.8.6-osm.110
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -63,10 +64,10 @@ using Z8Routegraph2n;
 //using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
-using ZusiStart.Data;
-using ZusiStart.Miscellaneous;
+//using ZusiStart.Data; // 8.8.6-osm.110
+//using ZusiStart.Miscellaneous; // 8.8.6-osm.110
 //using ZusiMeter.Data;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
+//using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window; // 8.8.6-osm.110
 //using static ZusiCLIProject.FileLibrary.Zusi3.Strecke; // 8.8.4-osm.65
 
 namespace ZusiCLIProject.Routegraph2
@@ -80,8 +81,12 @@ namespace ZusiCLIProject.Routegraph2
 
     private static bool routegraphinit = false;
 
+    /// <summary>Zuletzt erzeugter Routegraph (Ziel fuer "Zug folgen" des Zugmarkers).</summary> // 8.8.6-osm.110
+    public static RouteGraph2Control? Aktiv { get; private set; } // 8.8.6-osm.110
+
     public RouteGraph2Control()
     {
+      Aktiv = this; // 8.8.6-osm.110
       isInCtor = true;
       InitializeComponent();
       //DefaultTitel = this.Title;
@@ -93,26 +98,26 @@ namespace ZusiCLIProject.Routegraph2
       //GleisfunktionMenuItem.IsChecked = true; **Test**
       //KeineMenuItem.IsChecked = true; // 8.8.4-osm.87
       // 8.8.4-osm.87: gespeicherte Visualisierung wiederherstellen ("optimierte Streckenmodule" haengt vom Fahrplan ab -> nicht)
-      GleisfunktionMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_GleiseOhneGleisfunktion;
+      GleisfunktionMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_GleiseOhneGleisfunktion; // 8.8.6-osm.110
       var gespeicherteVisualisierung = VisualisierungMenu.Items.OfType<MenuItem>()
         .FirstOrDefault(m => m.IsCheckable && m != GleisfunktionMenuItem && m != StreckenModulMenuItem
-                             && m.Name == ZusiStart.Properties.Settings.Default.RG_Visualisierung);
+                             && m.Name == RoutegraphHost.Einstellungen.RG_Visualisierung); // 8.8.6-osm.110
       (gespeicherteVisualisierung ?? KeineMenuItem).IsChecked = true;
 
       // 8.8.4-osm.4: "neu laden" nur anbieten, wenn bereits ein ZUSI-Netz zwischengespeichert ist
       ReloadZusiMenuItem.Visibility = (s_zusiNetzCache != null) ? Visibility.Visible : Visibility.Collapsed;
 
-      SignaleImZusiNetzMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_SignaleImZusiNetz; // 8.8.4-osm.5
-      ZugFolgenMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_ZugFolgen; // 8.8.4-osm.6
-      AutoErzeugenMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_AutoErzeugen; // 8.8.4-osm.9
+      SignaleImZusiNetzMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_SignaleImZusiNetz; // 8.8.4-osm.5 // 8.8.6-osm.110
+      ZugFolgenMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_ZugFolgen; // 8.8.4-osm.6 // 8.8.6-osm.110
+      AutoErzeugenMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_AutoErzeugen; // 8.8.4-osm.9 // 8.8.6-osm.110
       // 8.8.4-osm.14: gespeicherte Ansicht-Optionen wiederherstellen (Handler laufen, kehren aber wegen isInCtor vor dem Neuzeichnen zurueck)
-      BetriebsstellennamenMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_Betriebsstellennamen;
-      BetriebsstellennamenRotMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_BetriebsstellenRot;
-      NurBahnhoefeMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_NurBahnhoefe;
-      BahnsteigeMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_Bahnsteige; // 8.8.4-osm.67
-      CacheMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_Cache;           // 8.8.4-osm.73
-      VorladenMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_NetzVorladen;  // 8.8.4-osm.80
-      FahrplanRoutegraphMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_FahrplanRoutegraph; // 8.8.4-osm.81
+      BetriebsstellennamenMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_Betriebsstellennamen; // 8.8.6-osm.110
+      BetriebsstellennamenRotMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_BetriebsstellenRot; // 8.8.6-osm.110
+      NurBahnhoefeMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_NurBahnhoefe; // 8.8.6-osm.110
+      BahnsteigeMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_Bahnsteige; // 8.8.4-osm.67 // 8.8.6-osm.110
+      CacheMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_Cache;           // 8.8.4-osm.73 // 8.8.6-osm.110
+      VorladenMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_NetzVorladen;  // 8.8.4-osm.80 // 8.8.6-osm.110
+      FahrplanRoutegraphMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_FahrplanRoutegraph; // 8.8.4-osm.81 // 8.8.6-osm.110
       ErstelleFahrplanMenuItem.Visibility = FahrplanRoutegraphMenuItem.IsChecked ? Visibility.Visible : Visibility.Collapsed; // 8.8.4-osm.81
       AktualisiereLinienMenueTitel(); // 8.8.4-osm.82
       m_streckeView.ScrollChanged += (s, e) => PlaneAnsichtMerken();                       // 8.8.4-osm.76
@@ -128,20 +133,20 @@ namespace ZusiCLIProject.Routegraph2
       m_streckeView.SizeChanged += (s, e) => ZeigeZoom();                                  // 8.8.4-osm.79
       ZeigeZoomTasten();                                                                   // 8.8.4-osm.79
       ZeigeZoom();                                                                         // 8.8.4-osm.79
-      DataManager.BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged += (s, e) => PlaneBetriebsstellenFaerben(); // 8.8.4-osm.78
+      RoutegraphDaten.Instance.Betriebsstellen.CollectionChanged += (s, e) => PlaneBetriebsstellenFaerben(); // 8.8.4-osm.78 // 8.8.6-osm.110
       Dispatcher.ShutdownStarted += (s, e) => SpeichereAnsicht();                          // 8.8.4-osm.76
       RoutegraphCache.Aktiv = CacheMenuItem.IsChecked;                                     // 8.8.4-osm.73
       m_streckeView.RechtsKlick += StreckeView_RechtsKlick;                               // 8.8.4-osm.67
       BaueLinienMenue(LinienFahrplanMenu, false); // 8.8.4-osm.17
       BaueLinienMenue(LinienZusiMenu, true);      // 8.8.4-osm.17
       m_zeigeBetriebsstellen = BetriebsstellennamenMenuItem.IsChecked;
-      DataManager.BetriebsstellenManager.betriebstelle_in_rot = BetriebsstellennamenRotMenuItem.IsChecked;
-      ZugZentriertMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_ZugZentriert; // 8.8.4-osm.7
+      RoutegraphDaten.betriebstelle_in_rot = BetriebsstellennamenRotMenuItem.IsChecked; // 8.8.6-osm.110
+      ZugZentriertMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_ZugZentriert; // 8.8.4-osm.7 // 8.8.6-osm.110
       ZugZentriertMenuItem.IsEnabled = ZugFolgenMenuItem.IsChecked; // 8.8.4-osm.7
 
       // 8.8.4-osm.1: OSM-Hintergrund aus den Einstellungen uebernehmen
-      SetzeOsmDeckkraftHaken(ZusiStart.Properties.Settings.Default.RG_OsmDeckkraft);
-      OsmHintergrundMenuItem.IsChecked = ZusiStart.Properties.Settings.Default.RG_OsmHintergrund;
+      SetzeOsmDeckkraftHaken(RoutegraphHost.Einstellungen.RG_OsmDeckkraft); // 8.8.6-osm.110
+      OsmHintergrundMenuItem.IsChecked = RoutegraphHost.Einstellungen.RG_OsmHintergrund; // 8.8.6-osm.110
       WendeOsmEinstellungAn();
       isInCtor = false;
 
@@ -224,12 +229,12 @@ namespace ZusiCLIProject.Routegraph2
       {
         if (!routegraphinit)
         {
-          var layout = DataManager.Instance.main_window.DockManager.Layout;
+          var layout = RoutegraphHost.Current.DockManager?.Layout; // 8.8.6-osm.110
 
           var routeGraphAnchorable =
-              layout.Descendents()
+              layout?.Descendents() // 8.8.6-osm.110
                     .OfType<LayoutAnchorable>()
-                    .FirstOrDefault(a => a.Content == DataManager.Instance.main_window.RouteGraphControl);
+                    .FirstOrDefault(a => ReferenceEquals(a.Content, this)); // 8.8.6-osm.110
 
           if (routeGraphAnchorable != null)
           {
@@ -242,34 +247,34 @@ namespace ZusiCLIProject.Routegraph2
         }
 
         // 8.8.4-osm.9: beim Oeffnen des Reiters nur noch automatisch erzeugen, wenn die Option eingeschaltet ist
-        if (!ZusiStart.Properties.Settings.Default.RG_AutoErzeugen && !m_erzeugeAufAnforderung)
+        if (!RoutegraphHost.Einstellungen.RG_AutoErzeugen && !m_erzeugeAufAnforderung) // 8.8.6-osm.110
           return;
         // 8.8.4-osm.81: ohne Fahrplan-Routegraph nichts automatisch erzeugen
-        if (!ZusiStart.Properties.Settings.Default.RG_FahrplanRoutegraph && !m_erzeugeAufAnforderung)
+        if (!RoutegraphHost.Einstellungen.RG_FahrplanRoutegraph && !m_erzeugeAufAnforderung) // 8.8.6-osm.110
           return;
 
         // 8.8.5-osm.91: Beim Klick auf den Reiter ist die Maustaste hier noch gedrueckt. Das Fortschrittsfenster schiebt sich
         // unter die Maus, AvalonDock haelt das fuer ein Ziehen des Reiters und macht ein schwebendes Fenster daraus
         // (beim Umhaengen des Menues: "Value cannot be null (Parameter 'menuSite')"). Deshalb erst nach dem Loslassen erstellen.
-        if (DataManager.Instance.routeGraphOpenFile != "" && !m_erzeugeAufAnforderung                             // 8.8.5-osm.91
+        if (RoutegraphDaten.Instance.routeGraphOpenFile != "" && !m_erzeugeAufAnforderung                             // 8.8.5-osm.91 // 8.8.6-osm.110
             && System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None)              // 8.8.5-osm.91
         {                                                                                                           // 8.8.5-osm.91
           ErzeugeNachMausLoslassen();                                                                               // 8.8.5-osm.91
           return;                                                                                                   // 8.8.5-osm.91
         }                                                                                                           // 8.8.5-osm.91
 
-        if (DataManager.Instance.routeGraphOpenFile != "")
+        if (RoutegraphDaten.Instance.routeGraphOpenFile != "") // 8.8.6-osm.110
         {
           routegraphinit = true;
-          m_letzterFahrplan = DataManager.Instance.routeGraphOpenFile; // 8.8.4-osm.9
-          ModulOeffnen([DataManager.Instance.routeGraphOpenFile]);
+          m_letzterFahrplan = RoutegraphDaten.Instance.routeGraphOpenFile; // 8.8.4-osm.9 // 8.8.6-osm.110
+          ModulOeffnen([RoutegraphDaten.Instance.routeGraphOpenFile]); // 8.8.6-osm.110
           
-          var layout = DataManager.Instance.main_window.DockManager.Layout;
+          var layout = RoutegraphHost.Current.DockManager?.Layout; // 8.8.6-osm.110
 
           var routeGraphAnchorable =
-              layout.Descendents()
+              layout?.Descendents() // 8.8.6-osm.110
                     .OfType<LayoutAnchorable>()
-                    .FirstOrDefault(a => a.Content == DataManager.Instance.main_window.RouteGraphControl);
+                    .FirstOrDefault(a => ReferenceEquals(a.Content, this)); // 8.8.6-osm.110
 
           if (routeGraphAnchorable != null)
           {
@@ -280,7 +285,7 @@ namespace ZusiCLIProject.Routegraph2
             routeGraphAnchorable.CanDockAsTabbedDocument = false; 
           }
 
-          DataManager.Instance.routeGraphOpenFile = "";
+          RoutegraphDaten.Instance.routeGraphOpenFile = ""; // 8.8.6-osm.110
         }
 
       }
@@ -304,7 +309,7 @@ namespace ZusiCLIProject.Routegraph2
           await Task.Delay(50);
         await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
         Log.Info($"Routegraph: Erstellen nach Loslassen der Maustaste ({sw.ElapsedMilliseconds} ms gewartet)");
-        if (IsLoaded && DataManager.Instance.routeGraphOpenFile != "")
+        if (IsLoaded && RoutegraphDaten.Instance.routeGraphOpenFile != "") // 8.8.6-osm.110
           RouteGraph2Control_Loaded(this, new RoutedEventArgs());
       }
       catch (Exception ex)
@@ -328,7 +333,7 @@ namespace ZusiCLIProject.Routegraph2
     { // 8.8.5-osm.94
       if (s_reiterKlickAngemeldet) // 8.8.5-osm.94
         return; // 8.8.5-osm.94
-      var dock = DataManager.Instance.main_window?.DockManager; // 8.8.5-osm.94
+      var dock = RoutegraphHost.Current.DockManager; // 8.8.5-osm.94 // 8.8.6-osm.110
       if (dock == null) // 8.8.5-osm.94
         return; // 8.8.5-osm.94
       dock.PreviewMouseLeftButtonDown += DockManager_PreviewMouseLeftButtonDown; // 8.8.5-osm.94
@@ -390,9 +395,9 @@ namespace ZusiCLIProject.Routegraph2
     private void OnGenerateRouteGraph(object sender, RoutedEventArgs e)
     {
       // 8.8.4-osm.9: ohne neu gewaehlten Fahrplan den zuletzt erzeugten nochmal verwenden
-      if (string.IsNullOrEmpty(DataManager.Instance.routeGraphOpenFile))
-        DataManager.Instance.routeGraphOpenFile = m_letzterFahrplan;
-      if (string.IsNullOrEmpty(DataManager.Instance.routeGraphOpenFile))
+      if (string.IsNullOrEmpty(RoutegraphDaten.Instance.routeGraphOpenFile)) // 8.8.6-osm.110
+        RoutegraphDaten.Instance.routeGraphOpenFile = m_letzterFahrplan; // 8.8.6-osm.110
+      if (string.IsNullOrEmpty(RoutegraphDaten.Instance.routeGraphOpenFile)) // 8.8.6-osm.110
       {
         System.Windows.Forms.MessageBox.Show("Bitte zuerst in der Zugliste einen Fahrplan auswählen.", "Generate RouteGraph");
         return;
@@ -411,7 +416,7 @@ namespace ZusiCLIProject.Routegraph2
     // 8.8.4-osm.9: true = Einstellung sofort anwenden (neu zeichnen); false = nur merken und Hinweis anzeigen
     private bool AutomatischNeuZeichnen()
     {
-      if (ZusiStart.Properties.Settings.Default.RG_AutoErzeugen)
+      if (RoutegraphHost.Einstellungen.RG_AutoErzeugen) // 8.8.6-osm.110
         return true;
       if (m_streckeScene != null && m_hinweisVeraltet != null)
         m_hinweisVeraltet.Visibility = Visibility.Visible;
@@ -451,8 +456,8 @@ namespace ZusiCLIProject.Routegraph2
         bool gross = m_streckennetz.Count > 50;
         if (gross) // beim grossen Netz dauert der Aufbau spuerbar
         {
-          overlay = new BusyOverlayWindow { Owner = DataManager.Instance.main_window };
-          overlay.Message = LocalizationManager.Translate("Routegraph wird neu gezeichnet");
+          overlay = new BusyOverlayWindow { Owner = RoutegraphHost.Current.HauptFenster }; // 8.8.6-osm.110
+          overlay.Message = RoutegraphHost.Current.Uebersetze("Routegraph wird neu gezeichnet"); // 8.8.6-osm.110
           overlay.Show();
           await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
         }
@@ -480,8 +485,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_AutoErzeugen = AutoErzeugenMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_AutoErzeugen = AutoErzeugenMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
     }
 
     // 8.8.4-osm.4: Zwischenspeicher fuer das komplette ZUSI-Streckennetz (gilt fuer die laufende Sitzung)
@@ -670,8 +675,8 @@ namespace ZusiCLIProject.Routegraph2
       AktualisiereLinienMenueTitel(); // 8.8.4-osm.82
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_FahrplanRoutegraph = FahrplanRoutegraphMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_FahrplanRoutegraph = FahrplanRoutegraphMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
     }
 
     // 8.8.4-osm.81: Hinweis "Routegraph wird erstellt..." auf der Kartenflaeche
@@ -684,8 +689,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_NetzVorladen = VorladenMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_NetzVorladen = VorladenMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
     }
 
     /// <summary>
@@ -695,7 +700,7 @@ namespace ZusiCLIProject.Routegraph2
     /// </summary>
     public async void LadeZusiNetzImHintergrund()
     {
-      if (!ZusiStart.Properties.Settings.Default.RG_NetzVorladen || s_zusiNetzCache != null || s_vorladenLaeuft)
+      if (!RoutegraphHost.Einstellungen.RG_NetzVorladen || s_zusiNetzCache != null || s_vorladenLaeuft) // 8.8.6-osm.110
         return;
       s_vorladenLaeuft = true;
       try
@@ -796,7 +801,7 @@ namespace ZusiCLIProject.Routegraph2
 
     private LayoutAnchorable? RouteGraphAnchorable()
     {
-      var dock = DataManager.Instance.main_window?.DockManager;
+      var dock = RoutegraphHost.Current.DockManager; // 8.8.6-osm.110
       return dock?.Layout?.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(a => ReferenceEquals(a.Content, this));
     }
 
@@ -857,7 +862,7 @@ namespace ZusiCLIProject.Routegraph2
         // das schwebende Fenster entsteht erst beim naechsten Layoutdurchlauf
         Dispatcher.BeginInvoke(new Action(() =>
         {
-          var dock = DataManager.Instance.main_window?.DockManager;
+          var dock = RoutegraphHost.Current.DockManager; // 8.8.6-osm.110
           var fenster = dock?.FloatingWindows.FirstOrDefault(w =>
             (w.Model as ILayoutContainer)?.Descendents().OfType<LayoutAnchorable>().Contains(anchorable) == true);
           if (fenster != null)
@@ -943,7 +948,7 @@ namespace ZusiCLIProject.Routegraph2
     private static int[] LiesZoomTasten()
     {
       int[] werte = { 0, 50, 80 };
-      var teile = (ZusiStart.Properties.Settings.Default.RG_ZoomTasten ?? "").Split(';');
+      var teile = (RoutegraphHost.Einstellungen.RG_ZoomTasten ?? "").Split(';'); // 8.8.6-osm.110
       for (int i = 0; i < werte.Length && i < teile.Length; i++)
         if (int.TryParse(teile[i].Trim(), out int w))
           werte[i] = Math.Max(0, Math.Min(100, w));
@@ -978,8 +983,8 @@ namespace ZusiCLIProject.Routegraph2
         return;
       var werte = LiesZoomTasten();
       werte[nr] = (int)Math.Round(p);
-      ZusiStart.Properties.Settings.Default.RG_ZoomTasten = string.Join(";", werte);
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_ZoomTasten = string.Join(";", werte); // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       ZeigeZoomTasten();
     }
 
@@ -1004,9 +1009,9 @@ namespace ZusiCLIProject.Routegraph2
       {
         if (m_streckeScene == null)
           return;
-        var namen = DataManager.BetriebsstellenManager.Instance.Betriebsstellen;
+        var namen = RoutegraphDaten.Instance.Betriebsstellen; // 8.8.6-osm.110
         int rot = m_streckeScene.FaerbeBetriebsstellen(namen);
-        Log.Debug($"Routegraph: {rot} Betriebsstellen rot ({namen.Count} Namen im Zug, Kennzeichnung {(DataManager.BetriebsstellenManager.betriebstelle_in_rot ? "an" : "aus")})");
+        Log.Debug($"Routegraph: {rot} Betriebsstellen rot ({namen.Count} Namen im Zug, Kennzeichnung {(RoutegraphDaten.betriebstelle_in_rot ? "an" : "aus")})"); // 8.8.6-osm.110
       }
       catch (Exception ex)
       {
@@ -1072,7 +1077,7 @@ namespace ZusiCLIProject.Routegraph2
     private static bool LiesLetzteAnsicht(out int zone, out double weKm, out double nsKm, out double lod)
     {
       zone = 0; weKm = 0; nsKm = 0; lod = 0;
-      var teile = (ZusiStart.Properties.Settings.Default.RG_LetzteAnsicht ?? "").Split(';');
+      var teile = (RoutegraphHost.Einstellungen.RG_LetzteAnsicht ?? "").Split(';'); // 8.8.6-osm.110
       var inv = System.Globalization.CultureInfo.InvariantCulture;
       return teile.Length == 4
           && int.TryParse(teile[0], System.Globalization.NumberStyles.Integer, inv, out zone)
@@ -1119,7 +1124,7 @@ namespace ZusiCLIProject.Routegraph2
         double weKm = refPunkt.WE + mitte.Value.X / 1000.0;
         double nsKm = refPunkt.NS + mitte.Value.Y / 1000.0;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        ZusiStart.Properties.Settings.Default.RG_LetzteAnsicht =
+        RoutegraphHost.Einstellungen.RG_LetzteAnsicht = // 8.8.6-osm.110
           refPunkt.Zone.ToString(inv) + ";" + weKm.ToString("R", inv) + ";" + nsKm.ToString("R", inv) + ";" + lod.ToString("R", inv);
       }
       catch (Exception ex)
@@ -1135,7 +1140,7 @@ namespace ZusiCLIProject.Routegraph2
       {
         m_ansichtTimer?.Stop();
         MerkeAnsicht();
-        ZusiStart.Properties.Settings.Default.Save();
+        RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       }
       catch (Exception ex)
       {
@@ -1164,10 +1169,10 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_ZugZentriert = ZugZentriertMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
-      if (DataManager.Instance.rg_trackingItem != null)
-        FolgeZug(DataManager.Instance.rg_trackingItem.Pos);
+      RoutegraphHost.Einstellungen.RG_ZugZentriert = ZugZentriertMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
+      if (RoutegraphDaten.Instance.rg_trackingItem != null) // 8.8.6-osm.110
+        FolgeZug(RoutegraphDaten.Instance.rg_trackingItem.Pos); // 8.8.6-osm.110
     }
 
     // 8.8.4-osm.6
@@ -1175,11 +1180,11 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_ZugFolgen = ZugFolgenMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_ZugFolgen = ZugFolgenMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       ZugZentriertMenuItem.IsEnabled = ZugFolgenMenuItem.IsChecked; // 8.8.4-osm.7
-      if (ZugFolgenMenuItem.IsChecked && DataManager.Instance.rg_trackingItem != null)
-        FolgeZug(DataManager.Instance.rg_trackingItem.Pos); // 8.8.4-osm.7: war m_streckeView.HalteSichtbar(...)
+      if (ZugFolgenMenuItem.IsChecked && RoutegraphDaten.Instance.rg_trackingItem != null) // 8.8.6-osm.110
+        FolgeZug(RoutegraphDaten.Instance.rg_trackingItem.Pos); // 8.8.4-osm.7: war m_streckeView.HalteSichtbar(...) // 8.8.6-osm.110
     }
 
     // 8.8.4-osm.51: Fahrplanwechsel - Ansicht auf eine UTM-Position (km) zentrieren, Zoom bleibt.
@@ -1205,7 +1210,7 @@ namespace ZusiCLIProject.Routegraph2
       {
         if (m_streckeScene == null || m_streckeScene.m_utmRefPunkt.Zone == 0)
           return;
-        var marker = m_streckeScene.Zugmarker ?? DataManager.Instance.rg_trackingItem;
+        var marker = m_streckeScene.Zugmarker ?? RoutegraphDaten.Instance.rg_trackingItem; // 8.8.6-osm.110
         if (marker == null)
           return;
         marker.Pos = m_streckeScene.UtmNachSzene(weKm, nsKm, zone);
@@ -1421,7 +1426,7 @@ namespace ZusiCLIProject.Routegraph2
       if (m_hinweisVeraltet != null)
         m_hinweisVeraltet.Visibility = Visibility.Collapsed; // 8.8.4-osm.9
       Visualisierung? visualisierung;
-      DataManager.Instance.RO_show_optimised_Streckenmodule = false;
+      RoutegraphDaten.Instance.RO_show_optimised_Streckenmodule = false; // 8.8.6-osm.110
       if (KeineMenuItem.IsChecked)
         visualisierung = null;
       else if (KruemmungMenuItem.IsChecked)
@@ -1442,8 +1447,8 @@ namespace ZusiCLIProject.Routegraph2
         visualisierung = new AlterVisualisierung();
       else if (StreckenModulMenuItem.IsChecked)
       {
-        DataManager.Instance.RO_show_optimised_Streckenmodule = true;
-        if (DataManager.Instance.used_streckenmodule.Count() == 0)
+        RoutegraphDaten.Instance.RO_show_optimised_Streckenmodule = true; // 8.8.6-osm.110
+        if (RoutegraphHost.Current.BenutzteStreckenmodule.Count() == 0) // 8.8.6-osm.110
         {
           visualisierung = null;
         }
@@ -1463,12 +1468,12 @@ namespace ZusiCLIProject.Routegraph2
 
       // 8.8.4-osm.5: im grossen ZUSI-Netz Signale nur auf Wunsch (je Signal Dreieck + Label = viele WPF-Elemente)
       bool istZusiNetz = s_zusiNetzCache != null && ReferenceEquals(m_streckennetz, s_zusiNetzCache);
-      bool zeigeSignale = !istZusiNetz || ZusiStart.Properties.Settings.Default.RG_SignaleImZusiNetz;
+      bool zeigeSignale = !istZusiNetz || RoutegraphHost.Einstellungen.RG_SignaleImZusiNetz; // 8.8.6-osm.110
 
       // 8.8.4-osm.8: fertige Szene des ZUSI-Netzes wiederverwenden, solange sich Netz und Darstellungsoptionen nicht geaendert haben.
       // "optimierte Streckenmodule" haengt vom gerade geladenen Fahrplan ab und wird deshalb nicht zwischengespeichert.
       string szenenSchluessel = string.Join(",", VisualisierungMenu.Items.OfType<MenuItem>().Where(m => m.IsChecked).Select(m => m.Name))
-                                + "|" + m_zeigeBetriebsstellen + "|" + DataManager.BetriebsstellenManager.betriebstelle_in_rot + "|" + zeigeSignale
+                                + "|" + m_zeigeBetriebsstellen + "|" + RoutegraphDaten.betriebstelle_in_rot + "|" + zeigeSignale // 8.8.6-osm.110
                                 + "|" + NurBahnhoefeMenuItem.IsChecked // 8.8.4-osm.14
                                 + "|" + LiesStrichbreite(istZusiNetz) + "|" + LiesFarbe(istZusiNetz) // 8.8.4-osm.17
                                 + "|" + BahnsteigeMenuItem.IsChecked; // 8.8.4-osm.67
@@ -1478,7 +1483,7 @@ namespace ZusiCLIProject.Routegraph2
       if (ausZwischenspeicher)
       {
         m_streckeScene = s_zusiSzene!;
-        DataManager.Instance.rg_trackingItem = m_streckeScene.Zugmarker!;
+        RoutegraphDaten.Instance.rg_trackingItem = m_streckeScene.Zugmarker!; // 8.8.6-osm.110
       }
       else
       {
@@ -1519,8 +1524,8 @@ namespace ZusiCLIProject.Routegraph2
       //DataManager.Instance.utmBounds = new UtmBounds(m_streckeScene.minUtmX, m_streckeScene.minUtmY, m_streckeScene.maxUtmX, m_streckeScene.maxUtmY);
       //DataManager.Instance.canvasBounds = new CanvasBounds(m_streckeScene.minCanvasX, m_streckeScene.minCanvasY, m_streckeScene.maxCanvasX, m_streckeScene.maxCanvasY);
 
-      DataManager.Instance.utmBounds = new UtmBounds(m_streckeScene.m_utmRefPunkt.WE * 1000, m_streckeScene.m_utmRefPunkt.NS * 1000, m_streckeScene.m_utmRefPunkt.WE * 1000 + m_streckeScene.maxCanvasX, m_streckeScene.m_utmRefPunkt.NS * 1000 + m_streckeScene.maxCanvasY);
-      DataManager.Instance.canvasBounds = new CanvasBounds(0, 0, m_streckeScene.maxCanvasX, m_streckeScene.maxCanvasY);
+      RoutegraphDaten.Instance.utmBounds = new UtmBounds(m_streckeScene.m_utmRefPunkt.WE * 1000, m_streckeScene.m_utmRefPunkt.NS * 1000, m_streckeScene.m_utmRefPunkt.WE * 1000 + m_streckeScene.maxCanvasX, m_streckeScene.m_utmRefPunkt.NS * 1000 + m_streckeScene.maxCanvasY); // 8.8.6-osm.110
+      RoutegraphDaten.Instance.canvasBounds = new CanvasBounds(0, 0, m_streckeScene.maxCanvasX, m_streckeScene.maxCanvasY); // 8.8.6-osm.110
 
       m_legendeView.Children.Clear();
 
@@ -1542,7 +1547,7 @@ namespace ZusiCLIProject.Routegraph2
 
     public void set_canvas_min_max()
     {
-      DataManager.Instance.canvasBounds = new CanvasBounds(0, 0, m_streckeScene.ActualWidth, m_streckeScene.ActualHeight);
+      RoutegraphDaten.Instance.canvasBounds = new CanvasBounds(0, 0, m_streckeScene.ActualWidth, m_streckeScene.ActualHeight); // 8.8.6-osm.110
     }
 
     /** Zeigt einen Dialog zum Oeffnen einer Strecke mit passendem Startverzeichnis und liefert den Dateinamen zurueck. */
@@ -1576,13 +1581,13 @@ namespace ZusiCLIProject.Routegraph2
     {
       try
       {
-        var overlay = new BusyOverlayWindow { Owner = DataManager.Instance.main_window };
+        var overlay = new BusyOverlayWindow { Owner = RoutegraphHost.Current.HauptFenster }; // 8.8.6-osm.110
         string single = dateinamen.Single();
         string dateiname = System.IO.Path.GetFileName(single);
         m_letzterFahrplan = single; // 8.8.4-osm.9: fuer erneutes "Generate RouteGraph" merken
         m_wartendePosition = null;  // 8.8.4-osm.51 neuer Fahrplan-Routegraph zeigt ohnehin den ganzen Fahrplan
 
-        overlay.Message = LocalizationManager.Translate("Erstelle Streckenplan für Fahrplan ") + dateiname;
+        overlay.Message = RoutegraphHost.Current.Uebersetze("Erstelle Streckenplan für Fahrplan ") + dateiname; // 8.8.6-osm.110
         overlay.Show();
         // 8.8.4-osm.10: Fenster erst zeichnen lassen, bevor der Aufbau den UI-Thread blockiert
         await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
@@ -1655,8 +1660,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (!isInCtor) // 8.8.4-osm.87: Einstellung merken
       {
-        ZusiStart.Properties.Settings.Default.RG_GleiseOhneGleisfunktion = GleisfunktionMenuItem.IsChecked;
-        ZusiStart.Properties.Settings.Default.Save();
+        RoutegraphHost.Einstellungen.RG_GleiseOhneGleisfunktion = GleisfunktionMenuItem.IsChecked; // 8.8.6-osm.110
+        RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       }
       if (m_streckeView != null)
       {
@@ -1691,8 +1696,8 @@ namespace ZusiCLIProject.Routegraph2
       StreckenModulMenuItem.IsChecked = StreckenModulMenuItem == sender;
       if (sender is MenuItem gewaehlt) // 8.8.4-osm.87: Einstellung merken
       {
-        ZusiStart.Properties.Settings.Default.RG_Visualisierung = gewaehlt.Name;
-        ZusiStart.Properties.Settings.Default.Save();
+        RoutegraphHost.Einstellungen.RG_Visualisierung = gewaehlt.Name; // 8.8.6-osm.110
+        RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       }
       if (!AutomatischNeuZeichnen()) // 8.8.4-osm.9: nur merken
       {
@@ -1738,8 +1743,8 @@ namespace ZusiCLIProject.Routegraph2
 
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_Betriebsstellennamen = BetriebsstellennamenMenuItem.IsChecked; // 8.8.4-osm.14
-      ZusiStart.Properties.Settings.Default.Save(); // 8.8.4-osm.14
+      RoutegraphHost.Einstellungen.RG_Betriebsstellennamen = BetriebsstellennamenMenuItem.IsChecked; // 8.8.4-osm.14 // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.4-osm.14 // 8.8.6-osm.110
       if (!AutomatischNeuZeichnen()) // 8.8.4-osm.9
         return;
 
@@ -1757,13 +1762,13 @@ namespace ZusiCLIProject.Routegraph2
 
     private void BetriebsstellennamenRotMenuItem_Checked(object sender, RoutedEventArgs e)
     {
-      DataManager.BetriebsstellenManager.betriebstelle_in_rot = BetriebsstellennamenRotMenuItem.IsChecked;
+      RoutegraphDaten.betriebstelle_in_rot = BetriebsstellennamenRotMenuItem.IsChecked; // 8.8.6-osm.110
       FaerbeBetriebsstellen(); // 8.8.4-osm.78: sofort umfaerben, auch ohne Neuzeichnen
 
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_BetriebsstellenRot = BetriebsstellennamenRotMenuItem.IsChecked; // 8.8.4-osm.14
-      ZusiStart.Properties.Settings.Default.Save(); // 8.8.4-osm.14
+      RoutegraphHost.Einstellungen.RG_BetriebsstellenRot = BetriebsstellennamenRotMenuItem.IsChecked; // 8.8.4-osm.14 // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.4-osm.14 // 8.8.6-osm.110
       if (!AutomatischNeuZeichnen()) // 8.8.4-osm.9
         return;
 
@@ -1787,13 +1792,13 @@ namespace ZusiCLIProject.Routegraph2
 
     private static double LiesStrichbreite(bool zusi)
     {
-      double b = zusi ? ZusiStart.Properties.Settings.Default.RG_StrichbreiteZusi : ZusiStart.Properties.Settings.Default.RG_StrichbreiteFahrplan;
+      double b = zusi ? RoutegraphHost.Einstellungen.RG_StrichbreiteZusi : RoutegraphHost.Einstellungen.RG_StrichbreiteFahrplan; // 8.8.6-osm.110
       return (b > 0 && b <= 20) ? b : 1.0;
     }
 
     private static System.Windows.Media.Color LiesFarbe(bool zusi)
     {
-      string s = zusi ? ZusiStart.Properties.Settings.Default.RG_FarbeZusi : ZusiStart.Properties.Settings.Default.RG_FarbeFahrplan;
+      string s = zusi ? RoutegraphHost.Einstellungen.RG_FarbeZusi : RoutegraphHost.Einstellungen.RG_FarbeFahrplan; // 8.8.6-osm.110
       try
       {
         return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(s);
@@ -1806,7 +1811,7 @@ namespace ZusiCLIProject.Routegraph2
 
     private static void SpeichereLinien(bool zusi, double? breite, System.Windows.Media.Color? farbe)
     {
-      var st = ZusiStart.Properties.Settings.Default;
+      var st = RoutegraphHost.Einstellungen; // 8.8.6-osm.110
       if (breite != null)
       {
         if (zusi) st.RG_StrichbreiteZusi = breite.Value; else st.RG_StrichbreiteFahrplan = breite.Value;
@@ -1906,7 +1911,7 @@ namespace ZusiCLIProject.Routegraph2
       bool angezeigt = m_streckeScene != null;
       LinienZusiMenu.Header = "Linien im ZUSI-Routegraph" + (angezeigt && istZusiNetz ? " (angezeigt)" : "");
       LinienFahrplanMenu.Header = "Linien im Fahrplan-Routegraph" + (angezeigt && !istZusiNetz ? " (angezeigt)" : "");
-      LinienFahrplanMenu.Visibility = (ZusiStart.Properties.Settings.Default.RG_FahrplanRoutegraph || (angezeigt && !istZusiNetz))
+      LinienFahrplanMenu.Visibility = (RoutegraphHost.Einstellungen.RG_FahrplanRoutegraph || (angezeigt && !istZusiNetz)) // 8.8.6-osm.110
                                       ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -1984,8 +1989,8 @@ namespace ZusiCLIProject.Routegraph2
             m_fahrstrassenStatus.Text = "Fahrstraßen nicht eingelesen.";
             return;
           }
-          overlay = new BusyOverlayWindow { Owner = DataManager.Instance.main_window };
-          overlay.Message = LocalizationManager.Translate("Fahrstraßen werden eingelesen");
+          overlay = new BusyOverlayWindow { Owner = RoutegraphHost.Current.HauptFenster }; // 8.8.6-osm.110
+          overlay.Message = RoutegraphHost.Current.Uebersetze("Fahrstraßen werden eingelesen"); // 8.8.6-osm.110
           overlay.Show();
           await System.Threading.Tasks.Task.Run(() => Fahrstrassen.LeseFehlende(netz));
         }
@@ -2169,8 +2174,8 @@ namespace ZusiCLIProject.Routegraph2
       RoutegraphCache.Aktiv = CacheMenuItem.IsChecked;
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_Cache = CacheMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_Cache = CacheMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
     }
 
     // 8.8.4-osm.73: Cache-Dateien loeschen
@@ -2196,8 +2201,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_Bahnsteige = BahnsteigeMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_Bahnsteige = BahnsteigeMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       if (!AutomatischNeuZeichnen())
         return;
       NeuZeichnenAnsichtBehalten();
@@ -2293,8 +2298,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_NurBahnhoefe = NurBahnhoefeMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_NurBahnhoefe = NurBahnhoefeMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       if (!AutomatischNeuZeichnen())
         return;
       //var tranfsorm = m_streckeView.RenderTransform; // 8.8.4-osm.66
@@ -2313,8 +2318,8 @@ namespace ZusiCLIProject.Routegraph2
       WendeOsmEinstellungAn();
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_OsmHintergrund = OsmHintergrundMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_OsmHintergrund = OsmHintergrundMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
     }
 
     private void OsmDeckkraft_Click(object sender, RoutedEventArgs e)
@@ -2323,8 +2328,8 @@ namespace ZusiCLIProject.Routegraph2
                                                      System.Globalization.CultureInfo.InvariantCulture, out double deckkraft))
       {
         SetzeOsmDeckkraftHaken(deckkraft);
-        ZusiStart.Properties.Settings.Default.RG_OsmDeckkraft = deckkraft;
-        ZusiStart.Properties.Settings.Default.Save();
+        RoutegraphHost.Einstellungen.RG_OsmDeckkraft = deckkraft; // 8.8.6-osm.110
+        RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
         WendeOsmEinstellungAn();
       }
     }
@@ -2342,7 +2347,7 @@ namespace ZusiCLIProject.Routegraph2
     private void WendeOsmEinstellungAn()
     {
       bool aktiv = OsmHintergrundMenuItem.IsChecked;
-      m_streckeView.SetzeOsmHintergrund(aktiv, ZusiStart.Properties.Settings.Default.RG_OsmDeckkraft);
+      m_streckeView.SetzeOsmHintergrund(aktiv, RoutegraphHost.Einstellungen.RG_OsmDeckkraft); // 8.8.6-osm.110
       m_osmAttribution.Visibility = aktiv ? Visibility.Visible : Visibility.Collapsed;
       OsmDeckkraftMenu.IsEnabled = aktiv;
     }
@@ -2365,8 +2370,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (isInCtor)
         return;
-      ZusiStart.Properties.Settings.Default.RG_SignaleImZusiNetz = SignaleImZusiNetzMenuItem.IsChecked;
-      ZusiStart.Properties.Settings.Default.Save();
+      RoutegraphHost.Einstellungen.RG_SignaleImZusiNetz = SignaleImZusiNetzMenuItem.IsChecked; // 8.8.6-osm.110
+      RoutegraphHost.Einstellungen.Save(); // 8.8.6-osm.110
       // nur neu zeichnen, wenn gerade das ZUSI-Netz angezeigt wird
       if (s_zusiNetzCache != null && ReferenceEquals(m_streckennetz, s_zusiNetzCache))
         GleisfunktionTriggered(sender, e);

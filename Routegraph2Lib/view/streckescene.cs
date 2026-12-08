@@ -1,4 +1,5 @@
-﻿// streckescene.cs
+﻿// streckescene.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+// streckescene.cs
 // Version: 8.8.4-osm.78 (2026-11-30) - Betriebsstellen-Beschriftungen gemerkt, FaerbeBetriebsstellen() faerbt die des ausgewaehlten Zuges rot
 // Version: 8.8.4-osm.74 (2026-11-30) - Gleissegmente je Modul und Stift in einem GleisSammelItem zusammengefasst (wenige statt zehntausender WPF-Elemente)
 // Version: 8.8.4-osm.70 (2026-11-28) - PixelBreitenPfad/PixelKreis von Shape statt vom versiegelten Path abgeleitet
@@ -27,7 +28,7 @@ using System.Windows.Shapes;
 //using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
-using ZusiStart.Data;
+//using ZusiStart.Data; // 8.8.6-osm.110
 using Colors = System.Windows.Media.Colors;
 
 namespace ZusiCLIProject.Routegraph2
@@ -287,8 +288,8 @@ namespace ZusiCLIProject.Routegraph2
           maxUtmX = Math.Max(maxUtmX, maxX - utm_dx);
           maxUtmY = Math.Max(maxUtmY, maxY - utm_dy);
 
-          DataManager.Instance.utm_dx = utm_dx;
-          DataManager.Instance.utm_dy = utm_dy;
+          RoutegraphDaten.Instance.utm_dx = utm_dx; // 8.8.6-osm.110
+          RoutegraphDaten.Instance.utm_dy = utm_dy; // 8.8.6-osm.110
 
           anzahlStreckenelemente++;
           foreach (var elementRichtung in new Strecke.ElementInfo[] { streckenelement.GreenDirectionInfo, streckenelement.BlueDirectionInfo})
@@ -385,7 +386,7 @@ namespace ZusiCLIProject.Routegraph2
 
                 bool zeige_station = false;
 
-                if (DataManager.BetriebsstellenManager.betriebstelle_in_rot && IsStationName(signal.NameBetriebsstelle))
+                if (RoutegraphDaten.betriebstelle_in_rot && IsStationName(signal.NameBetriebsstelle)) // 8.8.6-osm.110
                   zeige_station = true;
 
                 if ((zeigeBetriebsstellen && ((SignalTyp)(signal.SignalTyp) != SignalTyp.Vorsignal) && !string.IsNullOrEmpty(signal.NameBetriebsstelle))|| zeige_station )
@@ -487,12 +488,12 @@ namespace ZusiCLIProject.Routegraph2
       if (streckennetz.Count > 0)
       {
         int radius = 15;
-        DataManager.Instance.rg_trackingItem = new TrackingItem(trackingItemName, radius, m_utmRefPunkt, dpi);
-        DataManager.Instance.rg_trackingItem.Pos = c2;
-        DataManager.Instance.rg_trackingItem.MoveBy(0, 0);
+        RoutegraphDaten.Instance.rg_trackingItem = new TrackingItem(trackingItemName, radius, m_utmRefPunkt, dpi); // 8.8.6-osm.110
+        RoutegraphDaten.Instance.rg_trackingItem.Pos = c2; // 8.8.6-osm.110
+        RoutegraphDaten.Instance.rg_trackingItem.MoveBy(0, 0); // 8.8.6-osm.110
         //DataManager.Instance.rg_trackingItem.Farbe = Colors.Black;
-        AddChild(DataManager.Instance.rg_trackingItem, null);
-        Zugmarker = DataManager.Instance.rg_trackingItem; // 8.8.4-osm.8
+        AddChild(RoutegraphDaten.Instance.rg_trackingItem, null); // 8.8.6-osm.110
+        Zugmarker = RoutegraphDaten.Instance.rg_trackingItem; // 8.8.4-osm.8 // 8.8.6-osm.110
       }
 
       // TODO: Kreise ohne jegliche Weichen werden nicht als Segmente erkannt.
@@ -558,7 +559,7 @@ namespace ZusiCLIProject.Routegraph2
       foreach (var l in m_betriebsstellenLabels)
       {
         l.SetzeFahrplanFarbe(menge);
-        if (DataManager.BetriebsstellenManager.betriebstelle_in_rot && menge.Contains(l.Text))
+        if (RoutegraphDaten.betriebstelle_in_rot && menge.Contains(l.Text)) // 8.8.6-osm.110
           rot++;
       }
       return rot;

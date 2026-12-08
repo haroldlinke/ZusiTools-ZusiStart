@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph-Zustand liegt in Routegraph2Lib (RoutegraphDaten), hier nur weitergereicht
 // DataManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // DataManager.cs - Version: 8.8.6-osm.105 (2026-12-06) - Wechsel des Fenster-Layouts: ausgewaehlten Zug und aktive Reiter behalten
 // DataManager.cs - Version: 8.8.6-osm.104 (2026-12-06) - Reiter "ZusiMeterApp" auch bei alten gespeicherten Layouts einhaengen
@@ -134,8 +135,8 @@ namespace ZusiStart.Data
     public delegate void ProgressChangedEventHandler(object sender, ProgressChangedEventArgs e);
 #endif
 
-  public record UtmBounds(double MinE, double MinN, double MaxE, double MaxN);
-  public record CanvasBounds(double MinX, double MinY, double MaxX, double MaxY);
+  //public record UtmBounds(double MinE, double MinN, double MaxE, double MaxN); // 8.8.6-osm.110: jetzt in Routegraph2Lib
+  //public record CanvasBounds(double MinX, double MinY, double MaxX, double MaxY); // 8.8.6-osm.110: jetzt in Routegraph2Lib
 
   //=========================================================================
   public class TimeTableGroup
@@ -349,14 +350,21 @@ namespace ZusiStart.Data
     public string ZusiDisplayStartParam = "";
     public string ZusiMeterStartCmd = "";
     public string ZusiMeterStartParam = "";
-    public bool RO_show_optimised_Streckenmodule = false;
+    //public bool RO_show_optimised_Streckenmodule = false; // 8.8.6-osm.110
+    public bool RO_show_optimised_Streckenmodule { get => RoutegraphDaten.Instance.RO_show_optimised_Streckenmodule; set => RoutegraphDaten.Instance.RO_show_optimised_Streckenmodule = value; } // 8.8.6-osm.110
 
     // routegraph related
-    public int utm_dx = 0;
-    public int utm_dy = 0;
-    public UtmBounds utmBounds = new UtmBounds(0, 0, 0, 0);
-    public CanvasBounds canvasBounds = new CanvasBounds(0, 0, 0, 0);
-    public string routeGraphOpenFile = "";
+    //public int utm_dx = 0; // 8.8.6-osm.110
+    //public int utm_dy = 0; // 8.8.6-osm.110
+    //public UtmBounds utmBounds = new UtmBounds(0, 0, 0, 0); // 8.8.6-osm.110
+    //public CanvasBounds canvasBounds = new CanvasBounds(0, 0, 0, 0); // 8.8.6-osm.110
+    //public string routeGraphOpenFile = ""; // 8.8.6-osm.110
+    // 8.8.6-osm.110: Zustand des Routegraphen liegt in Routegraph2Lib (RoutegraphDaten)
+    public int utm_dx { get => RoutegraphDaten.Instance.utm_dx; set => RoutegraphDaten.Instance.utm_dx = value; } // 8.8.6-osm.110
+    public int utm_dy { get => RoutegraphDaten.Instance.utm_dy; set => RoutegraphDaten.Instance.utm_dy = value; } // 8.8.6-osm.110
+    public UtmBounds utmBounds { get => RoutegraphDaten.Instance.utmBounds; set => RoutegraphDaten.Instance.utmBounds = value; } // 8.8.6-osm.110
+    public CanvasBounds canvasBounds { get => RoutegraphDaten.Instance.canvasBounds; set => RoutegraphDaten.Instance.canvasBounds = value; } // 8.8.6-osm.110
+    public string routeGraphOpenFile { get => RoutegraphDaten.Instance.routeGraphOpenFile; set => RoutegraphDaten.Instance.routeGraphOpenFile = value; } // 8.8.6-osm.110
 
 
     public int SkipTimeTableSelectionUpdate = 0;
@@ -912,7 +920,8 @@ namespace ZusiStart.Data
     //public string [] LODZugList = ["0","1","2","3"];
     public string LODZugList = "0123";
 
-    public TrackingItem rg_trackingItem = null;
+    //public TrackingItem rg_trackingItem = null; // 8.8.6-osm.110
+    public TrackingItem rg_trackingItem { get => RoutegraphDaten.Instance.rg_trackingItem; set => RoutegraphDaten.Instance.rg_trackingItem = value; } // 8.8.6-osm.110
     public ICommand TTcopyPathCommand { get; }
 
 
@@ -927,9 +936,11 @@ namespace ZusiStart.Data
     {
       public static BetriebsstellenManager Instance { get; } = new();
 
-      public ObservableCollection<string> Betriebsstellen { get; set; } = new();
+      //public ObservableCollection<string> Betriebsstellen { get; set; } = new(); // 8.8.6-osm.110
+      public ObservableCollection<string> Betriebsstellen => RoutegraphDaten.Instance.Betriebsstellen; // 8.8.6-osm.110: gemeinsam mit Routegraph2Lib
 
-      public static bool betriebstelle_in_rot = false;
+      //public static bool betriebstelle_in_rot = false; // 8.8.6-osm.110
+      public static bool betriebstelle_in_rot { get => RoutegraphDaten.betriebstelle_in_rot; set => RoutegraphDaten.betriebstelle_in_rot = value; } // 8.8.6-osm.110
     }
 
     //-----------------------------------------------------------

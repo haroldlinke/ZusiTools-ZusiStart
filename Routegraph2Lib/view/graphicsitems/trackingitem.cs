@@ -1,8 +1,9 @@
-﻿// trackingitem.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// trackingitem.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+// trackingitem.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // trackingitem.cs
 // Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
 // Version: 8.8.4-osm.6 (2026-11-24) - Karte folgt dem Zug (ueber main_window.RouteGraphControl statt Tabs)
-using Sovoma;
+//using Sovoma; // 8.8.6-osm.110
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,8 +14,8 @@ using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2;
 using ZusiKlassenLib.Buchfahrplan; // 8.8.6-osm.109
 using ZusiKlassenLib.Common; // 8.8.6-osm.109
-using ZusiStart.Data;
-using ZusiStart.ViewModels;
+//using ZusiStart.Data; // 8.8.6-osm.110
+//using ZusiStart.ViewModels; // 8.8.6-osm.110
 
 namespace ZusiCLIProject.Routegraph2
 {
@@ -114,7 +115,7 @@ namespace ZusiCLIProject.Routegraph2
       //}
       try
       {
-        DataManager.Instance.main_window?.RouteGraphControl?.FolgeZug(Pos); // 8.8.4-osm.6
+        RouteGraph2Control.Aktiv?.FolgeZug(Pos); // 8.8.4-osm.6 // 8.8.6-osm.110
       }
       catch (Exception ex)
       {

@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 statt Ordner ZusiKlassenlib2
+﻿// BuildVersion.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus der Bibliothek Routegraph2Lib
+// BuildVersion.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 statt Ordner ZusiKlassenlib2
 // BuildVersion.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus der Bibliothek ZusiMeterLib
 // BuildVersion.cs - Version: 8.8.6-osm.107 (2026-12-06) - ZusiMeterApp: Bilder und Hintergrund
 // BuildVersion.cs - Version: 8.8.6-osm.106 (2026-12-06) - ZusiMeterApp: Layoutliste lesbar
@@ -46,7 +47,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.106"; // 8.8.6-osm.106 // 8.8.6-osm.107
     //public const string Text = "8.8.6.107"; // 8.8.6-osm.107 // 8.8.6-osm.108
     //public const string Text = "8.8.6.108"; // 8.8.6-osm.108 // 8.8.6-osm.109
-    public const string Text = "8.8.6.109"; // 8.8.6-osm.109
+    //public const string Text = "8.8.6.109"; // 8.8.6-osm.109 // 8.8.6-osm.110
+    public const string Text = "8.8.6.110"; // 8.8.6-osm.110
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -57,6 +59,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-06"; // 8.8.6-osm.106 // 8.8.6-osm.107
     //public const string Datum = "2026-12-06"; // 8.8.6-osm.107 // 8.8.6-osm.108
     //public const string Datum = "2026-12-08"; // 8.8.6-osm.108 // 8.8.6-osm.109
-    public const string Datum = "2026-12-08"; // 8.8.6-osm.109
+    //public const string Datum = "2026-12-08"; // 8.8.6-osm.109 // 8.8.6-osm.110
+    public const string Datum = "2026-12-08"; // 8.8.6-osm.110
   }
 }

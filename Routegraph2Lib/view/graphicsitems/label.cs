@@ -1,9 +1,10 @@
-﻿// label.cs
+﻿// label.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+// label.cs
 // Version: 8.8.4-osm.78 (2026-11-30) - rote Kennzeichnung zentral ueber StreckeScene.FaerbeBetriebsstellen (keine Anmeldung je Label mehr:
 //          Loaded/Unloaded kamen beim Ein-/Aushaengen der Szene in falscher Reihenfolge, die Labels waren dann abgemeldet)
 // Version: 8.8.4-osm.13 (2026-11-25) - im ZUSI-Routegraph Kontextmenue "Züge anzeigen, die diese Betriebsstelle durchfahren" (gemeinsames Menue)
 // Version: 8.8.4-osm.8 (2026-11-24) - Anmeldung an Betriebsstellenliste bei Loaded (Szene wird wiederverwendet)
-using Sovoma;
+//using Sovoma; // 8.8.6-osm.110
 using System;
 using System.Collections.Specialized;
 using System.Windows;
@@ -11,8 +12,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ZusiCLIProject.Routegraph2;
-using ZusiStart.Data;
-using static ZusiStart.Data.DataManager;
+//using ZusiStart.Data; // 8.8.6-osm.110
+//using static ZusiStart.Data.DataManager; // 8.8.6-osm.110
 
 namespace ZusiCLIProject.Routegraph2
 {
@@ -77,7 +78,7 @@ namespace ZusiCLIProject.Routegraph2
         if (!string.IsNullOrEmpty(m_textBlock.Text))
         {
           //Clipboard.SetText(m_textBlock.Text);
-          DataManager.Instance.main_window.tblFilterZugNummer.Text = m_textBlock.Text.ToUpper();
+          RoutegraphHost.Current.ZugnummerFiltern(m_textBlock.Text.ToUpper()); // 8.8.6-osm.110
           //MessageBox.Show("Text copied to clipboard:"+m_textBlock.Text, "Info", MessageBoxButton.OK, MessageBoxImage.Information);
         }
       };
@@ -93,7 +94,7 @@ namespace ZusiCLIProject.Routegraph2
       {
         if (!string.IsNullOrEmpty(m_textBlock.Text))
         {
-          DataManager.Instance.show_gleisbelegung(m_textBlock.Text.ToUpper());
+          RoutegraphHost.Current.GleisbelegungZeigen(m_textBlock.Text.ToUpper()); // 8.8.6-osm.110
         }
       };
 
@@ -114,7 +115,7 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (!m_angemeldet)
       {
-        BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged += Betriebsstellen_Changed;
+        RoutegraphDaten.Instance.Betriebsstellen.CollectionChanged += Betriebsstellen_Changed; // 8.8.6-osm.110
         m_angemeldet = true;
       }
       UpdateColor(); // Liste kann sich geaendert haben, waehrend das Label nicht angezeigt war
@@ -122,7 +123,7 @@ namespace ZusiCLIProject.Routegraph2
 
     private void Label_Unloaded(object sender, RoutedEventArgs e)
     {
-      BetriebsstellenManager.Instance.Betriebsstellen.CollectionChanged -= Betriebsstellen_Changed;
+      RoutegraphDaten.Instance.Betriebsstellen.CollectionChanged -= Betriebsstellen_Changed; // 8.8.6-osm.110
       m_angemeldet = false; // 8.8.4-osm.8
     }
 
@@ -141,7 +142,7 @@ namespace ZusiCLIProject.Routegraph2
           item.Click += (s, e) =>
           {
             if (menu.PlacementTarget is TextBlock tb && !string.IsNullOrWhiteSpace(tb.Text))
-              DataManager.Instance.ZeigeZuegeUeberBetriebsstelle(tb.Text);
+              RoutegraphHost.Current.ZuegeUeberBetriebsstelleZeigen(tb.Text); // 8.8.6-osm.110
           };
           menu.Items.Add(item);
           s_zusiNetzKontextmenue = menu;
@@ -158,7 +159,7 @@ namespace ZusiCLIProject.Routegraph2
     /// <summary>8.8.4-osm.78: Farbe nach der Namensliste des ausgewaehlten Zuges setzen (null = schwarz).</summary>
     public void SetzeFahrplanFarbe(System.Collections.Generic.HashSet<string>? fahrplanNamen)
     {
-      bool rot = BetriebsstellenManager.betriebstelle_in_rot && fahrplanNamen != null && fahrplanNamen.Contains(m_textBlock.Text);
+      bool rot = RoutegraphDaten.betriebstelle_in_rot && fahrplanNamen != null && fahrplanNamen.Contains(m_textBlock.Text); // 8.8.6-osm.110
       if (rot == m_istRot)
         return;
       m_istRot = rot;
@@ -171,9 +172,9 @@ namespace ZusiCLIProject.Routegraph2
     {
       //bool enthalten = BetriebsstellenManager.Instance.Betriebsstellen
       //    .Contains(m_textBlock.Text, StringComparer.OrdinalIgnoreCase);
-      if (BetriebsstellenManager.betriebstelle_in_rot)
+      if (RoutegraphDaten.betriebstelle_in_rot) // 8.8.6-osm.110
       {
-        if (BetriebsstellenManager.Instance.Betriebsstellen
+        if (RoutegraphDaten.Instance.Betriebsstellen // 8.8.6-osm.110
             .Contains(m_textBlock.Text, StringComparer.OrdinalIgnoreCase))
         {
           Farbe = Colors.Red;

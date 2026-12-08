@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2 -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus dem Projekt Routegraph2Lib (Unterordner) -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus dem NuGet-Paket ZusiMeterLib statt eigener Kopie im Ordner ZusiMeter -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.104 (2026-12-06) - ZusiMeter-Dokumentation (PDF) fuer den Reiter ZusiMeterApp mitkopieren -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.103 (2026-12-06) - zusimeter.xsd in den Programmordner kopieren (Reiter ZusiMeter); ZusiFahrpultLib 8.0.4 (kein Absturz beim Beenden) -->
@@ -58,6 +59,18 @@
          sie bringt GaugePool.xml, zusimeter.xsd, Beispiellayouts und Hilfe unter ZusiMeter\ im Programmordner mit -->
     <PackageReference Include="ZusiMeterLib" Version="8.0.4" /> <!-- 8.8.6-osm.108 -->
     <PackageReference Include="ZusiPicLib" Version="8.0.1" />
+  </ItemGroup>
+
+  <!-- 8.8.6-osm.110: Routegraph liegt im Unterordner Routegraph2Lib als eigenes Projekt (auch fuer ZusiMeter); hier nicht mitkompilieren -->
+  <ItemGroup>
+    <Compile Remove="Routegraph2Lib\**" />
+    <Page Remove="Routegraph2Lib\**" />
+    <None Remove="Routegraph2Lib\**" />
+    <EmbeddedResource Remove="Routegraph2Lib\**" />
+    <ProjectReference Include="Routegraph2Lib\Routegraph2Lib.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Zusisuplib" Version="8.0.1" />
     <PackageReference Include="Dirkster.AvalonDock" Version="4.72.1" />
     <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="4.72.1" />

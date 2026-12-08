@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// modell.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+// modell.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // modell.cs - Version: 8.8.4-osm.73 (2026-11-30) - Zwischenspeicher pro Streckenmodul (routegraphcache.cs), Abschliessen() ausgelagert
 // modell.cs - Version: 8.8.4-osm.69 (2026-11-28) - Fahrstrassen der Module (beim Laden bis 300 Module, sonst bei Bedarf nachgelesen)
 // modell.cs - Version: 8.8.4-osm.65 (2026-11-28) - Routegraph-Datenmodell; Streckendaten werden mit der ZusiKlassenlib2 gelesen (ersetzt ZusiBfpl.dll)
@@ -16,7 +17,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using ZusiStart.Data;
+//using ZusiStart.Data; // 8.8.6-osm.110
 
 namespace ZusiCLIProject.Routegraph2.Modell
 {
@@ -218,7 +219,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
           return _optStatus.Value;
         string modulname = Strecke?.LandschaftsDateiName ?? "";
         modulname = modulname.Replace(".ls3", ".st3");
-        var benutzt = DataManager.Instance.used_streckenmodule;
+        var benutzt = RoutegraphHost.Current.BenutzteStreckenmodule; // 8.8.6-osm.110
         return (benutzt != null && benutzt.Contains(modulname)) ? 0 : 1;
       }
       public void SetOptimisationStatus(int value) { _optStatus = value; }
