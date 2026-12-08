@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.111 (2026-12-08) - LetzterFahrplan oeffentlich (Gleisbelegung aus dem Routegraph-Kontextmenue)
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.112 (2026-12-08) - Reiter nach dem Erzeugen des Fahrplan-Routegraphen wieder abdockbar
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.111 (2026-12-08) - LetzterFahrplan oeffentlich (Gleisbelegung aus dem Routegraph-Kontextmenue)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // RouteGraph2Control.xaml.cs
 // Version: 8.8.5-osm.94 (2026-12-03) - Klick auf den Reiter RouteGraph: Abdocken bis zum Loslassen der Maustaste gesperrt (Reiter sprang als Fenster heraus)
@@ -283,7 +284,8 @@ namespace ZusiCLIProject.Routegraph2
             routeGraphAnchorable.CanMove = false;
             routeGraphAnchorable.CanAutoHide = false;
             routeGraphAnchorable.CanClose = false;
-            routeGraphAnchorable.CanDockAsTabbedDocument = false; 
+            routeGraphAnchorable.CanDockAsTabbedDocument = false;
+            GibDockRechteFreiNachErzeugen(routeGraphAnchorable); // 8.8.6-osm.112: Sperre war bisher dauerhaft - Abdocken ging danach gar nicht mehr
           }
 
           RoutegraphDaten.Instance.routeGraphOpenFile = ""; // 8.8.6-osm.110
@@ -366,6 +368,32 @@ namespace ZusiCLIProject.Routegraph2
         LogHelper.LogException(ex, "Routegraph: Reiterklick"); // 8.8.5-osm.94
       } // 8.8.5-osm.94
     } // 8.8.5-osm.94
+
+    // 8.8.6-osm.112: Waehrend der Fahrplan-Routegraph erzeugt wird, ist der Reiter gesperrt (Abdocken, Verschieben, Schliessen).
+    // Sobald die Anwendung wieder ruhig ist und keine Maustaste gedrueckt ist, wird alles wieder freigegeben.
+    private async void GibDockRechteFreiNachErzeugen(LayoutAnchorable anchorable) // 8.8.6-osm.112
+    { // 8.8.6-osm.112
+      var sw = Stopwatch.StartNew(); // 8.8.6-osm.112
+      try // 8.8.6-osm.112
+      { // 8.8.6-osm.112
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle); // 8.8.6-osm.112
+        while (System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None && sw.ElapsedMilliseconds < 30000) // 8.8.6-osm.112
+          await Task.Delay(50); // 8.8.6-osm.112
+      } // 8.8.6-osm.112
+      catch (Exception ex) // 8.8.6-osm.112
+      { // 8.8.6-osm.112
+        LogHelper.LogException(ex, "Routegraph: Reiter nach dem Erzeugen freigeben"); // 8.8.6-osm.112
+      } // 8.8.6-osm.112
+      finally // 8.8.6-osm.112
+      { // 8.8.6-osm.112
+        anchorable.CanFloat = true; // 8.8.6-osm.112
+        anchorable.CanMove = true; // 8.8.6-osm.112
+        anchorable.CanAutoHide = true; // 8.8.6-osm.112
+        anchorable.CanClose = true; // 8.8.6-osm.112
+        anchorable.CanDockAsTabbedDocument = true; // 8.8.6-osm.112
+        Log.Debug($"Routegraph: Reiter nach dem Erzeugen wieder freigegeben ({sw.ElapsedMilliseconds} ms)"); // 8.8.6-osm.112
+      } // 8.8.6-osm.112
+    } // 8.8.6-osm.112
 
     private async void GibAbdockenFreiNachMausLoslassen(LayoutAnchorable anchorable) // 8.8.5-osm.94
     { // 8.8.5-osm.94
