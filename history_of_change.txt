@@ -1,4 +1,16 @@
 ﻿
+8.8.6.113 - 08.12.2026
+Korrekturen:
+- Routegraph: Der Reiter springt beim Anklicken nicht mehr als eigenes Fenster heraus, auch wenn er schon ausgewählt ist. Zum Abdocken den Reiter mit gedrückter Maustaste herausziehen.
+
+8.8.6.112 - 08.12.2026
+Korrekturen:
+- Routegraph: Nach dem Erstellen eines Fahrplan-Routegraphen ließ sich der Reiter nicht mehr abdocken, verschieben oder schließen.
+
+8.8.6.111 - 08.12.2026
+Korrekturen:
+- Routegraph: "Gleisbelegung anzeigen" im Kontextmenü einer Betriebsstelle funktioniert auch, wenn in der Fahrplanliste kein Fahrplan ausgewählt ist; ohne passenden Fahrplan erscheint ein Hinweis.
+
 8.8.6.110 - 08.12.2026
 Hinweise:
 - Routegraph: Der Routegraph ist jetzt ein eigener Programmteil, den künftig auch ZusiMeter verwendet. Einstellungen und Bedienung bleiben unverändert.

@@ -1,4 +1,7 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.113 (2026-12-08) - Reiter springt beim Anklicken nicht mehr heraus, auch wenn er schon gewaehlt ist; Abdocken erst bei echter Mausbewegung
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.112 (2026-12-08) - Reiter nach dem Erzeugen des Fahrplan-Routegraphen wieder abdockbar
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.111 (2026-12-08) - LetzterFahrplan oeffentlich (Gleisbelegung aus dem Routegraph-Kontextmenue)
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // RouteGraph2Control.xaml.cs
 // Version: 8.8.5-osm.94 (2026-12-03) - Klick auf den Reiter RouteGraph: Abdocken bis zum Loslassen der Maustaste gesperrt (Reiter sprang als Fenster heraus)
 // Version: 8.8.5-osm.91 (2026-12-02) - Fahrplan-Routegraph beim Klick auf den Reiter erst nach dem Loslassen der Maustaste erstellen (Fehler 'menuSite', Reiter wurde zum Fenster)
@@ -282,7 +285,8 @@ namespace ZusiCLIProject.Routegraph2
             routeGraphAnchorable.CanMove = false;
             routeGraphAnchorable.CanAutoHide = false;
             routeGraphAnchorable.CanClose = false;
-            routeGraphAnchorable.CanDockAsTabbedDocument = false; 
+            routeGraphAnchorable.CanDockAsTabbedDocument = false;
+            GibDockRechteFreiNachErzeugen(routeGraphAnchorable); // 8.8.6-osm.112: Sperre war bisher dauerhaft - Abdocken ging danach gar nicht mehr
           }
 
           RoutegraphDaten.Instance.routeGraphOpenFile = ""; // 8.8.6-osm.110
@@ -337,8 +341,30 @@ namespace ZusiCLIProject.Routegraph2
       if (dock == null) // 8.8.5-osm.94
         return; // 8.8.5-osm.94
       dock.PreviewMouseLeftButtonDown += DockManager_PreviewMouseLeftButtonDown; // 8.8.5-osm.94
+      dock.PreviewMouseMove += DockManager_PreviewMouseMove; // 8.8.6-osm.113
       s_reiterKlickAngemeldet = true; // 8.8.5-osm.94
     } // 8.8.5-osm.94
+
+    // 8.8.6-osm.113: Auch ein schon gewaehlter Reiter sprang beim blossen Anklicken heraus (nach dem Erzeugen eines
+    // Fahrplan-Routegraphen beliebig oft). Darum ist Abdocken jetzt bei jedem Klick auf den Reiter gesperrt und wird erst
+    // freigegeben, wenn der Mauszeiger wirklich bewegt wird (Bildschirmposition, mindestens die Windows-Ziehdistanz)
+    // oder die Taste losgelassen wird. Verschiebt sich nur die Anordnung unter dem ruhenden Zeiger, bleibt die Sperre.
+    private static LayoutAnchorable? s_gesperrterReiter = null;            // 8.8.6-osm.113
+    private static System.Drawing.Point s_klickPosition;                   // 8.8.6-osm.113
+
+    private void DockManager_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e) // 8.8.6-osm.113
+    { // 8.8.6-osm.113
+      var reiter = s_gesperrterReiter; // 8.8.6-osm.113
+      if (reiter == null || e.LeftButton != MouseButtonState.Pressed) // 8.8.6-osm.113
+        return; // 8.8.6-osm.113
+      var pos = System.Windows.Forms.Cursor.Position; // 8.8.6-osm.113
+      if (Math.Abs(pos.X - s_klickPosition.X) < SystemParameters.MinimumHorizontalDragDistance // 8.8.6-osm.113
+          && Math.Abs(pos.Y - s_klickPosition.Y) < SystemParameters.MinimumVerticalDragDistance) // 8.8.6-osm.113
+        return; // 8.8.6-osm.113
+      s_gesperrterReiter = null; // 8.8.6-osm.113
+      reiter.CanFloat = true; // 8.8.6-osm.113
+      Log.Debug("Routegraph: Reiter wird gezogen - Abdocken freigegeben"); // 8.8.6-osm.113
+    } // 8.8.6-osm.113
 
     private void DockManager_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) // 8.8.5-osm.94
     { // 8.8.5-osm.94
@@ -354,8 +380,11 @@ namespace ZusiCLIProject.Routegraph2
             anchorable = la; // 8.8.5-osm.94
           d = (d is Visual || d is System.Windows.Media.Media3D.Visual3D) ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); // 8.8.5-osm.94
         } // 8.8.5-osm.94
-        if (anchorable == null || !ReferenceEquals(anchorable.Content, this) || anchorable.IsSelected || !anchorable.CanFloat || m_imVollbild) // 8.8.5-osm.94
+        //if (anchorable == null || !ReferenceEquals(anchorable.Content, this) || anchorable.IsSelected || !anchorable.CanFloat || m_imVollbild) // 8.8.5-osm.94 // 8.8.6-osm.113
+        if (anchorable == null || !ReferenceEquals(anchorable.Content, this) || !anchorable.CanFloat || m_imVollbild) // 8.8.6-osm.113: auch gewaehlter Reiter
           return; // 8.8.5-osm.94
+        s_klickPosition = System.Windows.Forms.Cursor.Position; // 8.8.6-osm.113
+        s_gesperrterReiter = anchorable; // 8.8.6-osm.113
         anchorable.CanFloat = false; // 8.8.5-osm.94
         Log.Debug("Routegraph: Reiter angeklickt - Abdocken bis zum Loslassen der Maustaste gesperrt"); // 8.8.5-osm.94
         GibAbdockenFreiNachMausLoslassen(anchorable); // 8.8.5-osm.94
@@ -365,6 +394,32 @@ namespace ZusiCLIProject.Routegraph2
         LogHelper.LogException(ex, "Routegraph: Reiterklick"); // 8.8.5-osm.94
       } // 8.8.5-osm.94
     } // 8.8.5-osm.94
+
+    // 8.8.6-osm.112: Waehrend der Fahrplan-Routegraph erzeugt wird, ist der Reiter gesperrt (Abdocken, Verschieben, Schliessen).
+    // Sobald die Anwendung wieder ruhig ist und keine Maustaste gedrueckt ist, wird alles wieder freigegeben.
+    private async void GibDockRechteFreiNachErzeugen(LayoutAnchorable anchorable) // 8.8.6-osm.112
+    { // 8.8.6-osm.112
+      var sw = Stopwatch.StartNew(); // 8.8.6-osm.112
+      try // 8.8.6-osm.112
+      { // 8.8.6-osm.112
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle); // 8.8.6-osm.112
+        while (System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None && sw.ElapsedMilliseconds < 30000) // 8.8.6-osm.112
+          await Task.Delay(50); // 8.8.6-osm.112
+      } // 8.8.6-osm.112
+      catch (Exception ex) // 8.8.6-osm.112
+      { // 8.8.6-osm.112
+        LogHelper.LogException(ex, "Routegraph: Reiter nach dem Erzeugen freigeben"); // 8.8.6-osm.112
+      } // 8.8.6-osm.112
+      finally // 8.8.6-osm.112
+      { // 8.8.6-osm.112
+        anchorable.CanFloat = true; // 8.8.6-osm.112
+        anchorable.CanMove = true; // 8.8.6-osm.112
+        anchorable.CanAutoHide = true; // 8.8.6-osm.112
+        anchorable.CanClose = true; // 8.8.6-osm.112
+        anchorable.CanDockAsTabbedDocument = true; // 8.8.6-osm.112
+        Log.Debug($"Routegraph: Reiter nach dem Erzeugen wieder freigegeben ({sw.ElapsedMilliseconds} ms)"); // 8.8.6-osm.112
+      } // 8.8.6-osm.112
+    } // 8.8.6-osm.112
 
     private async void GibAbdockenFreiNachMausLoslassen(LayoutAnchorable anchorable) // 8.8.5-osm.94
     { // 8.8.5-osm.94
@@ -383,6 +438,8 @@ namespace ZusiCLIProject.Routegraph2
       } // 8.8.5-osm.94
       finally // 8.8.5-osm.94
       { // 8.8.5-osm.94
+        if (ReferenceEquals(s_gesperrterReiter, anchorable)) // 8.8.6-osm.113
+          s_gesperrterReiter = null; // 8.8.6-osm.113
         anchorable.CanFloat = true; // 8.8.5-osm.94
         Log.Debug($"Routegraph: Abdocken wieder freigegeben ({sw.ElapsedMilliseconds} ms nach dem Klick)"); // 8.8.5-osm.94
       } // 8.8.5-osm.94
@@ -390,6 +447,8 @@ namespace ZusiCLIProject.Routegraph2
 
     // 8.8.4-osm.9: zuletzt erzeugter Fahrplan (routeGraphOpenFile wird nach dem Erzeugen geleert)
     private static string m_letzterFahrplan = "";
+    /// <summary>Fahrplan (.fpn), fuer den der Routegraph zuletzt erzeugt wurde; leer, wenn keiner.</summary> // 8.8.6-osm.111
+    public static string LetzterFahrplan => m_letzterFahrplan; // 8.8.6-osm.111
     private bool m_erzeugeAufAnforderung = false;
 
     private void OnGenerateRouteGraph(object sender, RoutedEventArgs e)

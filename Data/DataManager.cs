@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.111 (2026-12-08) - Gleisbelegung aus dem Routegraph: ohne ausgewaehlten Fahrplan den Routegraph-Fahrplan nehmen, sonst Hinweis statt Fehler
 // DataManager.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph-Zustand liegt in Routegraph2Lib (RoutegraphDaten), hier nur weitergereicht
 // DataManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // DataManager.cs - Version: 8.8.6-osm.105 (2026-12-06) - Wechsel des Fenster-Layouts: ausgewaehlten Zug und aktive Reiter behalten
@@ -5773,7 +5774,16 @@ Keine Erklärungen außerhalb des JSON.
         * ************************************************/
         //Zug zug = DataManager.Instance.CurrentTrain;
         TimeTableRelation timetablerelation = DataManager.Instance.SelectedTimeTableRelation;
+        // 8.8.6-osm.111: ohne ausgewaehlten Fahrplan (z. B. Routegraph aus der letzten Sitzung) den Fahrplan des Routegraphen nehmen
+        if (timetablerelation?.TimeTable == null && !string.IsNullOrEmpty(RouteGraph2Control.LetzterFahrplan)) // 8.8.6-osm.111
+          timetablerelation = Relations.FirstOrDefault(r => string.Equals(r.TimeTable?.GetDocument()?.Filename, RouteGraph2Control.LetzterFahrplan, StringComparison.OrdinalIgnoreCase)); // 8.8.6-osm.111
         TimeTable timeTable = timetablerelation?.TimeTable;
+        if (timeTable == null) // 8.8.6-osm.111
+        { // 8.8.6-osm.111
+          _log.Info("Gleisbelegung '" + station + "': kein Fahrplan ausgewaehlt"); // 8.8.6-osm.111
+          System.Windows.MessageBox.Show(LocalizationManager.Translate("Für die Gleisbelegung bitte zuerst einen Fahrplan auswählen."), LocalizationManager.Translate("Gleisbelegung"), System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information); // 8.8.6-osm.111
+          return; // 8.8.6-osm.111
+        } // 8.8.6-osm.111
         TimeTableFile? CurrentTimeTableFile = timeTable.Parent as TimeTableFile;
         string timetable_pathfilename = CurrentTimeTableFile.Filename;
         DataPathType dtp1 = DataPathType.Unknown;
