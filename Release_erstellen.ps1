@@ -1,4 +1,5 @@
-﻿# Release_erstellen.ps1 - Version: 8.8.5-osm.95 (2026-12-03) - Versionserkennung: auskommentierte Zeilen in BuildVersion.cs ignorieren
+﻿# Release_erstellen.ps1 - Version: 8.8.6-osm.117 (2026-12-09) - pdf.js: Zeichentabellen (cmaps) entfernen
+# Release_erstellen.ps1 - Version: 8.8.5-osm.95 (2026-12-03) - Versionserkennung: auskommentierte Zeilen in BuildVersion.cs ignorieren
 # Release_erstellen.ps1 - Version: 8.8.5-osm.89 (2026-12-02) - Zusi-Installationsdatei ZusiStart_inst_<Version>.za7 erzeugen (Rahmen aus _releases\ZusiStart_inst)
 # Release_erstellen.ps1 - Version: 8.8.4-osm.64 (2026-11-27) - Release-Note: Abschnitt "Hinweise:" der History wird uebernommen
 # Release_erstellen.ps1 - Version: 8.8.4-osm.60 (2026-11-27) - Release-Note (BBCode fuers Forum) aus history_of_change.txt erzeugen
@@ -240,6 +241,9 @@ if (Test-Path -LiteralPath $pdfjs) {
     ForEach-Object { Entferne $_ 'pdf.js: Source-Maps' }
   $beispiel = Join-Path $pdfjs 'web\compressed.tracemonkey-pldi-09.pdf'
   if (Test-Path -LiteralPath $beispiel) { Entferne (Get-Item -LiteralPath $beispiel) 'pdf.js: Beispiel-PDF' }
+  # 8.8.6-osm.117: Zeichentabellen (cmaps, *.bcmap) nur fuer chinesische/japanische/koreanische PDFs ohne eingebettete Schriften
+  $cmaps = Join-Path $pdfjs 'web\cmaps'  # 8.8.6-osm.117
+  if (Test-Path -LiteralPath $cmaps) { Entferne (Get-Item -LiteralPath $cmaps) 'pdf.js: CJK-Zeichentabellen' }  # 8.8.6-osm.117
 }
 
 $nachher = OrdnerGroesse $arbeit
