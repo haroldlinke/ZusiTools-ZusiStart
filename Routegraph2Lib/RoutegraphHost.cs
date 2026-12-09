@@ -1,4 +1,5 @@
-﻿// RoutegraphHost.cs - Version: 8.8.6-osm.110 (2026-12-08) - neu: Anbindung von Routegraph2Lib an die Anwendung (ZusiStart, ZusiMeter)
+﻿// RoutegraphHost.cs - Version: 8.8.6-osm.114 (2026-12-09) - BetriebsstellenMenue: Kontextmenue nur, wenn die Anwendung es anbietet
+// RoutegraphHost.cs - Version: 8.8.6-osm.110 (2026-12-08) - neu: Anbindung von Routegraph2Lib an die Anwendung (ZusiStart, ZusiMeter)
 // Ersetzt die direkten Zugriffe von Routegraph2 auf ZusiStart (Properties.Settings, DataManager, LocalizationManager, MainWindow).
 // Die Anwendung setzt beim Start RoutegraphHost.Current auf eine eigene Implementierung (meist abgeleitet von StandardRoutegraphHost).
 using System.Collections.ObjectModel;
@@ -133,6 +134,9 @@ namespace ZusiCLIProject.Routegraph2
 
     /// <summary>Zuege zeigen, die ueber eine Betriebsstelle fahren.</summary>
     void ZuegeUeberBetriebsstelleZeigen(string betriebsstelle);
+
+    /// <summary>Kontextmenue an Betriebsstellen (Zugliste filtern, Gleisbelegung, Zuege ueber Betriebsstelle) anzeigen. // 8.8.6-osm.114</summary>
+    bool BetriebsstellenMenue { get; } // 8.8.6-osm.114
   }
 
   /// <summary>Standard: nichts angebunden, Einstellungen nur im Speicher.</summary>
@@ -147,6 +151,7 @@ namespace ZusiCLIProject.Routegraph2
     public virtual void ZugnummerFiltern(string zugnummer) { }
     public virtual void GleisbelegungZeigen(string betriebsstelle) { }
     public virtual void ZuegeUeberBetriebsstelleZeigen(string betriebsstelle) { }
+    public virtual bool BetriebsstellenMenue => false; // 8.8.6-osm.114: nur Anwendungen mit Zugliste (ZusiStart)
   }
 
   public static class RoutegraphHost

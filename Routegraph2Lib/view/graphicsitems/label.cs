@@ -1,4 +1,5 @@
-﻿// label.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+﻿// label.cs - Version: 8.8.6-osm.114 (2026-12-09) - Kontextmenue der Betriebsstellen nur, wenn die Anwendung es anbietet (RoutegraphHost.BetriebsstellenMenue)
+// label.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // label.cs
 // Version: 8.8.4-osm.78 (2026-11-30) - rote Kennzeichnung zentral ueber StreckeScene.FaerbeBetriebsstellen (keine Anmeldung je Label mehr:
 //          Loaded/Unloaded kamen beim Ein-/Aushaengen der Szene in falscher Reihenfolge, die Labels waren dann abgemeldet)
@@ -58,7 +59,8 @@ namespace ZusiCLIProject.Routegraph2
       //this.Loaded += Label_Loaded;     // 8.8.4-osm.78
       //this.Unloaded += Label_Unloaded; // 8.8.4-osm.78
 
-      if (!show_contextmenu)
+      //if (!show_contextmenu) // 8.8.6-osm.114
+      if (!show_contextmenu || !RoutegraphHost.Current.BetriebsstellenMenue) // 8.8.6-osm.114: nur wenn die Anwendung die Eintraege ausfuehren kann (nicht in ZusiMeter)
         return;
 
       // 8.8.4-osm.13: im ZUSI-Routegraph funktionieren die fahrplanbezogenen Eintraege nicht -> eigenes Menue

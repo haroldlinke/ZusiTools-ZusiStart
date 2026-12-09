@@ -1,4 +1,5 @@
-﻿// ZusiStartRoutegraphHost.cs - Version: 8.8.6-osm.110 (2026-12-08) - neu: Anbindung des Routegraphen (Bibliothek Routegraph2Lib) an ZusiStart
+﻿// ZusiStartRoutegraphHost.cs - Version: 8.8.6-osm.114 (2026-12-09) - Kontextmenue der Betriebsstellen einschalten
+// ZusiStartRoutegraphHost.cs - Version: 8.8.6-osm.110 (2026-12-08) - neu: Anbindung des Routegraphen (Bibliothek Routegraph2Lib) an ZusiStart
 // Ersetzt die direkten Zugriffe des bisherigen Ordners Routegraph2 auf Einstellungen, DataManager und Hauptfenster von ZusiStart.
 using System.Windows;
 using ZusiCLIProject.Routegraph2;
@@ -54,5 +55,6 @@ namespace ZusiStart.Data
 
     public override void GleisbelegungZeigen(string betriebsstelle) => DataManager.Instance?.show_gleisbelegung(betriebsstelle);
     public override void ZuegeUeberBetriebsstelleZeigen(string betriebsstelle) => DataManager.Instance?.ZeigeZuegeUeberBetriebsstelle(betriebsstelle);
+    public override bool BetriebsstellenMenue => true; // 8.8.6-osm.114
   }
 }

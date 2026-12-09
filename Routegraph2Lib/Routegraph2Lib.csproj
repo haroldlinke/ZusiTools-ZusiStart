@@ -1,4 +1,5 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.6-osm.110 (2026-12-08) - neu: Routegraph2 aus ZusiStart als eigene Bibliothek fuer ZusiStart und ZusiMeter -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.6-osm.114 (2026-12-09) - 8.0.2/8.0.3 (Vollbild ohne Dock-Fenster) -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.6-osm.110 (2026-12-08) - neu: Routegraph2 aus ZusiStart als eigene Bibliothek fuer ZusiStart und ZusiMeter -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
@@ -9,13 +10,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Routegraph2Lib</AssemblyName>
     <RootNamespace>ZusiCLIProject.Routegraph2</RootNamespace>
-    <Version>8.0.1</Version>
+    <Version>8.0.3</Version>
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>
     <Copyright>Copyright 2026 Harold Linke</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
-    <PackageReleaseNotes>8.0.1: Gleisbelegung ohne ausgewaehlten Fahrplan (LetzterFahrplan), Reiter abdocken/anklicken korrigiert. 8.0.0: aus ZusiStart 8.8.6 herausgeloest; Anbindung an die Anwendung ueber IRoutegraphHost</PackageReleaseNotes>
+    <PackageReleaseNotes>8.0.3: Vollbild auch ohne Dock-Fenster. 8.0.2: IRoutegraphHost.BetriebsstellenMenue (Kontextmenue der Betriebsstellen abschaltbar). 8.0.1: Gleisbelegung ohne ausgewaehlten Fahrplan (LetzterFahrplan), Reiter abdocken/anklicken korrigiert. 8.0.0: aus ZusiStart 8.8.6 herausgeloest; Anbindung an die Anwendung ueber IRoutegraphHost</PackageReleaseNotes>
     <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8622;CS8625;CS0168;CS0219;CS0414;CS0649;CS0169</NoWarn>
   </PropertyGroup>
 
