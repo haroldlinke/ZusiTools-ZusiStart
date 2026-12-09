@@ -1,4 +1,6 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.115 (2026-12-09) - ZusiMeterLib 8.0.9 -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5.1.0, XML-Layout-Speicherung aus eigenem Paket Dirkster.AvalonDock.Serializer.Xml -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.116 (2026-12-09) - ZusiMeterLib 8.0.10 -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.115 (2026-12-09) - ZusiMeterLib 8.0.9 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus dem Projekt Routegraph2Lib (Unterordner) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus dem NuGet-Paket ZusiMeterLib statt eigener Kopie im Ordner ZusiMeter -->
@@ -59,7 +61,8 @@
     <!-- 8.8.6-osm.108: ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) kommt aus der gemeinsamen Bibliothek, die auch ZusiMeter.exe verwendet;
          sie bringt GaugePool.xml, zusimeter.xsd, Beispiellayouts und Hilfe unter ZusiMeter\ im Programmordner mit -->
     <!--<PackageReference Include="ZusiMeterLib" Version="8.0.4" />--> <!-- 8.8.6-osm.108 --> <!-- 8.8.6-osm.115 -->
-    <PackageReference Include="ZusiMeterLib" Version="8.0.9" /> <!-- 8.8.6-osm.115 -->
+    <!--<PackageReference Include="ZusiMeterLib" Version="8.0.9" />--> <!-- 8.8.6-osm.115 --> <!-- 8.8.6-osm.116 -->
+    <PackageReference Include="ZusiMeterLib" Version="8.0.10" /> <!-- 8.8.6-osm.116 -->
     <PackageReference Include="ZusiPicLib" Version="8.0.1" />
   </ItemGroup>
 
@@ -74,8 +77,9 @@
 
   <ItemGroup>
     <PackageReference Include="Zusisuplib" Version="8.0.1" />
-    <PackageReference Include="Dirkster.AvalonDock" Version="4.72.1" />
-    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="4.72.1" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="5.1.0" /> <!-- 8.8.6-osm.116 -->
+    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="5.1.0" /> <!-- 8.8.6-osm.116 -->
+    <PackageReference Include="Dirkster.AvalonDock.Serializer.Xml" Version="5.1.0" /> <!-- 8.8.6-osm.116 -->
   </ItemGroup>
   <ItemGroup>
       

@@ -1,4 +1,11 @@
 ﻿
+8.8.6.116 - 09.12.2026
+Hinweise:
+- Die Fensterverwaltung (AvalonDock) ist auf Version 5 aktualisiert, die Protokollierung (log4net) auf eine aktuelle Version ohne bekannte Sicherheitslücke. Gespeicherte Fenster-Layouts werden weiter übernommen.
+Korrekturen:
+- ZusiMeter (ZusiMeterLib 8.0.10): Layouthintergrund (z.B. Holzoptik) und Zoom werden in der Layoutanzeige wieder angezeigt.
+- ZusiMeter: Menü Info mit "Logdatei öffnen" und "Log-Ordner öffnen"; Option "Fenstergröße automatisch an Layout anpassen" ab Werk eingeschaltet.
+
 8.8.6.115 - 09.12.2026
 Neuerungen:
 - ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.2 gebracht (ZusiMeterLib 8.0.9):
