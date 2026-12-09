@@ -1,4 +1,11 @@
 ﻿
+8.8.6.115 - 09.12.2026
+Neuerungen:
+- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.2 gebracht (ZusiMeterLib 8.0.9):
+  - Klappbare Abschnitte in Layouts: die Kopfzeile mit dem Pfeil klappt die Zeilen darunter ein oder aus, der Zustand wird pro Layout gemerkt; im Editor unter "Abschnitte" auswählbar und bearbeitbar.
+  - "Über ZusiMeter" zeigt die Versionen von ZusiStart und ZusiMeterLib.
+  - Statusleiste wieder mit Symbolen; Einstellungen der Vorversion werden übernommen.
+
 8.8.6.113 - 08.12.2026
 Korrekturen:
 - Routegraph: Der Reiter springt beim Anklicken nicht mehr als eigenes Fenster heraus, auch wenn er schon ausgewählt ist. Zum Abdocken den Reiter mit gedrückter Maustaste herausziehen.

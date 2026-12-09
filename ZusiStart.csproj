@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus dem Projekt Routegraph2Lib (Unterordner) -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.115 (2026-12-09) - ZusiMeterLib 8.0.9 -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus dem Projekt Routegraph2Lib (Unterordner) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeter aus dem NuGet-Paket ZusiMeterLib statt eigener Kopie im Ordner ZusiMeter -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.104 (2026-12-06) - ZusiMeter-Dokumentation (PDF) fuer den Reiter ZusiMeterApp mitkopieren -->
@@ -57,7 +58,8 @@
     <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.3" /> <!-- 8.8.6-osm.108 -->
     <!-- 8.8.6-osm.108: ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) kommt aus der gemeinsamen Bibliothek, die auch ZusiMeter.exe verwendet;
          sie bringt GaugePool.xml, zusimeter.xsd, Beispiellayouts und Hilfe unter ZusiMeter\ im Programmordner mit -->
-    <PackageReference Include="ZusiMeterLib" Version="8.0.4" /> <!-- 8.8.6-osm.108 -->
+    <!--<PackageReference Include="ZusiMeterLib" Version="8.0.4" />--> <!-- 8.8.6-osm.108 --> <!-- 8.8.6-osm.115 -->
+    <PackageReference Include="ZusiMeterLib" Version="8.0.9" /> <!-- 8.8.6-osm.115 -->
     <PackageReference Include="ZusiPicLib" Version="8.0.1" />
   </ItemGroup>
 
