@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.113 (2026-12-08) - Reiter springt beim Anklicken nicht mehr heraus, auch wenn er schon gewaehlt ist; Abdocken erst bei echter Mausbewegung
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.114 (2026-12-09) - Vollbild auch ohne Dock-Fenster (Routegraph direkt im Fenster, ZusiMeter)
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.113 (2026-12-08) - Reiter springt beim Anklicken nicht mehr heraus, auch wenn er schon gewaehlt ist; Abdocken erst bei echter Mausbewegung
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.112 (2026-12-08) - Reiter nach dem Erzeugen des Fahrplan-Routegraphen wieder abdockbar
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.111 (2026-12-08) - LetzterFahrplan oeffentlich (Gleisbelegung aus dem Routegraph-Kontextmenue)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
@@ -864,7 +865,13 @@ namespace ZusiCLIProject.Routegraph2
       return dock?.Layout?.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(a => ReferenceEquals(a.Content, this));
     }
 
-    private bool IstVollbild() => RouteGraphAnchorable()?.IsFloating == true;
+    //private bool IstVollbild() => RouteGraphAnchorable()?.IsFloating == true; // 8.8.6-osm.114
+    private bool IstVollbild() => RouteGraphAnchorable()?.IsFloating == true || m_vollbildFenster != null; // 8.8.6-osm.114
+
+    // 8.8.6-osm.114: ohne Dock-Fenster (ZusiMeter: Routegraph direkt im Fenster) wird das umgebende Fenster randlos maximiert
+    private Window? m_vollbildFenster = null;                 // 8.8.6-osm.114
+    private WindowStyle m_vollbildFensterStil;                // 8.8.6-osm.114
+    private WindowState m_vollbildFensterZustand;             // 8.8.6-osm.114
 
     /// <summary>8.8.4-osm.85: Lage dieses Controls auf dem Bildschirm in WPF-Einheiten (wie Window.Left/Top).</summary>
     private Rect? BildschirmBereich()
@@ -897,7 +904,22 @@ namespace ZusiCLIProject.Routegraph2
       {
         var anchorable = RouteGraphAnchorable();
         if (anchorable == null)
+        { // 8.8.6-osm.114
+          var w = Window.GetWindow(this); // 8.8.6-osm.114
+          if (w == null) // 8.8.6-osm.114
+            return;
+          m_vollbildFenster = w; // 8.8.6-osm.114
+          m_vollbildFensterStil = w.WindowStyle; // 8.8.6-osm.114
+          m_vollbildFensterZustand = w.WindowState; // 8.8.6-osm.114
+          w.WindowStyle = WindowStyle.None; // 8.8.6-osm.114
+          w.WindowState = WindowState.Normal; // 8.8.6-osm.114: erst normal, sonst bleibt die Taskleiste sichtbar
+          w.WindowState = WindowState.Maximized; // 8.8.6-osm.114
+          m_imVollbild = true; // 8.8.6-osm.114
+          ZeigeVollbildTaste(); // 8.8.6-osm.114
+          Focus(); // 8.8.6-osm.114
+          Log.Debug("Routegraph: Vollbild (Fenster)"); // 8.8.6-osm.114
           return;
+        } // 8.8.6-osm.114
         m_vollbildCanFloat = anchorable.CanFloat;
         anchorable.CanFloat = true;
         if (!ReferenceEquals(m_vollbildAbonniert, anchorable)) // 8.8.4-osm.86
@@ -951,7 +973,18 @@ namespace ZusiCLIProject.Routegraph2
       {
         var anchorable = RouteGraphAnchorable();
         if (anchorable == null)
+        { // 8.8.6-osm.114
+          var w = m_vollbildFenster; // 8.8.6-osm.114
+          if (w == null) // 8.8.6-osm.114
+            return;
+          m_vollbildFenster = null; // 8.8.6-osm.114
+          m_imVollbild = false; // 8.8.6-osm.114
+          w.WindowStyle = m_vollbildFensterStil; // 8.8.6-osm.114
+          w.WindowState = m_vollbildFensterZustand; // 8.8.6-osm.114
+          ZeigeVollbildTaste(); // 8.8.6-osm.114
+          Log.Debug("Routegraph: Vollbild (Fenster) beendet"); // 8.8.6-osm.114
           return;
+        } // 8.8.6-osm.114
         m_imVollbild = false; // 8.8.4-osm.86
         if (anchorable.IsHidden)  // 8.8.4-osm.86: falls es doch versteckt wurde
           anchorable.Show();
@@ -971,7 +1004,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       bool vollbild = IstVollbild();
       m_vollbildTaste.Content = vollbild ? "\uE73F" : "\uE740";
-      m_vollbildTaste.ToolTip = vollbild ? "Zurück in das Hauptfenster (Esc)" : "Routegraph als Vollbild (Esc: zurück)";
+      //m_vollbildTaste.ToolTip = vollbild ? "Zurück in das Hauptfenster (Esc)" : "Routegraph als Vollbild (Esc: zurück)"; // 8.8.6-osm.114
+      m_vollbildTaste.ToolTip = vollbild ? "Vollbild beenden (Esc)" : "Routegraph als Vollbild (Esc: zurück)"; // 8.8.6-osm.114
     }
 
     // ------------------------------------------------------------ 8.8.4-osm.79: Zoomregler und Zoomtasten
