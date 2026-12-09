@@ -1,4 +1,8 @@
 ﻿
+8.8.6.115 - 09.12.2026
+Hinweise:
+- Das deutsche Handbuch beschreibt jetzt die neuen Funktionen: Suchformular, Bildfahrplan mit Gleisbelegung, Gleisbelegungsplan, ZusiMeter-Reiter, Zug- und Loktausch sowie die neuen Möglichkeiten des Routegraphen.
+
 8.8.6.113 - 08.12.2026
 Korrekturen:
 - Routegraph: Der Reiter springt beim Anklicken nicht mehr als eigenes Fenster heraus, auch wenn er schon ausgewählt ist. Zum Abdocken den Reiter mit gedrückter Maustaste herausziehen.
