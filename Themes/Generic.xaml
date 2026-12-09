@@ -1,4 +1,5 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<!-- Generic.xaml - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbilder bkgnd0-3 entfernt -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:cv="clr-namespace:ZusiStart.Converter"
                     xmlns:slcv="clr-namespace:Sovoma.WPF.Converter;assembly=Sovoma.WPF"
@@ -25,10 +26,10 @@
   <SolidColorBrush x:Key="LightGhostTextColorKey" Color="#3FCBCBCB"/>
   <SolidColorBrush x:Key="GhostBackgroundKey" Color="#0E242522"/>
 
-  <ImageBrush x:Key="bkgnd0" ImageSource="/Images/bkgnd_1.jpg" Stretch="UniformToFill"/>
-  <ImageBrush x:Key="bkgnd1" ImageSource="/Images/bkgnd_2.jpg" Stretch="UniformToFill"/>
-  <ImageBrush x:Key="bkgnd2" ImageSource="/Images/bkgnd_3.jpg" Stretch="UniformToFill"/>
-  <ImageBrush x:Key="bkgnd3" ImageSource="/Images/bkgnd_4.jpg" Stretch="UniformToFill"/>
+  <!--<ImageBrush x:Key="bkgnd0" ImageSource="/Images/bkgnd_1.jpg" Stretch="UniformToFill"/>--> <!-- 8.8.6-osm.119 -->
+  <!--<ImageBrush x:Key="bkgnd1" ImageSource="/Images/bkgnd_2.jpg" Stretch="UniformToFill"/>--> <!-- 8.8.6-osm.119 -->
+  <!--<ImageBrush x:Key="bkgnd2" ImageSource="/Images/bkgnd_3.jpg" Stretch="UniformToFill"/>--> <!-- 8.8.6-osm.119 -->
+  <!--<ImageBrush x:Key="bkgnd3" ImageSource="/Images/bkgnd_4.jpg" Stretch="UniformToFill"/>--> <!-- 8.8.6-osm.119 -->
 
   <cv:FrictionPresetConverter x:Key="FrictionPresetConverter"/>
   <cv:StringFormatConverter x:Key="StringFormatConverter"/>

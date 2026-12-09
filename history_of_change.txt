@@ -1,7 +1,7 @@
 ﻿
-8.8.6.118 - 09.12.2026
+8.8.6.119 - 09.12.2026
 Hinweise:
-- Das Download-Paket ist deutlich kleiner: Die Hintergrundbilder sind verkleinert und nicht benötigte Dateien entfallen.
+- Das Download-Paket ist deutlich kleiner: Nicht mehr benötigte Bilder und Dateien entfallen.
 - Die KI-Suche nach "ungewöhnlichen Zügen" ist in der veröffentlichten Version nicht mehr enthalten; sie war ohne das zugehörige Modell ohnehin nicht nutzbar.
 
 8.8.6.116 - 09.12.2026

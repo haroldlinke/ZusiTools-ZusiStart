@@ -1,4 +1,5 @@
-﻿<!-- MainWindow.xaml - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus der Bibliothek Routegraph2Lib -->
+﻿<!-- MainWindow.xaml - Version: 8.8.6-osm.119 (2026-12-09) - Fensterhintergrund feste Farbe statt Bild; alter Wert am Window: Background="{DynamicResource bkgnd0}" -->
+<!-- MainWindow.xaml - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus der Bibliothek Routegraph2Lib -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.104 (2026-12-06) - neuer Reiter "ZusiMeterApp" neben "ZusiMeter" -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.103 (2026-12-06) - neuer Reiter "ZusiMeter" neben "Bildfahrplan" -->
 <!-- MainWindow.xaml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" deutsch benannt -->
@@ -36,7 +37,7 @@
         xmlns:gmaps="clr-namespace:GMap.NET.WindowsPresentation;assembly=GMap.NET.WindowsPresentation"
         mc:Ignorable="d"
         x:Name="window" 
-        Background="{DynamicResource bkgnd0}"
+        Background="#FF1B3F80"
         MinWidth="500"
         MinHeight="220"
         Top="0"

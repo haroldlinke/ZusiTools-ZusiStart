@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: Namespace AvalonDock.Serializer.Xml
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbild beim Start entfaellt
+// MainWindow.xaml.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: Namespace AvalonDock.Serializer.Xml
 // MainWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // MainWindow.xaml.cs - Version: 8.8.6-osm.105 (2026-12-06) - Zugauswahl beim Wechsel des Fenster-Layouts nicht zuruecksetzen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - beim Beenden nach ungespeichertem Layout im Reiter "ZusiMeterApp" fragen
@@ -638,7 +639,7 @@ namespace ZusiStart
 
       LoadWindowSettings();
 
-      Background = System.Windows.Application.Current.TryFindResource(string.Format("bkgnd{0}", DateTime.Now.Second & 3)) as System.Windows.Media.Brush;
+      //Background = System.Windows.Application.Current.TryFindResource(string.Format("bkgnd{0}", DateTime.Now.Second & 3)) as System.Windows.Media.Brush; // 8.8.6-osm.119
 
       Loaded += MainWindow_Loaded;
       SortModeChanged += MainWindow_SortModeChanged;
