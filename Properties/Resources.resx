@@ -1,4 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources.resx - Version: 8.8.6-osm.118 (2026-12-09) - ungenutzte Bilder default0-4 entfernt -->
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -121,27 +122,27 @@
   <data name="Default" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Default.html;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
-  <data name="default0" type="System.Resources.ResXFileRef, System.Windows.Forms">
+<!-- 8.8.6-osm.118   <data name="default0" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\default0.PNG;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="default1" type="System.Resources.ResXFileRef, System.Windows.Forms">
+  </data> -->
+<!-- 8.8.6-osm.118   <data name="default1" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\default1.PNG;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="default2" type="System.Resources.ResXFileRef, System.Windows.Forms">
+  </data> -->
+<!-- 8.8.6-osm.118   <data name="default2" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\default2.PNG;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="default3" type="System.Resources.ResXFileRef, System.Windows.Forms">
+  </data> -->
+<!-- 8.8.6-osm.118   <data name="default3" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\default3.PNG;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
+  </data> -->
   <data name="DummyPage" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\DummyPage.html;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
   <data name="Err500" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Err500.html;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;utf-8</value>
   </data>
-  <data name="default4" type="System.Resources.ResXFileRef, System.Windows.Forms">
+<!-- 8.8.6-osm.118   <data name="default4" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\default4.PNG;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
+  </data> -->
   <data name="classes" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\classes.family;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>

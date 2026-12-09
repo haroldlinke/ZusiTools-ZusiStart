@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: Namespace AvalonDock.Serializer.Xml
+// MainWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // MainWindow.xaml.cs - Version: 8.8.6-osm.105 (2026-12-06) - Zugauswahl beim Wechsel des Fenster-Layouts nicht zuruecksetzen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.104 (2026-12-06) - beim Beenden nach ungespeichertem Layout im Reiter "ZusiMeterApp" fragen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.103 (2026-12-06) - "Alle Fenster öffnen" holt auch den Reiter "ZusiMeter" zurueck
@@ -24,7 +25,8 @@
 // MainWindow.xaml.cs - Version: 8.8.4-osm.9 (2026-11-24) - UpdateRouteGraph2 nur bei Option RG_AutoErzeugen
 using AvalonDock;
 using AvalonDock.Layout;
-using AvalonDock.Layout.Serialization;
+//using AvalonDock.Layout.Serialization; // 8.8.6-osm.116
+using AvalonDock.Serializer.Xml; // 8.8.6-osm.116
 using CommunityToolkit.Mvvm.Input;
 using GMap.NET;
 using GMap.NET.MapProviders;

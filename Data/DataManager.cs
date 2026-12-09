@@ -1,4 +1,5 @@
 ﻿#define NO_CACHE
+// DataManager.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: XmlLayoutSerializer aus AvalonDock.Serializer.Xml, nicht zuordenbare Fenster wie bisher ausblenden statt entfernen
 // DataManager.cs - Version: 8.8.6-osm.111 (2026-12-08) - Gleisbelegung aus dem Routegraph: ohne ausgewaehlten Fahrplan den Routegraph-Fahrplan nehmen, sonst Hinweis statt Fehler
 // DataManager.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph-Zustand liegt in Routegraph2Lib (RoutegraphDaten), hier nur weitergereicht
 // DataManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -25,7 +26,8 @@
 
 //using CefSharp.DevTools.Page;
 //using ZusiCLIProject.FileLibrary.Zusi3;
-using AvalonDock.Layout.Serialization;
+//using AvalonDock.Layout.Serialization; // 8.8.6-osm.116
+using AvalonDock.Serializer.Xml; // 8.8.6-osm.116
 using CommunityToolkit.Mvvm.Input;
 using GMap.NET.MapProviders;
 using GMap.NET.WindowsPresentation;
@@ -1651,6 +1653,7 @@ namespace ZusiStart.Data
         if (System.IO.File.Exists(filename))
         {
           var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
+          serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
           serializer.Deserialize(filename);
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
@@ -1669,6 +1672,7 @@ namespace ZusiStart.Data
       if (System.IO.File.Exists(filename))
       {
         var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
+        serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
         serializer.Deserialize(filename);
         FavoritenTitelSetzen(); // 8.8.5-osm.97
         ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103

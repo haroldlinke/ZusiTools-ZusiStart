@@ -1,5 +1,8 @@
-﻿using Microsoft.ML.OnnxRuntime;
+﻿// AnomalyOnnxService.cs - Version: 8.8.6-osm.117 (2026-12-09) - ONNX-Laufzeit nur im Debug-Build, sonst Platzhalter
+#if MIT_ONNX // 8.8.6-osm.117
+using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
+#endif // 8.8.6-osm.117
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +24,7 @@ namespace ZusiStart.KI
 
 
 
+#if MIT_ONNX // 8.8.6-osm.117: nur mit ONNX-Laufzeit (Debug-Build)
   public class AnomalyOnnxService
   {
     private readonly InferenceSession _session;
@@ -90,5 +94,20 @@ namespace ZusiStart.KI
 
 
   }
+#else // 8.8.6-osm.117
+  // 8.8.6-osm.117: ONNX-Laufzeit (ca. 16 MB) nur im Debug-Build; im Release-Build gibt es das ML-Modell nicht // 8.8.6-osm.117
+  public class AnomalyOnnxService // 8.8.6-osm.117
+  { // 8.8.6-osm.117
+    public AnomalyOnnxService(string modelPath) // 8.8.6-osm.117
+    { // 8.8.6-osm.117
+      throw new NotSupportedException("ONNX-Laufzeit ist in diesem Build nicht enthalten"); // 8.8.6-osm.117
+    } // 8.8.6-osm.117
+
+    public float[] Predict(IReadOnlyList<ZugNumericFeatures> zuege) // 8.8.6-osm.117
+    { // 8.8.6-osm.117
+      throw new NotSupportedException("ONNX-Laufzeit ist in diesem Build nicht enthalten"); // 8.8.6-osm.117
+    } // 8.8.6-osm.117
+  } // 8.8.6-osm.117
+#endif // 8.8.6-osm.117
 }
 

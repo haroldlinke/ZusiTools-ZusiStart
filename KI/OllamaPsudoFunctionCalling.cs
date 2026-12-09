@@ -1,12 +1,15 @@
-﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.117 (2026-12-09) - ONNX-Laufzeit nur im Debug-Build
+// OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // OllamaPsudoFunctionCalling.cs - Version: 8.8.4-osm.36 (2026-11-26) - ONNX-Modell erst bei Bedarf laden; fehlt es, laeuft die KI-Suche trotzdem
 
 
 using GMap.NET.MapProviders;
 using log4net;
 using Microsoft.Extensions.FileSystemGlobbing.Internal;
+#if MIT_ONNX // 8.8.6-osm.117
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
+#endif // 8.8.6-osm.117
 using Newtonsoft.Json.Linq;
 using Sovoma;
 using System;
@@ -726,6 +729,10 @@ Frage: {question}
       if (_anomalyServiceVersucht)
         return _anomalyService;
       _anomalyServiceVersucht = true;
+#if !MIT_ONNX // 8.8.6-osm.117
+      _log.Info("ML-Modell: ONNX-Laufzeit ist in diesem Build nicht enthalten"); // 8.8.6-osm.117
+      return null; // 8.8.6-osm.117
+#else // 8.8.6-osm.117
 
       string basis = AppContext.BaseDirectory;
       var kandidaten = new[]
@@ -752,6 +759,7 @@ Frage: {question}
       }
       _log.Warn("ML-Modell " + AnomalyModellDatei + " nicht gefunden. Gesucht in: " + string.Join("; ", kandidaten));
       return null;
+#endif // 8.8.6-osm.117
     }
 
     private readonly RouteClusterService _routeService

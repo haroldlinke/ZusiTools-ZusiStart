@@ -1,4 +1,23 @@
 ﻿
+8.8.6.118 - 09.12.2026
+Hinweise:
+- Das Download-Paket ist deutlich kleiner: Die Hintergrundbilder sind verkleinert und nicht benötigte Dateien entfallen.
+- Die KI-Suche nach "ungewöhnlichen Zügen" ist in der veröffentlichten Version nicht mehr enthalten; sie war ohne das zugehörige Modell ohnehin nicht nutzbar.
+
+8.8.6.116 - 09.12.2026
+Hinweise:
+- Die Fensterverwaltung (AvalonDock) ist auf Version 5 aktualisiert, die Protokollierung (log4net) auf eine aktuelle Version ohne bekannte Sicherheitslücke. Gespeicherte Fenster-Layouts werden weiter übernommen.
+Korrekturen:
+- ZusiMeter (ZusiMeterLib 8.0.10): Layouthintergrund (z.B. Holzoptik) und Zoom werden in der Layoutanzeige wieder angezeigt.
+- ZusiMeter: Menü Info mit "Logdatei öffnen" und "Log-Ordner öffnen"; Option "Fenstergröße automatisch an Layout anpassen" ab Werk eingeschaltet.
+
+8.8.6.115 - 09.12.2026
+Neuerungen:
+- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.2 gebracht (ZusiMeterLib 8.0.9):
+  - Klappbare Abschnitte in Layouts: die Kopfzeile mit dem Pfeil klappt die Zeilen darunter ein oder aus, der Zustand wird pro Layout gemerkt; im Editor unter "Abschnitte" auswählbar und bearbeitbar.
+  - "Über ZusiMeter" zeigt die Versionen von ZusiStart und ZusiMeterLib.
+  - Statusleiste wieder mit Symbolen; Einstellungen der Vorversion werden übernommen.
+
 8.8.6.113 - 08.12.2026
 Korrekturen:
 - Routegraph: Der Reiter springt beim Anklicken nicht mehr als eigenes Fenster heraus, auch wenn er schon ausgewählt ist. Zum Abdocken den Reiter mit gedrückter Maustaste herausziehen.
