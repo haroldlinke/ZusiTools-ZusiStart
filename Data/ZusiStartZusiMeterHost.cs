@@ -1,4 +1,5 @@
-﻿// ZusiStartZusiMeterHost.cs - Version: 8.8.6-osm.125 (2026-12-10) - ZusiMeterLib 8.1.8: "Aktuelles Layout aktivieren" macht das Layout zum Standardlayout (Zugstart und Reiter ZusiMeter)
+﻿// ZusiStartZusiMeterHost.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter heisst jetzt "ZusiMeter Layout"
+// ZusiStartZusiMeterHost.cs - Version: 8.8.6-osm.125 (2026-12-10) - ZusiMeterLib 8.1.8: "Aktuelles Layout aktivieren" macht das Layout zum Standardlayout (Zugstart und Reiter ZusiMeter)
 // ZusiStartZusiMeterHost.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZusiMeterLib 8.1.7: eigenes ZusiMeter-Fenster passt sich an das Layout an, der Reiter nicht
 // ZusiStartZusiMeterHost.cs - Version: 8.8.6-osm.108 (2026-12-08) - neu: Anbindung von ZusiMeterControl (NuGet-Paket ZusiMeterLib) an ZusiStart
 // Ersetzt die direkten Zugriffe der bisherigen Kopie im Ordner ZusiMeter auf DataManager und Optionen von ZusiStart.
@@ -43,7 +44,8 @@ namespace ZusiStart.Data
       DataManager.Instance.options.ZusiMeter_Standard_Layoutfile = layoutDatei; // 8.8.6-osm.125
       DataManager.Instance.SaveGeneralOptions(); // 8.8.6-osm.125
       DataManager.Instance.zusiMeterControl?.StandardLayoutNeuLaden(); // 8.8.6-osm.125
-      MessageBox.Show("Das Layout \"" + System.IO.Path.GetFileNameWithoutExtension(layoutDatei) + "\" ist jetzt aktiviert.\nEs wird beim Starten eines Zuges angezeigt (Startoption \"ZusiMeter starten\") und im Reiter \"ZusiMeter\".", // 8.8.6-osm.125
+      //MessageBox.Show("Das Layout \"" + System.IO.Path.GetFileNameWithoutExtension(layoutDatei) + "\" ist jetzt aktiviert.\nEs wird beim Starten eines Zuges angezeigt (Startoption \"ZusiMeter starten\") und im Reiter \"ZusiMeter\".", // 8.8.6-osm.125 // 8.8.6-osm.126
+      MessageBox.Show("Das Layout \"" + System.IO.Path.GetFileNameWithoutExtension(layoutDatei) + "\" ist jetzt aktiviert.\nEs wird beim Starten eines Zuges angezeigt (Startoption \"ZusiMeter starten\") und im Reiter \"ZusiMeter Layout\".", // 8.8.6-osm.126
         "ZusiMeter", MessageBoxButton.OK, MessageBoxImage.Information); // 8.8.6-osm.125
     } // 8.8.6-osm.125
 

@@ -1,5 +1,6 @@
 ﻿<!-- MainWindow.xaml - Version: 8.8.6-osm.119 (2026-12-09) - Fensterhintergrund feste Farbe statt Bild; alter Wert am Window: Background="{DynamicResource bkgnd0}" -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus der Bibliothek Routegraph2Lib -->
+<!-- MainWindow.xaml - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout" -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.104 (2026-12-06) - neuer Reiter "ZusiMeterApp" neben "ZusiMeter" -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.103 (2026-12-06) - neuer Reiter "ZusiMeter" neben "Bildfahrplan" -->
 <!-- MainWindow.xaml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" deutsch benannt -->
@@ -1355,7 +1356,8 @@ Map data from
               <ctrls:BildfahrplanControl x:Name="BildfahrplanControl"/>
             </ad:LayoutAnchorable>
             <!-- 8.8.6-osm.103: Reiter "ZusiMeter" direkt neben "Bildfahrplan" -->
-            <ad:LayoutAnchorable x:Name="ZusiMeterAnchorable" Title="{Binding Source='ZusiMeter', Converter={StaticResource Loc}}" ContentId="IdZusiMeter"> <!-- 8.8.6-osm.103 -->
+            <!--<ad:LayoutAnchorable x:Name="ZusiMeterAnchorable" Title="{Binding Source='ZusiMeter', Converter={StaticResource Loc}}" ContentId="IdZusiMeter">--> <!-- 8.8.6-osm.103 --> <!-- 8.8.6-osm.126 -->
+            <ad:LayoutAnchorable x:Name="ZusiMeterAnchorable" Title="{Binding Source='ZusiMeter Layout', Converter={StaticResource Loc}}" ContentId="IdZusiMeter"> <!-- 8.8.6-osm.126 -->
               <zusiMeter:ZusiMeterControl x:Name="ZusiMeterControl"/> <!-- 8.8.6-osm.103 -->
             </ad:LayoutAnchorable> <!-- 8.8.6-osm.103 -->
             <!-- 8.8.6-osm.104: Reiter "ZusiMeterApp" - die ganze ZusiMeter-App (Layoutauswahl, Editor, Optionen) -->

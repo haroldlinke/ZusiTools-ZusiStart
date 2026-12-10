@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- AvalonDockLayout_Std_B.xml - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout" -->
 <!-- AvalonDockLayout_Std_B.xml - Version: 8.8.6-osm.104 (2026-12-06) - Reiter "ZusiMeterApp" neben "ZusiMeter"; keine Kommentare innerhalb der Reiterbereiche (AvalonDock liest sie als Element) -->
 <!-- AvalonDockLayout_Std_B.xml - Version: 8.8.6-osm.103 (2026-12-06) - Reiter "ZusiMeter" neben "Bildfahrplan" -->
 <!-- AvalonDockLayout_Std_B.xml - Version: 8.8.5-osm.97 (2026-12-05) - Reiter "Favoriten" statt "Favorites" -->
@@ -17,7 +18,7 @@
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Tracking" ContentId="IdTracking" FloatingLeft="338" FloatingTop="519" FloatingWidth="244" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:39" />
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="RouteGraph" ContentId="IdRouteGraph" FloatingLeft="388" FloatingTop="619" FloatingWidth="501" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:38" />
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="Bildfahrplan" ContentId="IdBildfahrplan" FloatingLeft="962" FloatingTop="510" FloatingWidth="325" FloatingHeight="794" LastActivationTimeStamp="08/08/2026 11:27:31" PreviousContainerId="d62c1384-3fc8-4fd3-bb7d-06fd6af41d36" PreviousContainerIndex="4" />
-            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZusiMeter" ContentId="IdZusiMeter" FloatingLeft="600" FloatingTop="600" FloatingWidth="400" FloatingHeight="600" />
+            <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZusiMeter Layout" ContentId="IdZusiMeter" FloatingLeft="600" FloatingTop="600" FloatingWidth="400" FloatingHeight="600" />
             <LayoutAnchorable AutoHideMinWidth="100" AutoHideMinHeight="100" Title="ZusiMeterApp" ContentId="IdZusiMeterApp" FloatingLeft="650" FloatingTop="650" FloatingWidth="800" FloatingHeight="600" />
           </LayoutAnchorablePane>
         </LayoutAnchorablePaneGroup>
