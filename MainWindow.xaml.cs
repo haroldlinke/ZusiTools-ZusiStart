@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbild beim Start entfaellt
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.124 (2026-12-10) - Startoption "ZusiMeter starten" oeffnet das eingebaute ZusiMeter in einem eigenen Fenster statt ZusiMeter.exe
+// MainWindow.xaml.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbild beim Start entfaellt
 // MainWindow.xaml.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: Namespace AvalonDock.Serializer.Xml
 // MainWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // MainWindow.xaml.cs - Version: 8.8.6-osm.105 (2026-12-06) - Zugauswahl beim Wechsel des Fenster-Layouts nicht zuruecksetzen
@@ -984,6 +985,12 @@ namespace ZusiStart
         e.Cancel = true; // 8.8.6-osm.104
         return; // 8.8.6-osm.104
       } // 8.8.6-osm.104
+      if (!ZusiStart.Dialogs.ZusiMeterFenster.BeendenErlaubt()) // 8.8.6-osm.124: ungespeichertes Layout im ZusiMeter-Fenster
+      { // 8.8.6-osm.124
+        _log.Info("Beenden abgebrochen (ZusiMeter-Layout im ZusiMeter-Fenster nicht gespeichert)"); // 8.8.6-osm.124
+        e.Cancel = true; // 8.8.6-osm.124
+        return; // 8.8.6-osm.124
+      } // 8.8.6-osm.124
       SaveWindowSettings();
       DataManager.Instance.SaveGeneralOptions();
       base.OnClosing(e);
@@ -2756,7 +2763,8 @@ namespace ZusiStart
     {
       _log.Debug("ZusiSim process terminated - showing MainWindow and quitting Zusi connections");
       Dispatcher.BeginInvoke(new Action(() => ShowWindow()));
-      ZusiStart.Connection.ZusiMeter.Quit();
+      //ZusiStart.Connection.ZusiMeter.Quit(); // 8.8.6-osm.124
+      Dispatcher.BeginInvoke(new Action(() => ZusiStart.Dialogs.ZusiMeterFenster.Schliessen())); // 8.8.6-osm.124: ZusiMeter-Fenster mit Zusi schliessen (wie bisher ZusiMeter.exe)
       ZusiStart.Connection.ZusiDisplay.Quit();
       ZusiStart.Connection.ZusiBildFahrplan.Quit();
       Fahrschule_connected = false;
@@ -3892,19 +3900,22 @@ setTimeout(() => {
       }
     }
 
+    // 8.8.6-osm.124: statt ZusiMeter.exe zu starten, zeigt das eingebaute ZusiMeter das aktuelle Layout in einem eigenen Fenster
     private void StartZusiMeter()
     {
-      _log.Debug("Starting ZusiMeter - preparing parameters for ZusiMeter based on current train data");
-      string startcmd = "";
-
-      if (DataManager.Instance.options.ZusiMeter_Exe != "")
-      {
-        startcmd = DataManager.Instance.options.ZusiMeter_Exe;
-      }
-      if (startcmd != "")
-      {
-        ZusiStart.Connection.ZusiMeter.Start(startcmd, (DataManager.Instance.options.ZusiMeter_Param));
-      }
+      _log.Debug("Starting ZusiMeter - eingebautes ZusiMeter im eigenen Fenster"); // 8.8.6-osm.124
+      Dispatcher.BeginInvoke(new Action(() => ZusiStart.Dialogs.ZusiMeterFenster.Oeffnen())); // 8.8.6-osm.124
+      //_log.Debug("Starting ZusiMeter - preparing parameters for ZusiMeter based on current train data"); // 8.8.6-osm.124
+      //string startcmd = ""; // 8.8.6-osm.124
+      // // 8.8.6-osm.124
+      //if (DataManager.Instance.options.ZusiMeter_Exe != "") // 8.8.6-osm.124
+      //{ // 8.8.6-osm.124
+      //  startcmd = DataManager.Instance.options.ZusiMeter_Exe; // 8.8.6-osm.124
+      //} // 8.8.6-osm.124
+      //if (startcmd != "") // 8.8.6-osm.124
+      //{ // 8.8.6-osm.124
+      //  ZusiStart.Connection.ZusiMeter.Start(startcmd, (DataManager.Instance.options.ZusiMeter_Param)); // 8.8.6-osm.124
+      //} // 8.8.6-osm.124
     }
 
     public void UpdateMarkerPosition(double latitude, double longitude)
