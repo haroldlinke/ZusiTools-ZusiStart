@@ -1,4 +1,5 @@
-﻿// ZusiMeterFenster.cs - Version: 8.8.6-osm.124 (2026-12-10) - neu: Startoption "ZusiMeter starten" zeigt das aktuelle Layout mit dem eingebauten ZusiMeter in einem eigenen Fenster (statt ZusiMeter.exe zu starten)
+﻿// ZusiMeterFenster.cs - Version: 8.8.6-osm.125 (2026-12-10) - aktiviertes Layout (Optionen) hat Vorrang vor dem Startparameter
+// ZusiMeterFenster.cs - Version: 8.8.6-osm.124 (2026-12-10) - neu: Startoption "ZusiMeter starten" zeigt das aktuelle Layout mit dem eingebauten ZusiMeter in einem eigenen Fenster (statt ZusiMeter.exe zu starten)
 // Das Fenster verhaelt sich wie die eigenstaendige ZusiMeter-App, die mit einer Layoutdatei gestartet wird:
 // Layout sofort sichtbar, dazu Menue, Layoutauswahl, Editor und Optionen (ZusiMeterAppControl aus ZusiMeterLib).
 // Position, Groesse und "Immer im Vordergrund" stehen in der Einstellung ZM_FensterPosition.
@@ -69,16 +70,20 @@ namespace ZusiStart.Dialogs
     }
 
     //---------------------------------------------------------------------
-    // Aktuelles Layout: Startparameter aus den Optionen (wie bisher an ZusiMeter.exe uebergeben), wenn er eine vorhandene .zmlf-Datei ist;
-    // sonst die ZusiMeter-Layout-Datei aus den Optionen (Reiter "ZusiMeter"); sonst das Standardlayout von ZusiMeter
+    // Aktuelles Layout: die ZusiMeter-Layout-Datei aus den Optionen ("Aktuelles Layout aktivieren", Reiter "ZusiMeter"); // 8.8.6-osm.125
+    // sonst der Startparameter aus den Optionen, wenn er eine vorhandene .zmlf-Datei ist; sonst das Standardlayout von ZusiMeter // 8.8.6-osm.125
+    // 8.8.6-osm.125: Reihenfolge geaendert - zuerst das aktivierte Layout (ZusiMeter-Layout-Datei in den Optionen), dann der Startparameter
     public static string AktuellesLayout()
     {
-      string param = (DataManager.Instance.options?.ZusiMeter_Param ?? "").Trim().Trim('"');
-      if (param.EndsWith(".zmlf", StringComparison.OrdinalIgnoreCase) && File.Exists(param))
-        return param;
+      //string param = (DataManager.Instance.options?.ZusiMeter_Param ?? "").Trim().Trim('"'); // 8.8.6-osm.125
+      //if (param.EndsWith(".zmlf", StringComparison.OrdinalIgnoreCase) && File.Exists(param)) // 8.8.6-osm.125
+      //  return param; // 8.8.6-osm.125
       string optionen = DataManager.Instance.options?.ZusiMeter_Standard_Layoutfile ?? "";
       if (!string.IsNullOrEmpty(optionen) && File.Exists(optionen))
         return optionen;
+      string param = (DataManager.Instance.options?.ZusiMeter_Param ?? "").Trim().Trim('"'); // 8.8.6-osm.125
+      if (param.EndsWith(".zmlf", StringComparison.OrdinalIgnoreCase) && File.Exists(param)) // 8.8.6-osm.125
+        return param; // 8.8.6-osm.125
       string standard = ZusiMeterHost.Datei("ZusiMeterLayouts", "Zusimeter_Standard_Layout.zmlf");
       return File.Exists(standard) ? standard : null; // null: Layoutauswahl anzeigen
     }

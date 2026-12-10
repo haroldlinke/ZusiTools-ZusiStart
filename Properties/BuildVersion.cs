@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZusiMeter starten: eigenes Fenster mit eingebautem ZusiMeter
+﻿// BuildVersion.cs - Version: 8.8.6-osm.125 (2026-12-10) - ZusiMeter: Layout aktivieren, Reiter springen nicht heraus
+// BuildVersion.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZusiMeter starten: eigenes Fenster mit eingebautem ZusiMeter
 // BuildVersion.cs - Version: 8.8.6-osm.123 (2026-12-10) - ZusiMeterLib 8.1.6
 // BuildVersion.cs - Version: 8.8.6-osm.122 (2026-12-10) - ZusiMeterLib 8.1.5
 // BuildVersion.cs - Version: 8.8.6-osm.121 (2026-12-10) - ZusiMeterLib 8.1.3
@@ -77,7 +78,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.121"; // 8.8.6-osm.121 // 8.8.6-osm.122
     //public const string Text = "8.8.6.122"; // 8.8.6-osm.122 // 8.8.6-osm.123
     //public const string Text = "8.8.6.123"; // 8.8.6-osm.123 // 8.8.6-osm.124
-    public const string Text = "8.8.6.124"; // 8.8.6-osm.124
+    //public const string Text = "8.8.6.124"; // 8.8.6-osm.124 // 8.8.6-osm.125
+    public const string Text = "8.8.6.125"; // 8.8.6-osm.125
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -103,6 +105,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-10"; // 8.8.6-osm.121 // 8.8.6-osm.122
     //public const string Datum = "2026-12-10"; // 8.8.6-osm.122 // 8.8.6-osm.123
     //public const string Datum = "2026-12-10"; // 8.8.6-osm.123 // 8.8.6-osm.124
-    public const string Datum = "2026-12-10"; // 8.8.6-osm.124
+    //public const string Datum = "2026-12-10"; // 8.8.6-osm.124 // 8.8.6-osm.125
+    public const string Datum = "2026-12-10"; // 8.8.6-osm.125
   }
 }
