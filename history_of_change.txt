@@ -1,4 +1,8 @@
 ﻿
+8.8.6.126 - 10.12.2026
+Neuerungen:
+- ZusiMeter: Der Reiter "ZusiMeter" heißt jetzt "ZusiMeter Layout".
+
 8.8.6.125 - 10.12.2026
 Neuerungen:
 - ZusiMeter: In der Layoutauswahl des Reiters "ZusiMeterApp" heißt die Schaltfläche jetzt "Aktuelles Layout aktivieren". Das gewählte Layout wird damit zum Standardlayout, das beim Starten eines Zuges im ZusiMeter-Fenster und im Reiter "ZusiMeter" angezeigt wird. Ansehen und Bearbeiten geht weiter per Doppelklick oder Kontextmenü.
