@@ -1,37 +1,21 @@
 ﻿
-8.8.6.127 - 10.12.2026
+8.8.6.129 - 10.12.2026
 Hinweise:
-- Das deutsche Handbuch beschreibt jetzt die neuen Funktionen: Suchformular, Bildfahrplan mit Gleisbelegung, Gleisbelegungsplan, ZusiMeter (Reiter, Fenster beim Zugstart, Layout aktivieren), Zug- und Loktausch sowie die neuen Möglichkeiten des Routegraphen.
-
-8.8.6.126 - 10.12.2026
-Neuerungen:
+- Das deutsche Handbuch ist auf dem Stand von 8.8.6 und enthält neue Screenshots. Es beschreibt jetzt auch Suchformular, Bildfahrplan mit Gleisbelegung, Gleisbelegungsplan, ZusiMeter, Zug- und Loktausch sowie die neuen Möglichkeiten des Routegraphen.
 - ZusiMeter: Der Reiter "ZusiMeter" heißt jetzt "ZusiMeter Layout".
 
-8.8.6.125 - 10.12.2026
-Neuerungen:
-- ZusiMeter: In der Layoutauswahl des Reiters "ZusiMeterApp" heißt die Schaltfläche jetzt "Aktuelles Layout aktivieren". Das gewählte Layout wird damit zum Standardlayout, das beim Starten eines Zuges im ZusiMeter-Fenster und im Reiter "ZusiMeter" angezeigt wird. Ansehen und Bearbeiten geht weiter per Doppelklick oder Kontextmenü.
+Neu:
+- ZusiMeter:
+  - Die Startoption "ZusiMeter starten" startet nicht mehr das separate Programm ZusiMeter, sondern zeigt das aktuelle Layout mit dem eingebauten ZusiMeter in einem eigenen Fenster an. Das Fenster passt seine Größe an das Layout an und merkt sich seine Position.
+  - In der Layoutauswahl des Reiters "ZusiMeterApp" macht die Schaltfläche "Aktuelles Layout aktivieren" das gewählte Layout zum Standardlayout für den Zugstart (ZusiMeter-Fenster und Reiter "ZusiMeter Layout"). Ansehen und Bearbeiten geht weiter per Doppelklick oder Kontextmenü.
+  - Die Einstellungen von ZusiMeter stehen in einer eigenen Datei und bleiben bei neuen Versionen erhalten.
+  - Abschnitte wirken nur auf die Spalten ihrer Kopfzeile; nebeneinanderliegende Abschnitte lassen sich getrennt einklappen.
+  - Layout-Editor: Ein Abschnitt wird mit seinem Inhalt verschoben, mit Strg+Klick lassen sich mehrere Elemente gemeinsam verschieben, und ein Abschnitt lässt sich am unteren Rand mit der Maus in der Höhe ändern.
+  - Layout-Editor: Jedes Element zeigt oben links klein seinen Komponentennamen, zusätzlich als Tooltip; abschaltbar über "Komponentennamen anzeigen".
+  - Neue Beispiel-Layouts "Beispiel_Rundinstrumente", "Beispiel_Textinstrumente" und "Beispiel_Verschiedene_Instrumente".
+
 Korrekturen:
-- Die Reiter "ZusiMeter" und "ZusiMeterApp" springen beim ersten Anklicken nicht mehr aus dem Fenster heraus.
-
-8.8.6.124 - 10.12.2026
-Neuerungen:
-- ZusiMeter: Die Startoption "ZusiMeter starten" startet nicht mehr das separate Programm ZusiMeter, sondern zeigt das aktuelle Layout mit dem eingebauten ZusiMeter in einem eigenen Fenster an, so wie es das eigenständige ZusiMeter tut. Das Fenster passt seine Größe an das Layout an und merkt sich seine Position.
-
-8.8.6.123 - 10.12.2026
-Neuerungen:
-- ZusiMeter: neue Beispiel-Layouts "Beispiel_Rundinstrumente", "Beispiel_Textinstrumente" und "Beispiel_Verschiedene_Instrumente" statt Example01 bis Example03 (ZusiMeterLib 8.1.6).
-
-8.8.6.122 - 10.12.2026
-Neuerungen:
-- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.8 gebracht (ZusiMeterLib 8.1.5):
-  - Layout-Editor: Jedes Element zeigt oben links klein seinen Komponentennamen, zusätzlich als Tooltip. Abschaltbar über "Komponentennamen anzeigen"; bei Text-Layouts ab Werk aus.
-
-8.8.6.121 - 10.12.2026
-Neuerungen:
-- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.6 gebracht (ZusiMeterLib 8.1.3):
-  - Die Einstellungen von ZusiMeter stehen in einer eigenen Datei (%LOCALAPPDATA%\ZusiStart\ZusiMeter.json) und bleiben bei neuen Versionen erhalten.
-  - Abschnitte wirken nur auf die Spalten ihrer Kopfzeile; nebeneinanderliegende Abschnitte lassen sich getrennt einklappen. Unter einem eingeklappten Abschnitt rückt jede Spalte für sich nach oben.
-  - Layout-Editor: Ein Abschnitt wird mit seinem Inhalt verschoben, mit Strg+Klick lassen sich mehrere Elemente auswählen und gemeinsam verschieben, ein Abschnitt lässt sich am unteren Rand mit der Maus vergrößern oder verkleinern.
+- ZusiMeter: Die Reiter "ZusiMeter Layout" und "ZusiMeterApp" springen beim ersten Anklicken nicht mehr aus dem Fenster heraus.
 
 8.8.6.120 - 09.12.2026
 Hinweise:
