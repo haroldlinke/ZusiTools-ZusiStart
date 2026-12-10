@@ -1,4 +1,5 @@
-﻿// Settings.Designer.cs - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen
+﻿// Settings.Designer.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition
+// Settings.Designer.cs - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen
 // Settings.Designer.cs - Version: 8.8.5-osm.98 (2026-12-05) - BFP_AutoErzeugen
 // Settings.Designer.cs - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion
 // Settings.Designer.cs - Version: 8.8.4-osm.81 (2026-12-01) - RG_FahrplanRoutegraph
@@ -855,6 +856,22 @@ namespace ZusiStart.Properties
       set
       {
         this["BFP_GleiseEinzeichnen"] = value; // 8.8.5-osm.99
+      }
+    }
+
+    // 8.8.6-osm.124: ZusiMeter-Fenster (Startoption "ZusiMeter starten") - "Links;Oben;Breite;Hoehe;Vordergrund"
+    [global::System.Configuration.UserScopedSettingAttribute()]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.Configuration.DefaultSettingValueAttribute("")]
+    public string ZM_FensterPosition // 8.8.6-osm.124
+    {
+      get
+      {
+        return ((string)(this["ZM_FensterPosition"])); // 8.8.6-osm.124
+      }
+      set
+      {
+        this["ZM_FensterPosition"] = value; // 8.8.6-osm.124
       }
     }
 

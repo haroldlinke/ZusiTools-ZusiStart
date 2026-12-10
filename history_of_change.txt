@@ -1,37 +1,59 @@
 ﻿
-8.8.6.115 - 09.12.2026
+8.8.6.127 - 10.12.2026
 Hinweise:
-- Das deutsche Handbuch beschreibt jetzt die neuen Funktionen: Suchformular, Bildfahrplan mit Gleisbelegung, Gleisbelegungsplan, ZusiMeter-Reiter, Zug- und Loktausch sowie die neuen Möglichkeiten des Routegraphen.
+- Das deutsche Handbuch beschreibt jetzt die neuen Funktionen: Suchformular, Bildfahrplan mit Gleisbelegung, Gleisbelegungsplan, ZusiMeter (Reiter, Fenster beim Zugstart, Layout aktivieren), Zug- und Loktausch sowie die neuen Möglichkeiten des Routegraphen.
 
-8.8.6.113 - 08.12.2026
+8.8.6.125 - 10.12.2026
+Neuerungen:
+- ZusiMeter: In der Layoutauswahl des Reiters "ZusiMeterApp" heißt die Schaltfläche jetzt "Aktuelles Layout aktivieren". Das gewählte Layout wird damit zum Standardlayout, das beim Starten eines Zuges im ZusiMeter-Fenster und im Reiter "ZusiMeter" angezeigt wird. Ansehen und Bearbeiten geht weiter per Doppelklick oder Kontextmenü.
 Korrekturen:
-- Routegraph: Der Reiter springt beim Anklicken nicht mehr als eigenes Fenster heraus, auch wenn er schon ausgewählt ist. Zum Abdocken den Reiter mit gedrückter Maustaste herausziehen.
+- Die Reiter "ZusiMeter" und "ZusiMeterApp" springen beim ersten Anklicken nicht mehr aus dem Fenster heraus.
 
-8.8.6.112 - 08.12.2026
-Korrekturen:
-- Routegraph: Nach dem Erstellen eines Fahrplan-Routegraphen ließ sich der Reiter nicht mehr abdocken, verschieben oder schließen.
+8.8.6.124 - 10.12.2026
+Neuerungen:
+- ZusiMeter: Die Startoption "ZusiMeter starten" startet nicht mehr das separate Programm ZusiMeter, sondern zeigt das aktuelle Layout mit dem eingebauten ZusiMeter in einem eigenen Fenster an, so wie es das eigenständige ZusiMeter tut. Das Fenster passt seine Größe an das Layout an und merkt sich seine Position.
 
-8.8.6.111 - 08.12.2026
-Korrekturen:
-- Routegraph: "Gleisbelegung anzeigen" im Kontextmenü einer Betriebsstelle funktioniert auch, wenn in der Fahrplanliste kein Fahrplan ausgewählt ist; ohne passenden Fahrplan erscheint ein Hinweis.
+8.8.6.123 - 10.12.2026
+Neuerungen:
+- ZusiMeter: neue Beispiel-Layouts "Beispiel_Rundinstrumente", "Beispiel_Textinstrumente" und "Beispiel_Verschiedene_Instrumente" statt Example01 bis Example03 (ZusiMeterLib 8.1.6).
 
-8.8.6.110 - 08.12.2026
+8.8.6.122 - 10.12.2026
+Neuerungen:
+- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.8 gebracht (ZusiMeterLib 8.1.5):
+  - Layout-Editor: Jedes Element zeigt oben links klein seinen Komponentennamen, zusätzlich als Tooltip. Abschaltbar über "Komponentennamen anzeigen"; bei Text-Layouts ab Werk aus.
+
+8.8.6.121 - 10.12.2026
+Neuerungen:
+- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.6 gebracht (ZusiMeterLib 8.1.3):
+  - Die Einstellungen von ZusiMeter stehen in einer eigenen Datei (%LOCALAPPDATA%\ZusiStart\ZusiMeter.json) und bleiben bei neuen Versionen erhalten.
+  - Abschnitte wirken nur auf die Spalten ihrer Kopfzeile; nebeneinanderliegende Abschnitte lassen sich getrennt einklappen. Unter einem eingeklappten Abschnitt rückt jede Spalte für sich nach oben.
+  - Layout-Editor: Ein Abschnitt wird mit seinem Inhalt verschoben, mit Strg+Klick lassen sich mehrere Elemente auswählen und gemeinsam verschieben, ein Abschnitt lässt sich am unteren Rand mit der Maus vergrößern oder verkleinern.
+
+8.8.6.120 - 09.12.2026
 Hinweise:
-- Routegraph: Der Routegraph ist jetzt ein eigener Programmteil, den künftig auch ZusiMeter verwendet. Einstellungen und Bedienung bleiben unverändert.
-
-8.8.6.109 - 08.12.2026
-Hinweise:
+- Das Download-Paket ist deutlich kleiner: Nicht mehr benötigte Bilder und Dateien entfallen.
+- Die KI-Suche nach "ungewöhnlichen Zügen" ist in der veröffentlichten Version nicht mehr enthalten; sie war ohne das zugehörige Modell ohnehin nicht nutzbar.
 - Das Lesen und Schreiben der Zusi-Dateien (Fahrpläne, Züge, Fahrzeuge, Strecken) übernimmt jetzt die gemeinsame Bibliothek ZusiKlassenLib, die auch andere Zusi-Tools verwenden.
-
-8.8.6.108 - 08.12.2026
-Hinweise:
-- ZusiMeter: Die Reiter "ZusiMeter" und "ZusiMeterApp" verwenden jetzt denselben Programmteil wie das eigenständige ZusiMeter. Verbesserungen kommen damit in beiden Programmen an.
+- Die Fensterverwaltung (AvalonDock) ist auf Version 5 aktualisiert, die Protokollierung (log4net) auf eine aktuelle Version ohne bekannte Sicherheitslücke. Gespeicherte Fenster-Layouts werden weiter übernommen.
+- ZusiMeter: Die Reiter "ZusiMeter" und "ZusiMeterApp" verwenden jetzt denselben Programmteil wie das eigenständige ZusiMeter (Stand ZusiMeter 8.1.2). Verbesserungen kommen damit in beiden Programmen an.
+- Routegraph: Der Routegraph ist jetzt ein eigener Programmteil, den künftig auch ZusiMeter verwendet. Einstellungen und Bedienung bleiben unverändert.
 
 Neu:
 - ZusiMeter:
   - Der Verbindungspunkt unten rechts zeigt wieder, ob eine Verbindung zu Zusi besteht.
   - Ist ein Layout größer als der Reiter, erscheinen Bildlaufleisten.
   - Neue Baugruppe PZB/LZB/ETCS und eine weitere Darstellung der Indusi (I60).
+  - Klappbare Abschnitte in Layouts: die Kopfzeile mit dem Pfeil klappt die Zeilen darunter ein oder aus, der Zustand wird pro Layout gemerkt; im Editor unter "Abschnitte" auswählbar und bearbeitbar.
+  - "Über ZusiMeter" zeigt die Versionen von ZusiStart und ZusiMeterLib.
+  - Menü Info mit "Logdatei öffnen" und "Log-Ordner öffnen".
+  - Statusleiste wieder mit Symbolen; Einstellungen der Vorversion werden übernommen.
+  - Die Option "Fenstergröße automatisch an Layout anpassen" ist ab Werk eingeschaltet.
+
+Korrekturen:
+- Routegraph:
+  - "Gleisbelegung anzeigen" im Kontextmenü einer Betriebsstelle funktioniert auch, wenn in der Fahrplanliste kein Fahrplan ausgewählt ist; ohne passenden Fahrplan erscheint ein Hinweis.
+  - Nach dem Erstellen eines Fahrplan-Routegraphen ließ sich der Reiter nicht mehr abdocken, verschieben oder schließen.
+  - Der Reiter springt beim Anklicken nicht mehr als eigenes Fenster heraus, auch wenn er schon ausgewählt ist. Zum Abdocken den Reiter mit gedrückter Maustaste herausziehen.
 
 8.8.6.107 - 06.12.2026
 Neu:

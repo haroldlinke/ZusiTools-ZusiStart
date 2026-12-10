@@ -1,4 +1,16 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.115 (2026-12-09) - Handbuch (deutsch) an 8.8.6 angepasst
+﻿// BuildVersion.cs - Version: 8.8.6-osm.127 (2026-12-10) - Handbuch (deutsch) an 8.8.6 angepasst, ZusiMeter-Kapitel neu
+// BuildVersion.cs - Version: 8.8.6-osm.125 (2026-12-10) - ZusiMeter: Layout aktivieren, Reiter springen nicht heraus
+// BuildVersion.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZusiMeter starten: eigenes Fenster mit eingebautem ZusiMeter
+// BuildVersion.cs - Version: 8.8.6-osm.123 (2026-12-10) - ZusiMeterLib 8.1.6
+// BuildVersion.cs - Version: 8.8.6-osm.122 (2026-12-10) - ZusiMeterLib 8.1.5
+// BuildVersion.cs - Version: 8.8.6-osm.121 (2026-12-10) - ZusiMeterLib 8.1.3
+// BuildVersion.cs - Version: 8.8.6-osm.120 (2026-12-09) - Release 8.8.6.120
+// BuildVersion.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbilder entfernt
+// BuildVersion.cs - Version: 8.8.6-osm.118 (2026-12-09) - HttpMiniServer entfernt
+// BuildVersion.cs - Version: 8.8.6-osm.117 (2026-12-09) - Release-Paket verkleinert
+// BuildVersion.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5 und log4net aktualisiert
+// BuildVersion.cs - Version: 8.8.6-osm.116 (2026-12-09) - ZusiMeterLib 8.0.10
+// BuildVersion.cs - Version: 8.8.6-osm.115 (2026-12-09) - ZusiMeterLib 8.0.9
 // BuildVersion.cs - Version: 8.8.6-osm.114 (2026-12-09) - Routegraph2Lib: Kontextmenue der Betriebsstellen abschaltbar
 // BuildVersion.cs - Version: 8.8.6-osm.113 (2026-12-08) - Routegraph: Reiter springt beim Anklicken nicht heraus
 // BuildVersion.cs - Version: 8.8.6-osm.112 (2026-12-08) - Routegraph: Reiter wieder abdockbar
@@ -58,7 +70,18 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.112"; // 8.8.6-osm.112 // 8.8.6-osm.113
     //public const string Text = "8.8.6.113"; // 8.8.6-osm.113 // 8.8.6-osm.114
     //public const string Text = "8.8.6.114"; // 8.8.6-osm.114 // 8.8.6-osm.115
-    public const string Text = "8.8.6.115"; // 8.8.6-osm.115
+    //public const string Text = "8.8.6.115"; // 8.8.6-osm.115 // 8.8.6-osm.116
+    //public const string Text = "8.8.6.116"; // 8.8.6-osm.116 // 8.8.6-osm.117
+    //public const string Text = "8.8.6.117"; // 8.8.6-osm.117 // 8.8.6-osm.118
+    //public const string Text = "8.8.6.118"; // 8.8.6-osm.118 // 8.8.6-osm.119
+    //public const string Text = "8.8.6.119"; // 8.8.6-osm.119 // 8.8.6-osm.120
+    //public const string Text = "8.8.6.120"; // 8.8.6-osm.120 // 8.8.6-osm.121
+    //public const string Text = "8.8.6.121"; // 8.8.6-osm.121 // 8.8.6-osm.122
+    //public const string Text = "8.8.6.122"; // 8.8.6-osm.122 // 8.8.6-osm.123
+    //public const string Text = "8.8.6.123"; // 8.8.6-osm.123 // 8.8.6-osm.124
+    //public const string Text = "8.8.6.124"; // 8.8.6-osm.124 // 8.8.6-osm.125
+    //public const string Text = "8.8.6.125"; // 8.8.6-osm.125 // 8.8.6-osm.127
+    public const string Text = "8.8.6.127"; // 8.8.6-osm.127
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -75,6 +98,17 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-08"; // 8.8.6-osm.112 // 8.8.6-osm.113
     //public const string Datum = "2026-12-08"; // 8.8.6-osm.113 // 8.8.6-osm.114
     //public const string Datum = "2026-12-09"; // 8.8.6-osm.114 // 8.8.6-osm.115
-    public const string Datum = "2026-12-09"; // 8.8.6-osm.115
+    //public const string Datum = "2026-12-09"; // 8.8.6-osm.115 // 8.8.6-osm.116
+    //public const string Datum = "2026-12-09"; // 8.8.6-osm.116 // 8.8.6-osm.117
+    //public const string Datum = "2026-12-09"; // 8.8.6-osm.117 // 8.8.6-osm.118
+    //public const string Datum = "2026-12-09"; // 8.8.6-osm.118 // 8.8.6-osm.119
+    //public const string Datum = "2026-12-09"; // 8.8.6-osm.119 // 8.8.6-osm.120
+    //public const string Datum = "2026-12-09"; // 8.8.6-osm.120 // 8.8.6-osm.121
+    //public const string Datum = "2026-12-10"; // 8.8.6-osm.121 // 8.8.6-osm.122
+    //public const string Datum = "2026-12-10"; // 8.8.6-osm.122 // 8.8.6-osm.123
+    //public const string Datum = "2026-12-10"; // 8.8.6-osm.123 // 8.8.6-osm.124
+    //public const string Datum = "2026-12-10"; // 8.8.6-osm.124 // 8.8.6-osm.125
+    //public const string Datum = "2026-12-10"; // 8.8.6-osm.125 // 8.8.6-osm.127
+    public const string Datum = "2026-12-10"; // 8.8.6-osm.127
   }
 }

@@ -1,4 +1,6 @@
-﻿using Microsoft.ML.OnnxRuntime;
+﻿// AnomalyAutoencoderService.cs - Version: 8.8.6-osm.117 (2026-12-09) - nur im Debug-Build (ONNX-Laufzeit)
+#if MIT_ONNX // 8.8.6-osm.117
+using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using System;
 using System.Collections.Generic;
@@ -65,4 +67,4 @@ namespace ZusiStart.KI
     }
   }
 }
-
+#endif // 8.8.6-osm.117
