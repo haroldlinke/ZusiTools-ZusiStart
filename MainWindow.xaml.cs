@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.124 (2026-12-10) - Startoption "ZusiMeter starten" oeffnet das eingebaute ZusiMeter in einem eigenen Fenster statt ZusiMeter.exe
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
+// MainWindow.xaml.cs - Version: 8.8.6-osm.124 (2026-12-10) - Startoption "ZusiMeter starten" oeffnet das eingebaute ZusiMeter in einem eigenen Fenster statt ZusiMeter.exe
 // MainWindow.xaml.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbild beim Start entfaellt
 // MainWindow.xaml.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: Namespace AvalonDock.Serializer.Xml
 // MainWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -616,6 +617,7 @@ namespace ZusiStart
         };
       }
       InitializeComponent();
+      ZusiMeterReiterSchutzAnmelden(); // 8.8.6-osm.125
       chkFavZugDirekt.IsChecked = Properties.Settings.Default.FAV_ZugDirektUebernehmen; // 8.8.4-osm.71
       // 8.8.4-osm.15: Button-Darstellung der Fahrplanliste merken und gespeicherte Ansicht herstellen
       m_fplButtonPanel = ListTimeTables.ItemsPanel;
