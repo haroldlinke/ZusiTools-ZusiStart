@@ -1,4 +1,11 @@
 ﻿
+8.8.6.121 - 10.12.2026
+Neuerungen:
+- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.6 gebracht (ZusiMeterLib 8.1.3):
+  - Die Einstellungen von ZusiMeter stehen in einer eigenen Datei (%LOCALAPPDATA%\ZusiStart\ZusiMeter.json) und bleiben bei neuen Versionen erhalten.
+  - Abschnitte wirken nur auf die Spalten ihrer Kopfzeile; nebeneinanderliegende Abschnitte lassen sich getrennt einklappen. Unter einem eingeklappten Abschnitt rückt jede Spalte für sich nach oben.
+  - Layout-Editor: Ein Abschnitt wird mit seinem Inhalt verschoben, mit Strg+Klick lassen sich mehrere Elemente auswählen und gemeinsam verschieben, ein Abschnitt lässt sich am unteren Rand mit der Maus vergrößern oder verkleinern.
+
 8.8.6.120 - 09.12.2026
 Hinweise:
 - Das Download-Paket ist deutlich kleiner: Nicht mehr benötigte Bilder und Dateien entfallen.
