@@ -1,4 +1,9 @@
 ﻿
+8.8.6.122 - 10.12.2026
+Neuerungen:
+- ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.8 gebracht (ZusiMeterLib 8.1.5):
+  - Layout-Editor: Jedes Element zeigt oben links klein seinen Komponentennamen, zusätzlich als Tooltip. Abschaltbar über "Komponentennamen anzeigen"; bei Text-Layouts ab Werk aus.
+
 8.8.6.121 - 10.12.2026
 Neuerungen:
 - ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) auf den Stand von ZusiMeter 8.1.6 gebracht (ZusiMeterLib 8.1.3):
