@@ -1,4 +1,5 @@
-﻿#define NO_CACHE
+﻿// DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
+#define NO_CACHE
 // DataManager.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: XmlLayoutSerializer aus AvalonDock.Serializer.Xml, nicht zuordenbare Fenster wie bisher ausblenden statt entfernen
 // DataManager.cs - Version: 8.8.6-osm.111 (2026-12-08) - Gleisbelegung aus dem Routegraph: ohne ausgewaehlten Fahrplan den Routegraph-Fahrplan nehmen, sonst Hinweis statt Fehler
 // DataManager.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph-Zustand liegt in Routegraph2Lib (RoutegraphDaten), hier nur weitergereicht
@@ -1733,7 +1734,8 @@ namespace ZusiStart.Data
             mw.ZusiMeterAnchorable.Content = null; // 8.8.6-osm.103
           zm.Content = mw.ZusiMeterControl; // 8.8.6-osm.103
         } // 8.8.6-osm.103
-        zm.Title = LocalizationManager.Translate("ZusiMeter"); // 8.8.6-osm.103
+        //zm.Title = LocalizationManager.Translate("ZusiMeter"); // 8.8.6-osm.103 // 8.8.6-osm.126
+        zm.Title = LocalizationManager.Translate("ZusiMeter Layout"); // 8.8.6-osm.126
         ZusiMeterAppReiterSicherstellen(mw, AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList()); // 8.8.6-osm.104
       } // 8.8.6-osm.103
       catch (Exception ex) // 8.8.6-osm.103
