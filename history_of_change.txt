@@ -1,4 +1,8 @@
 ﻿
+8.8.6.124 - 10.12.2026
+Neuerungen:
+- ZusiMeter: Die Startoption "ZusiMeter starten" startet nicht mehr das separate Programm ZusiMeter, sondern zeigt das aktuelle Layout mit dem eingebauten ZusiMeter in einem eigenen Fenster an, so wie es das eigenständige ZusiMeter tut. Das Fenster passt seine Größe an das Layout an und merkt sich seine Position.
+
 8.8.6.123 - 10.12.2026
 Neuerungen:
 - ZusiMeter: neue Beispiel-Layouts "Beispiel_Rundinstrumente", "Beispiel_Textinstrumente" und "Beispiel_Verschiedene_Instrumente" statt Example01 bis Example03 (ZusiMeterLib 8.1.6).

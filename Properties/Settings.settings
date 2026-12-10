@@ -1,4 +1,5 @@
 ﻿<?xml version='1.0' encoding='utf-8'?>
+<!-- Settings.settings - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition -->
 <!-- Settings.settings - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen -->
 <!-- Settings.settings - Version: 8.8.5-osm.98 (2026-12-05) - BFP_AutoErzeugen -->
 <!-- Settings.settings - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion -->
@@ -135,6 +136,10 @@
     <!-- 8.8.5-osm.99 -->
     <Setting Name="BFP_GleiseEinzeichnen" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
+    </Setting>
+    <!-- 8.8.6-osm.124 -->
+    <Setting Name="ZM_FensterPosition" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
     </Setting>
   </Settings>
 </SettingsFile>
