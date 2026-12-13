@@ -5,6 +5,7 @@ Hinweise:
 
 Korrekturen:
 - Nach dem Start von ZusiStart sind wieder alle Fenster sichtbar und die Reiter "Fahrplangruppen" und "Information" ausgewählt (statt "Fahrzeugsuche" und "Favoriten").
+- Der Reiter "Suchformular" ist wieder sichtbar; er fehlte in den mitgelieferten Fenster-Layouts.
 
 8.8.6.129 - 10.12.2026
 Hinweise:
