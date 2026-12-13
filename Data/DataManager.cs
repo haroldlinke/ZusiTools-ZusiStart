@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
+﻿// DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt
+// DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
 #define NO_CACHE
 // DataManager.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: XmlLayoutSerializer aus AvalonDock.Serializer.Xml, nicht zuordenbare Fenster wie bisher ausblenden statt entfernen
 // DataManager.cs - Version: 8.8.6-osm.111 (2026-12-08) - Gleisbelegung aus dem Routegraph: ohne ausgewaehlten Fahrplan den Routegraph-Fahrplan nehmen, sonst Hinweis statt Fehler
@@ -1513,8 +1514,50 @@ namespace ZusiStart.Data
         string zusistart_language_AvalonDockLayoutStandard_relativePath = "Assets/AvalonDockLayout_Std";
         AvalonDockLayoutStandardFilePath = Path.GetFullPath(zusistart_language_AvalonDockLayoutStandard_relativePath);
       }
-      LoadDockLayout("A");
+      //LoadDockLayout("A"); // 8.8.6-osm.130
+      bool programmstart = !m_startLayoutGeladen; // 8.8.6-osm.130
+      m_startLayoutGeladen = true; // 8.8.6-osm.130
+      LoadDockLayout("A", programmstart); // 8.8.6-osm.130
     }
+
+    // 8.8.6-osm.130: beim Programmstart die Reiter nicht aus dem Fenster-Layout vor dem Laden uebernehmen
+    // (im XAML hat jeder Reiter einen eigenen Bereich und ist dort ausgewaehlt - "Fahrzeugsuche" und "Favoriten"
+    // setzten sich so gegen "Fahrplangruppen" und "Information" durch), sondern feste Startreiter waehlen.
+    private bool m_startLayoutGeladen = false; // 8.8.6-osm.130
+    private static readonly string[] StartReiter = { "IdFahrplanGruppen", "IdInformation" }; // 8.8.6-osm.130
+
+    private void StartReiterSetzen() // 8.8.6-osm.130
+    { // 8.8.6-osm.130
+      try // 8.8.6-osm.130
+      { // 8.8.6-osm.130
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.130
+        if (layout == null) return; // 8.8.6-osm.130
+        var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.6-osm.130
+        // 1. alle Fenster sichtbar - nur solche mit Inhalt (nicht zuordenbare Eintraege aus alten Layouts bleiben verborgen)
+        foreach (var a in alle.Where(a => a.IsHidden && a.Content != null && !string.IsNullOrEmpty(a.ContentId))) // 8.8.6-osm.130
+        { // 8.8.6-osm.130
+          _log.Info($"Programmstart: verborgenes Fenster '{a.Title}' ({a.ContentId}) wird angezeigt"); // 8.8.6-osm.130
+          a.Show(); // 8.8.6-osm.130
+        } // 8.8.6-osm.130
+        // 2. Startreiter auswaehlen
+        foreach (string id in StartReiter) // 8.8.6-osm.130
+        { // 8.8.6-osm.130
+          var a = alle.FirstOrDefault(x => x.ContentId == id); // 8.8.6-osm.130
+          if (a == null) // 8.8.6-osm.130
+          { // 8.8.6-osm.130
+            _log.Warn($"Programmstart: Reiter {id} nicht im Fenster-Layout"); // 8.8.6-osm.130
+            continue; // 8.8.6-osm.130
+          } // 8.8.6-osm.130
+          if (!a.IsSelected) // 8.8.6-osm.130
+            a.IsSelected = true; // 8.8.6-osm.130
+          _log.Info($"Programmstart: Reiter '{a.Title}' ausgewaehlt"); // 8.8.6-osm.130
+        } // 8.8.6-osm.130
+      } // 8.8.6-osm.130
+      catch (Exception ex) // 8.8.6-osm.130
+      { // 8.8.6-osm.130
+        _log.Error("StartReiterSetzen: " + ex.Message); // 8.8.6-osm.130
+      } // 8.8.6-osm.130
+    } // 8.8.6-osm.130
 
     public void SaveDockLayout(string layouttype)
     {
@@ -1626,9 +1669,12 @@ namespace ZusiStart.Data
       return false; // 8.8.6-osm.105
     } // 8.8.6-osm.105
 
-    public void LoadDockLayout(string layouttype)
+    //public void LoadDockLayout(string layouttype) // 8.8.6-osm.130
+    public void LoadDockLayout(string layouttype, bool programmstart = false) // 8.8.6-osm.130
     {
       LayoutZustand zustand = LayoutZustandMerken(); // 8.8.6-osm.105
+      if (programmstart) // 8.8.6-osm.130
+        zustand.AktiveReiter.Clear(); // Reiterauswahl des XAML-Layouts nicht uebernehmen // 8.8.6-osm.130
       LayoutWirdGeladen = true; // 8.8.6-osm.105
       try // 8.8.6-osm.105
       { // 8.8.6-osm.105
@@ -1637,6 +1683,8 @@ namespace ZusiStart.Data
       finally // 8.8.6-osm.105
       { // 8.8.6-osm.105
         LayoutZustandWiederherstellen(zustand); // 8.8.6-osm.105
+        if (programmstart) // 8.8.6-osm.130
+          StartReiterSetzen(); // 8.8.6-osm.130
       } // 8.8.6-osm.105
     } // 8.8.6-osm.105
 

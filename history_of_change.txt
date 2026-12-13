@@ -1,4 +1,11 @@
 ﻿
+8.8.6.130 - 13.12.2026
+Hinweise:
+- ZusiMeter: Stand ZusiMeter 8.1.13.
+
+Korrekturen:
+- Nach dem Start von ZusiStart sind wieder alle Fenster sichtbar und die Reiter "Fahrplangruppen" und "Information" ausgewählt (statt "Fahrzeugsuche" und "Favoriten").
+
 8.8.6.129 - 10.12.2026
 Hinweise:
 - Das deutsche Handbuch ist auf dem Stand von 8.8.6 und enthält neue Screenshots. Es beschreibt jetzt auch Suchformular, Bildfahrplan mit Gleisbelegung, Gleisbelegungsplan, ZusiMeter, Zug- und Loktausch sowie die neuen Möglichkeiten des Routegraphen.
