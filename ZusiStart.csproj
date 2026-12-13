@@ -1,4 +1,4 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.130 (2026-12-13) - ZusiMeterLib 8.1.13 -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.130 (2026-12-13) - ZusiMeterLib 8.1.13, ZusiMeterGaugesLib 8.0.7 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.125 (2026-12-10) - ZusiMeterLib 8.1.8 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.124 (2026-12-10) - ZusiMeterLib 8.1.7 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.123 (2026-12-10) - ZusiMeterLib 8.1.6 -->
@@ -74,7 +74,8 @@
     <!-- 8.8.6-osm.109: ZusiKlassenLib 8.1.0 enthaelt alles aus dem bisherigen Ordner ZusiKlassenlib2 (Ordner entfernt) -->
     <PackageReference Include="ZusiKlassenLib" Version="8.1.0" /> <!-- 8.8.6-osm.109 -->
     <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.2" />--> <!-- 8.8.6-osm.108 -->
-    <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.3" /> <!-- 8.8.6-osm.108 -->
+    <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.3" />--> <!-- 8.8.6-osm.108 --> <!-- 8.8.6-osm.130 -->
+    <PackageReference Include="ZusiMeterGaugesLib" Version="8.0.7" /> <!-- 8.8.6-osm.130 -->
     <!-- 8.8.6-osm.108: ZusiMeter (Reiter ZusiMeter und ZusiMeterApp) kommt aus der gemeinsamen Bibliothek, die auch ZusiMeter.exe verwendet;
          sie bringt GaugePool.xml, zusimeter.xsd, Beispiellayouts und Hilfe unter ZusiMeter\ im Programmordner mit -->
     <!--<PackageReference Include="ZusiMeterLib" Version="8.0.4" />--> <!-- 8.8.6-osm.108 --> <!-- 8.8.6-osm.115 -->
