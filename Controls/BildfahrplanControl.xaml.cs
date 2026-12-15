@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - Ansicht-Einstellungen (Farben, Linien, Schriftgroessen, Zuggattungen, Zugnummer-Position, Richtung der Stationsnamen)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.100 (2026-12-05) - Gleisbelegung: kleine Gleisnummern an den Gleislinien entfallen
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbelegung einzeichnen (BFP_GleiseEinzeichnen), Gleisbelegung aus vorhandener Zugliste, Absturz ohne Fahrplan behoben
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.98 (2026-12-05) - Option "Bildfahrplan automatisch erstellen" (BFP_AutoErzeugen, Standard aus)
@@ -36,6 +37,7 @@ namespace ZusiStart.Controls
       _setzeCheckbox = true; // 8.8.5-osm.99
       ChkGleise.IsChecked = ZusiStart.Properties.Settings.Default.BFP_GleiseEinzeichnen; // 8.8.5-osm.99
       _setzeCheckbox = false; // 8.8.5-osm.99
+      SetzeHintergrund(); // 8.8.6-osm.136
     }
 
     // --------------------------------------------------------- // 8.8.5-osm.99
@@ -163,6 +165,8 @@ namespace ZusiStart.Controls
     // je Gleis eine duenne Linie ohne Gleisnummer (Gleis im Tooltip) // 8.8.5-osm.100
     private void ZeichneGleislinien(StationPoint p, List<int> gleise, double yStart, double yEnd) // 8.8.5-osm.99
     {
+      if (!E.Gleislinie.Sichtbar) // 8.8.6-osm.136
+        return; // 8.8.6-osm.136
       foreach (int g in gleise) // 8.8.5-osm.99
       {
         double x = GleisX(p.Name, g, p.X); // 8.8.5-osm.99
@@ -172,12 +176,13 @@ namespace ZusiStart.Controls
           X2 = x, // 8.8.5-osm.99
           Y1 = yStart, // 8.8.5-osm.99
           Y2 = yEnd, // 8.8.5-osm.99
-          Stroke = Brushes.Gray, // 8.8.5-osm.99
-          StrokeThickness = 1.0, // 8.8.5-osm.99
+          //Stroke = Brushes.Gray, // 8.8.5-osm.99 // 8.8.6-osm.136
+          //StrokeThickness = 1.0, // 8.8.5-osm.99 // 8.8.6-osm.136
           ToolTip = $"Station: {p.Name}\nGleis: {g}", // 8.8.5-osm.99
           Cursor = Cursors.Hand, // 8.8.5-osm.99
           ContextMenu = ErzeugeStationsMenue(p.Name) // 8.8.5-osm.99
         };
+        Gestalte(line, E.Gleislinie, Colors.Gray); // 8.8.6-osm.136
         PlanCanvas.Children.Add(line); // 8.8.5-osm.99
 
         // kleine Gleisnummern oben und unten entfallen; das Gleis steht im Tooltip der Linie // 8.8.5-osm.100
@@ -283,9 +288,9 @@ namespace ZusiStart.Controls
     // Hervorhebung des ausgewaehlten Zuges // 8.8.5-osm.90
     // ---------------------------------------------------------
 
-    private static readonly Brush FarbeNormal = Brushes.Red; // 8.8.5-osm.90
+    //private static readonly Brush FarbeNormal = Brushes.Red; // 8.8.5-osm.90 // 8.8.6-osm.136
     private static readonly Brush FarbeHervorgehoben = Brushes.Yellow; // 8.8.5-osm.90
-    private const double StrichNormal = 2.0; // 8.8.5-osm.90
+    private const double StrichNormal = 2.0; // 8.8.5-osm.90 (nur noch Ersatzwert) // 8.8.6-osm.136
     private const double StrichHervorgehoben = 4.0; // 8.8.5-osm.90
 
     // alle gezeichneten Zuglinien mit ihren Beschriftungen // 8.8.5-osm.90
@@ -294,7 +299,10 @@ namespace ZusiStart.Controls
       public Zug Zug; // 8.8.5-osm.90
       public Polyline Linie; // 8.8.5-osm.90
       public List<TextBlock> Zeiten = new List<TextBlock>(); // 8.8.5-osm.90
-      public TextBlock Name; // 8.8.5-osm.90
+      //public TextBlock Name; // 8.8.5-osm.90 // 8.8.6-osm.136
+      public List<TextBlock> Namen = new List<TextBlock>(); // Zugnummern, je nach Einstellung mehrere // 8.8.6-osm.136
+      public Brush Farbe = Brushes.Red; // Farbe der Zuggattung // 8.8.6-osm.136
+      public double Breite = StrichNormal; // Linienbreite der Zuggattung // 8.8.6-osm.136
     }
     private readonly List<ZugLinie> _zugLinien = new List<ZugLinie>(); // 8.8.5-osm.90
 
@@ -334,12 +342,14 @@ namespace ZusiStart.Controls
 
     private bool IstHervorgehoben(ZugLinie zl) => IstGleicherZug(zl.Zug, DataManager.Instance.SelectedZug); // 8.8.5-osm.90
 
-    private double GrundStrich(ZugLinie zl) => IstHervorgehoben(zl) ? StrichHervorgehoben : StrichNormal; // 8.8.5-osm.90
+    //private double GrundStrich(ZugLinie zl) => IstHervorgehoben(zl) ? StrichHervorgehoben : StrichNormal; // 8.8.5-osm.90 // 8.8.6-osm.136
+    private double GrundStrich(ZugLinie zl) => IstHervorgehoben(zl) ? Math.Max(StrichHervorgehoben, zl.Breite + 2.0) : zl.Breite; // 8.8.6-osm.136
 
     private void WendeHervorhebungAn(ZugLinie zl) // 8.8.5-osm.90
     {
       bool h = IstHervorgehoben(zl); // 8.8.5-osm.90
-      Brush farbe = h ? FarbeHervorgehoben : FarbeNormal; // 8.8.5-osm.90
+      //Brush farbe = h ? FarbeHervorgehoben : FarbeNormal; // 8.8.5-osm.90 // 8.8.6-osm.136
+      Brush farbe = h ? FarbeHervorgehoben : zl.Farbe; // 8.8.6-osm.136
       int z = h ? 10 : 0; // 8.8.5-osm.90
       zl.Linie.Stroke = farbe; // 8.8.5-osm.90
       if (_selectedLine != zl.Linie) // 8.8.5-osm.90
@@ -347,14 +357,20 @@ namespace ZusiStart.Controls
       Panel.SetZIndex(zl.Linie, z); // 8.8.5-osm.90
       foreach (var tb in zl.Zeiten) // 8.8.5-osm.90
       {
-        tb.Foreground = h ? FarbeHervorgehoben : Brushes.White; // 8.8.5-osm.90
+        //tb.Foreground = h ? FarbeHervorgehoben : Brushes.White; // 8.8.5-osm.90 // 8.8.6-osm.136
+        tb.Foreground = h ? FarbeHervorgehoben : Textfarbe; // 8.8.6-osm.136
         tb.FontWeight = h ? FontWeights.Bold : FontWeights.Normal; // 8.8.5-osm.90
         Panel.SetZIndex(tb, z); // 8.8.5-osm.90
       }
-      if (zl.Name != null) // 8.8.5-osm.90
+      //if (zl.Name != null) // 8.8.5-osm.90 // 8.8.6-osm.136
+      //{
+      //  zl.Name.Foreground = farbe; // 8.8.5-osm.90 // 8.8.6-osm.136
+      //  Panel.SetZIndex(zl.Name, z + 1); // 8.8.5-osm.90 // 8.8.6-osm.136
+      //}
+      foreach (var name in zl.Namen) // 8.8.6-osm.136
       {
-        zl.Name.Foreground = farbe; // 8.8.5-osm.90
-        Panel.SetZIndex(zl.Name, z + 1); // 8.8.5-osm.90
+        name.Foreground = farbe; // 8.8.6-osm.136
+        Panel.SetZIndex(name, z + 1); // 8.8.6-osm.136
       }
     }
 
@@ -362,6 +378,55 @@ namespace ZusiStart.Controls
     {
       foreach (var zl in _zugLinien) // 8.8.5-osm.90
         WendeHervorhebungAn(zl); // 8.8.5-osm.90
+    }
+
+    // ---------------------------------------------------------
+    // Ansicht-Einstellungen // 8.8.6-osm.136
+    // ---------------------------------------------------------
+
+    private static BildfahrplanEinstellungen E => BildfahrplanEinstellungen.Aktuell; // 8.8.6-osm.136
+    private Brush Textfarbe = Brushes.White; // aus den Einstellungen, je Zeichnen gesetzt // 8.8.6-osm.136
+
+    // Linie mit Farbe, Breite und Linientyp aus den Einstellungen versehen // 8.8.6-osm.136
+    private static void Gestalte(Shape s, BfpLinie l, Color ersatz) // 8.8.6-osm.136
+    {
+      s.Stroke = BildfahrplanEinstellungen.ZuPinsel(l.Farbe, ersatz); // 8.8.6-osm.136
+      s.StrokeThickness = l.Breite; // 8.8.6-osm.136
+      s.StrokeDashArray = BfpLinientyp.Muster(l.Linientyp); // 8.8.6-osm.136
+    }
+
+    private void SetzeHintergrund() // 8.8.6-osm.136
+    {
+      Brush hg = BildfahrplanEinstellungen.ZuPinsel(E.Hintergrund, Color.FromRgb(0x11, 0x11, 0x11)); // 8.8.6-osm.136
+      PlanCanvas.Background = hg; // 8.8.6-osm.136
+      Scroll.Background = hg; // 8.8.6-osm.136
+      Textfarbe = BildfahrplanEinstellungen.ZuPinsel(E.Textfarbe, Colors.White); // 8.8.6-osm.136
+    }
+
+    // nach "Übernehmen" im Einstellungsfenster alle Bildfahrplaene neu zeichnen // 8.8.6-osm.136
+    public static void EinstellungenGeaendert() // 8.8.6-osm.136
+    {
+      foreach (var w in _instanzen.ToList()) // 8.8.6-osm.136
+      {
+        if (!w.TryGetTarget(out var c)) // 8.8.6-osm.136
+          continue; // 8.8.6-osm.136
+        try // 8.8.6-osm.136
+        {
+          c.SetzeHintergrund(); // 8.8.6-osm.136
+          if (c.SelectedZug != null && c.Zugliste != null) // 8.8.6-osm.136
+            c.RenderBildfahrplan(fullPlan: c.ChkFullPlan.IsChecked == true); // 8.8.6-osm.136
+        }
+        catch (Exception ex) // 8.8.6-osm.136
+        {
+          _log.Error($"Bildfahrplan: Neuzeichnen nach Einstellungen ERROR: {ex}"); // 8.8.6-osm.136
+        }
+      }
+    }
+
+    private void OnEinstellungen(object sender, RoutedEventArgs e) // 8.8.6-osm.136
+    {
+      var win = new BildfahrplanEinstellungenWindow { Owner = Window.GetWindow(this) }; // 8.8.6-osm.136
+      win.ShowDialog(); // 8.8.6-osm.136
     }
 
     // ---------------------------------------------------------
@@ -396,7 +461,9 @@ namespace ZusiStart.Controls
     private DateTime _displayStartTime;
     private DateTime _displayEndTime;
 
-    private const double TopOffset = 100;
+    //private const double TopOffset = 100; // 8.8.6-osm.136
+    private const double TopOffsetMin = 100; // 8.8.6-osm.136
+    private double TopOffset = TopOffsetMin; // waechst bei senkrechten Stationsnamen // 8.8.6-osm.136
 
     double LeftOffset = 50;
 
@@ -755,6 +822,7 @@ namespace ZusiStart.Controls
     {
       PlanCanvas.Children.Clear();
       _zugLinien.Clear(); // 8.8.5-osm.90
+      SetzeHintergrund(); // 8.8.6-osm.136
       
       // 1) Zeitfenster aus SelectedZug bestimmen
       var selRaw = GetRawEntries(SelectedZug);
@@ -782,6 +850,7 @@ namespace ZusiStart.Controls
         SammleGleise(stations, zugPunkte); // 8.8.5-osm.99
 
       ComputeStationPositions(stations);
+      TopOffset = BerechneTopOffset(stations); // 8.8.6-osm.136
 
       double _maxX = stations.Max(s => s.X);
       
@@ -815,7 +884,11 @@ namespace ZusiStart.Controls
 
         string zugName = $"{zug.Gattung}{zug.Nummer}";
         //DrawTrainLine(pts, Brushes.Red, zugName, zug); // 8.8.5-osm.90
-        DrawTrainLine(pts, FarbeNormal, zugName, zug); // 8.8.5-osm.90
+        //DrawTrainLine(pts, FarbeNormal, zugName, zug); // 8.8.5-osm.90 // 8.8.6-osm.136
+        var stil = E.FuerGattung(zug.Gattung); // 8.8.6-osm.136
+        if (stil.Linientyp == BfpLinientyp.Keine && !IstGleicherZug(zug, DataManager.Instance.SelectedZug)) // Gattung ausgeblendet // 8.8.6-osm.136
+          continue; // 8.8.6-osm.136
+        DrawTrainLine(pts, BildfahrplanEinstellungen.ZuPinsel(stil.Farbe, Colors.Red), zugName, zug, stil); // 8.8.6-osm.136
       }
     }
 
@@ -841,85 +914,125 @@ namespace ZusiStart.Controls
 
     
 
-    private void DrawTimeGrid()
+    //private void DrawTimeGrid() // alter Stand siehe Dateiende // 8.8.6-osm.136
+    // Stunden- und Minutenlinien mit Uhrzeit links; Minutenlinien im eingestellten Abstand // 8.8.6-osm.136
+    private void DrawTimeGrid() // 8.8.6-osm.136
     {
-      DateTime t = _displayStartTime;
+      var e = E; // 8.8.6-osm.136
+      int abstand = Math.Max(1, e.MinutenAbstand); // 8.8.6-osm.136
+      DateTime t = new DateTime(_displayStartTime.Year, _displayStartTime.Month, _displayStartTime.Day, _displayStartTime.Hour, 0, 0); // 8.8.6-osm.136
 
-      while (t <= _displayEndTime)
+      while (t <= _displayEndTime) // 8.8.6-osm.136
       {
-        double minutes = (t - _displayStartTime).TotalMinutes;
-        double y = TopOffset + minutes * PxPerMinuteY * _ppm;
-
-        var line = new Line
+        if (t >= _displayStartTime) // 8.8.6-osm.136
         {
-          X1 = 0,
-          X2 = PlanCanvas.Width,
-          Y1 = y,
-          Y2 = y,
-          Stroke = Brushes.DarkGray,
-          StrokeThickness = 2.0,
-          StrokeDashArray = new DoubleCollection { 4, 4 },
-          ToolTip = $"Datum/Uhrzeit: {t.ToString()}",
-          Cursor = Cursors.Hand
-        };
+          bool stunde = t.Minute == 0; // 8.8.6-osm.136
+          BfpLinie stil = stunde ? e.Stundenlinie : e.Minutenlinie; // 8.8.6-osm.136
+          double minutes = (t - _displayStartTime).TotalMinutes; // 8.8.6-osm.136
+          double y = TopOffset + minutes * PxPerMinuteY * _ppm; // 8.8.6-osm.136
 
-        PlanCanvas.Children.Add(line);
+          if (stil.Sichtbar) // 8.8.6-osm.136
+          {
+            var line = new Line // 8.8.6-osm.136
+            {
+              X1 = 0, // 8.8.6-osm.136
+              X2 = PlanCanvas.Width, // 8.8.6-osm.136
+              Y1 = y, // 8.8.6-osm.136
+              Y2 = y, // 8.8.6-osm.136
+              ToolTip = $"Datum/Uhrzeit: {t}", // 8.8.6-osm.136
+              Cursor = Cursors.Hand // 8.8.6-osm.136
+            };
+            Gestalte(line, stil, Colors.DarkGray); // 8.8.6-osm.136
+            PlanCanvas.Children.Add(line); // 8.8.6-osm.136
+          }
 
-        var tb = new TextBlock
-        {
-          Text = t.ToString("HH:mm"),
-          Foreground = Brushes.White,
-          FontSize = 14,
-          FontWeight = FontWeights.Bold
-        };
-
-        Canvas.SetLeft(tb, 5);
-        Canvas.SetTop(tb, y - 10);
-
-        PlanCanvas.Children.Add(tb);
-
-        t = t.AddMinutes(15);
+          if (stil.Sichtbar || stunde) // Uhrzeit der Stunden immer, der Minuten nur mit Linie // 8.8.6-osm.136
+          {
+            double groesse = stunde ? e.StundenSchriftgroesse : Math.Max(6, e.StundenSchriftgroesse - 2); // 8.8.6-osm.136
+            var tb = new TextBlock // 8.8.6-osm.136
+            {
+              Text = t.ToString("HH:mm"), // 8.8.6-osm.136
+              Foreground = Textfarbe, // 8.8.6-osm.136
+              FontSize = groesse, // 8.8.6-osm.136
+              FontWeight = stunde ? FontWeights.Bold : FontWeights.Normal // 8.8.6-osm.136
+            };
+            Canvas.SetLeft(tb, 5); // 8.8.6-osm.136
+            Canvas.SetTop(tb, y - groesse * 0.7); // 8.8.6-osm.136
+            PlanCanvas.Children.Add(tb); // 8.8.6-osm.136
+          }
+        }
+        t = t.AddMinutes(abstand); // 8.8.6-osm.136
+        if (t.Minute != 0 && t.Minute < abstand) // naechste Stunde nicht ueberspringen (Abstand teilt 60 nicht) // 8.8.6-osm.136
+          t = new DateTime(t.Year, t.Month, t.Day, t.Hour, 0, 0); // 8.8.6-osm.136
       }
     }
 
-    private void DrawStationLabels(List<StationPoint> stations)
+    //private void DrawStationLabels(List<StationPoint> stations) // alter Stand siehe Dateiende // 8.8.6-osm.136
+    // Stationsnamen ueber dem Plan: waagerecht (zweireihig versetzt), senkrecht oder diagonal // 8.8.6-osm.136
+    private void DrawStationLabels(List<StationPoint> stations) // 8.8.6-osm.136
     {
-      foreach (var p in stations)
+      var e = E; // 8.8.6-osm.136
+      int nr = 0; // 8.8.6-osm.136
+      foreach (var p in stations) // 8.8.6-osm.136
       {
-        if (p.X < 0)
-          continue;
+        if (p.X < 0) // 8.8.6-osm.136
+          continue; // 8.8.6-osm.136
 
-        double y = 40; // TopOffset + p.Time.TotalMinutes * _ppm;
+        var tb = ErzeugeStationsName(p.Name); // 8.8.6-osm.136
+        tb.ContextMenu = ErzeugeStationsMenue(p.Name); // 8.8.6-osm.136
+        Size gr = tb.DesiredSize; // 8.8.6-osm.136
 
-        var tb = new TextBlock
+        switch (e.StationRichtung) // 8.8.6-osm.136
         {
-          Text = p.Name,
-          Foreground = Brushes.White,
-          FontSize = 14,
-          FontWeight = FontWeights.Bold,
-          RenderTransformOrigin = new Point(0.5, 0.5)
-        };
-
-        tb.RenderTransform = new RotateTransform(-45);
-
-        //Kontextmenü hinzufügen
-        var cm = new ContextMenu();
-
-        var mi = new MenuItem
-        {
-          Header = "Gleisbelegung anzeigen",
-          Tag = p.Name   // Station mitgeben
-        };
-        mi.Click += StationContextMenu_Click;
-
-        cm.Items.Add(mi);
-        tb.ContextMenu = cm;
-
-        Canvas.SetLeft(tb, p.X - 6);
-        Canvas.SetTop(tb, y - 6);
-
-        PlanCanvas.Children.Add(tb);
+          case BfpRichtung.Waagerecht: // 8.8.6-osm.136
+            Canvas.SetLeft(tb, p.X - gr.Width / 2.0); // 8.8.6-osm.136
+            Canvas.SetTop(tb, TopOffset - 8 - gr.Height * (nr % 2 == 0 ? 1 : 2)); // 8.8.6-osm.136
+            break; // 8.8.6-osm.136
+          case BfpRichtung.Senkrecht: // 8.8.6-osm.136
+            tb.LayoutTransform = new RotateTransform(-90); // 8.8.6-osm.136
+            Canvas.SetLeft(tb, p.X - gr.Height / 2.0); // 8.8.6-osm.136
+            Canvas.SetTop(tb, TopOffset - 8 - gr.Width); // 8.8.6-osm.136
+            break; // 8.8.6-osm.136
+          default: // diagonal wie bisher // 8.8.6-osm.136
+            tb.RenderTransformOrigin = new Point(0.5, 0.5); // 8.8.6-osm.136
+            tb.RenderTransform = new RotateTransform(-45); // 8.8.6-osm.136
+            Canvas.SetLeft(tb, p.X - 6); // 8.8.6-osm.136
+            Canvas.SetTop(tb, 40 - 6); // 8.8.6-osm.136
+            break; // 8.8.6-osm.136
+        }
+        nr++; // 8.8.6-osm.136
+        PlanCanvas.Children.Add(tb); // 8.8.6-osm.136
       }
+    }
+
+    private TextBlock ErzeugeStationsName(string name) // 8.8.6-osm.136
+    {
+      var tb = new TextBlock // 8.8.6-osm.136
+      {
+        Text = name, // 8.8.6-osm.136
+        Foreground = Textfarbe, // 8.8.6-osm.136
+        FontSize = E.StationSchriftgroesse, // 8.8.6-osm.136
+        FontWeight = FontWeights.Bold // 8.8.6-osm.136
+      };
+      tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); // 8.8.6-osm.136
+      return tb; // 8.8.6-osm.136
+    }
+
+    // Platz ueber dem Plan fuer die Stationsnamen // 8.8.6-osm.136
+    private double BerechneTopOffset(List<StationPoint> stations) // 8.8.6-osm.136
+    {
+      var e = E; // 8.8.6-osm.136
+      double noetig = TopOffsetMin; // 8.8.6-osm.136
+      if (e.StationRichtung == BfpRichtung.Senkrecht) // 8.8.6-osm.136
+      {
+        foreach (var p in stations) // 8.8.6-osm.136
+          noetig = Math.Max(noetig, ErzeugeStationsName(p.Name).DesiredSize.Width + 20); // 8.8.6-osm.136
+      }
+      else if (e.StationRichtung == BfpRichtung.Waagerecht) // 8.8.6-osm.136
+      {
+        noetig = Math.Max(noetig, ErzeugeStationsName("Xg").DesiredSize.Height * 2 + 20); // 8.8.6-osm.136
+      }
+      return noetig; // 8.8.6-osm.136
     }
 
     private void StationContextMenu_Click(object sender, RoutedEventArgs e)
@@ -1060,13 +1173,16 @@ namespace ZusiStart.Controls
           X2 = p.X,
           Y1 = yStart,
           Y2 = yEnd,
-          Stroke = Brushes.Gray,
-          StrokeThickness = 2.0,
-          StrokeDashArray = new DoubleCollection { 4, 4 },
+          //Stroke = Brushes.Gray, // 8.8.6-osm.136
+          //StrokeThickness = 2.0, // 8.8.6-osm.136
+          //StrokeDashArray = new DoubleCollection { 4, 4 }, // 8.8.6-osm.136
           ToolTip = $"Station: {p.Name}",
           Cursor = Cursors.Hand
         };
         line.ContextMenu = ErzeugeStationsMenue(p.Name); // 8.8.5-osm.99
+        if (!E.Stationslinie.Sichtbar) // 8.8.6-osm.136
+          continue; // 8.8.6-osm.136
+        Gestalte(line, E.Stationslinie, Colors.Gray); // 8.8.6-osm.136
 
         PlanCanvas.Children.Add(line);
       }
@@ -1175,17 +1291,23 @@ namespace ZusiStart.Controls
 
 
 
-    private void DrawTrainLine(List<StationPoint> st, Brush color, string zugName, Zug zug)
+    //private void DrawTrainLine(List<StationPoint> st, Brush color, string zugName, Zug zug) // 8.8.6-osm.136
+    private void DrawTrainLine(List<StationPoint> st, Brush color, string zugName, Zug zug, BfpZuggattung stil) // 8.8.6-osm.136
     {
+      stil ??= E.AlleGattungen; // 8.8.6-osm.136
+      double minSchrift = E.MinutenSchriftgroesse; // 8.8.6-osm.136
       var poly = new Polyline
       {
         Stroke = color,
-        StrokeThickness = 2.0, // / _zoom,
+        //StrokeThickness = 2.0, // / _zoom, // 8.8.6-osm.136
+        StrokeThickness = stil.Breite, // 8.8.6-osm.136
+        StrokeDashArray = BfpLinientyp.Muster(stil.Linientyp), // 8.8.6-osm.136
         ToolTip = BuildTrainTooltip(zug, st),
         Cursor = Cursors.Hand
       };
 
-      var zl = new ZugLinie { Zug = zug, Linie = poly }; // 8.8.5-osm.90
+      //var zl = new ZugLinie { Zug = zug, Linie = poly }; // 8.8.5-osm.90 // 8.8.6-osm.136
+      var zl = new ZugLinie { Zug = zug, Linie = poly, Farbe = color, Breite = stil.Breite }; // 8.8.6-osm.136
       _zugLinien.Add(zl); // 8.8.5-osm.90
 
       // Hover-Effekt
@@ -1274,8 +1396,10 @@ namespace ZusiStart.Controls
         var tb = new TextBlock
         {
           Text = minute,
-          Foreground = Brushes.White,
-          FontSize = 12,
+          //Foreground = Brushes.White, // 8.8.6-osm.136
+          //FontSize = 12, // 8.8.6-osm.136
+          Foreground = Textfarbe, // 8.8.6-osm.136
+          FontSize = minSchrift, // 8.8.6-osm.136
           ToolTip = BuildTrainTooltipStation(zug, p),
         };
         zl.Zeiten.Add(tb); // 8.8.5-osm.90
@@ -1286,13 +1410,16 @@ namespace ZusiStart.Controls
         // Ankunft → unter der Linie auf der Seite von der der Zug kommt
         // Abfahrt → über der Linie auf der Seite in die der Zug fährt
 
-        double offsetX = dir > 0 ? -18 : +2;
+        //double offsetX = dir > 0 ? -18 : +2; // 8.8.6-osm.136
+        double breiteMin = minSchrift * 1.5; // Breite von zwei Ziffern // 8.8.6-osm.136
+        double offsetX = dir > 0 ? -breiteMin : +2; // 8.8.6-osm.136
 
         // Ankunftszeit (wenn dieser Punkt eine Ankunft ist)
         if (p.IsArrival)
         {
           Canvas.SetLeft(tb, p.X + offsetX);
-          Canvas.SetTop(tb, y - 18); // über der Linie
+          //Canvas.SetTop(tb, y - 18); // über der Linie // 8.8.6-osm.136
+          Canvas.SetTop(tb, y - (minSchrift + 6)); // über der Linie // 8.8.6-osm.136
           PlanCanvas.Children.Add(tb);
           
         }
@@ -1300,65 +1427,138 @@ namespace ZusiStart.Controls
         // Abfahrtszeit (wenn dieser Punkt eine Abfahrt ist)
         if (p.IsDeparture)
         {
-          offsetX = dir > 0 ? +2 : -18;
+          //offsetX = dir > 0 ? +2 : -18; // 8.8.6-osm.136
+          offsetX = dir > 0 ? +2 : -breiteMin; // 8.8.6-osm.136
           Canvas.SetLeft(tb, p.X + offsetX);
           Canvas.SetTop(tb, y + 2); // unter der Linie
           PlanCanvas.Children.Add(tb);
         }
       }
 
-      // --- Zugnummer zwischen erster Abfahrt und nächstem Punkt ---
-      int depIndex = st.FindIndex(p => p.IsDeparture && p.X > 0);
+      //// --- Zugnummer zwischen erster Abfahrt und nächstem Punkt ---
+      //int depIndex = st.FindIndex(p => p.IsDeparture && p.X > 0);
 
-      if (depIndex >= 0 && depIndex < st.Count - 1)
+      //if (depIndex >= 0 && depIndex < st.Count - 1)
+      //{
+      //  var p1 = st[depIndex];
+      //  var p2 = st[depIndex + 1];
+
+      //  if (p2.X >= 0)
+      //  {
+
+      //    double y1 = TopOffset + TimeToY(p1.Time);
+      //    double y2 = TopOffset + TimeToY(p2.Time);
+
+      //    // Mittelpunkt
+      //    double midX = (p1.X + p2.X) / 2.0;
+      //    double midY = (y1 + y2) / 2.0;
+
+      //    // Winkel der Linie
+      //    double dx = p2.X - p1.X;
+      //    double dy = y2 - y1;
+      //    double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
+
+      //    if (angle > 90) midY -= 10;
+      //    if (angle < -90) midY -= 10;
+
+      //    angle = NormalizeAngle(angle);
+
+      //    var tb = new TextBlock
+      //    {
+      //      Text = zugName,
+      //      Foreground = color,
+      //      FontWeight = FontWeights.Bold,
+      //      Background = new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)),
+      //      Padding = new Thickness(3, 1, 3, 1),
+      //      FontSize = 12,
+      //      ToolTip = BuildTrainTooltip(zug, st),
+      //    };
+
+      //    tb.RenderTransform = new RotateTransform(angle);
+      //    tb.RenderTransformOrigin = new Point(0.5, 0.5);
+
+      //    Canvas.SetLeft(tb, midX);
+      //    Canvas.SetTop(tb, midY);
+
+      //    //PlanCanvas.Children.Add(tb);
+      //    PlanCanvas.Children.Add(tb);
+      //    zl.Name = tb; // 8.8.5-osm.90
+      //  }
+      //} // 8.8.6-osm.136
+
+      // --- Zugnummer an den eingestellten Abschnitten (Segmente zwischen zwei Stationen) --- // 8.8.6-osm.136
+      foreach (int seg in WaehleSegmente(st, stil.Beschriftung)) // 8.8.6-osm.136
       {
-        var p1 = st[depIndex];
-        var p2 = st[depIndex + 1];
-
-        if (p2.X >= 0)
-        {
-
-          double y1 = TopOffset + TimeToY(p1.Time);
-          double y2 = TopOffset + TimeToY(p2.Time);
-
-          // Mittelpunkt
-          double midX = (p1.X + p2.X) / 2.0;
-          double midY = (y1 + y2) / 2.0;
-
-          // Winkel der Linie
-          double dx = p2.X - p1.X;
-          double dy = y2 - y1;
-          double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
-
-          if (angle > 90) midY -= 10;
-          if (angle < -90) midY -= 10;
-
-          angle = NormalizeAngle(angle);
-
-          var tb = new TextBlock
-          {
-            Text = zugName,
-            Foreground = color,
-            FontWeight = FontWeights.Bold,
-            Background = new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)),
-            Padding = new Thickness(3, 1, 3, 1),
-            FontSize = 12,
-            ToolTip = BuildTrainTooltip(zug, st),
-          };
-
-          tb.RenderTransform = new RotateTransform(angle);
-          tb.RenderTransformOrigin = new Point(0.5, 0.5);
-
-          Canvas.SetLeft(tb, midX);
-          Canvas.SetTop(tb, midY);
-
-          //PlanCanvas.Children.Add(tb);
-          PlanCanvas.Children.Add(tb);
-          zl.Name = tb; // 8.8.5-osm.90
-        }
+        var tb = ErzeugeZugnummer(st[seg], st[seg + 1], zugName, color, stil.Schriftgroesse, BuildTrainTooltip(zug, st)); // 8.8.6-osm.136
+        PlanCanvas.Children.Add(tb); // 8.8.6-osm.136
+        zl.Namen.Add(tb); // 8.8.6-osm.136
       }
 
       WendeHervorhebungAn(zl); // 8.8.5-osm.90
+    }
+
+    // ---------------------------------------------------------
+
+    // Indizes der Abschnitte (st[i] -> st[i+1]) zwischen zwei verschiedenen Stationen, ab der ersten Abfahrt // 8.8.6-osm.136
+    private static List<int> WaehleSegmente(List<StationPoint> st, string beschriftung) // 8.8.6-osm.136
+    {
+      var seg = new List<int>(); // 8.8.6-osm.136
+      int start = st.FindIndex(p => p.IsDeparture && p.X > 0); // 8.8.6-osm.136
+      if (start < 0) // 8.8.6-osm.136
+        return seg; // 8.8.6-osm.136
+      for (int i = start; i < st.Count - 1; i++) // 8.8.6-osm.136
+      {
+        if (st[i].X < 0 || st[i + 1].X < 0) // 8.8.6-osm.136
+          continue; // 8.8.6-osm.136
+        if (st[i].Name == st[i + 1].Name) // Halt im Bahnhof, kein Streckenabschnitt // 8.8.6-osm.136
+          continue; // 8.8.6-osm.136
+        seg.Add(i); // 8.8.6-osm.136
+      }
+      if (seg.Count == 0) // 8.8.6-osm.136
+        return seg; // 8.8.6-osm.136
+
+      int anfang = seg[0], mitte = seg[seg.Count / 2], ende = seg[seg.Count - 1]; // 8.8.6-osm.136
+      IEnumerable<int> wahl; // 8.8.6-osm.136
+      switch (beschriftung) // 8.8.6-osm.136
+      {
+        case BfpBeschriftung.AlleSegmente: wahl = seg; break; // 8.8.6-osm.136
+        case BfpBeschriftung.AnfangMitteEnde: wahl = new[] { anfang, mitte, ende }; break; // 8.8.6-osm.136
+        case BfpBeschriftung.AnfangEnde: wahl = new[] { anfang, ende }; break; // 8.8.6-osm.136
+        case BfpBeschriftung.Mitte: wahl = new[] { mitte }; break; // 8.8.6-osm.136
+        case BfpBeschriftung.Ende: wahl = new[] { ende }; break; // 8.8.6-osm.136
+        default: wahl = new[] { anfang }; break; // 8.8.6-osm.136
+      }
+      return wahl.Distinct().ToList(); // 8.8.6-osm.136
+    }
+
+    // Zugnummer mittig auf dem Abschnitt, in Richtung der Linie gedreht (wie bisher an der ersten Abfahrt) // 8.8.6-osm.136
+    private TextBlock ErzeugeZugnummer(StationPoint p1, StationPoint p2, string zugName, Brush color, double schrift, string tooltip) // 8.8.6-osm.136
+    {
+      double y1 = TopOffset + TimeToY(p1.Time); // 8.8.6-osm.136
+      double y2 = TopOffset + TimeToY(p2.Time); // 8.8.6-osm.136
+      double midX = (p1.X + p2.X) / 2.0; // 8.8.6-osm.136
+      double midY = (y1 + y2) / 2.0; // 8.8.6-osm.136
+      double angle = Math.Atan2(y2 - y1, p2.X - p1.X) * 180.0 / Math.PI; // 8.8.6-osm.136
+      if (angle > 90 || angle < -90) // 8.8.6-osm.136
+        midY -= 10; // 8.8.6-osm.136
+      angle = NormalizeAngle(angle); // 8.8.6-osm.136
+
+      Color hg = BildfahrplanEinstellungen.ZuFarbe(E.Hintergrund, Colors.Black); // 8.8.6-osm.136
+      var tb = new TextBlock // 8.8.6-osm.136
+      {
+        Text = zugName, // 8.8.6-osm.136
+        Foreground = color, // 8.8.6-osm.136
+        FontWeight = FontWeights.Bold, // 8.8.6-osm.136
+        Background = new SolidColorBrush(Color.FromArgb(160, hg.R, hg.G, hg.B)), // 8.8.6-osm.136
+        Padding = new Thickness(3, 1, 3, 1), // 8.8.6-osm.136
+        FontSize = schrift, // 8.8.6-osm.136
+        ToolTip = tooltip, // 8.8.6-osm.136
+        RenderTransform = new RotateTransform(angle), // 8.8.6-osm.136
+        RenderTransformOrigin = new Point(0.5, 0.5) // 8.8.6-osm.136
+      };
+      Canvas.SetLeft(tb, midX); // 8.8.6-osm.136
+      Canvas.SetTop(tb, midY); // 8.8.6-osm.136
+      return tb; // 8.8.6-osm.136
     }
 
     // ---------------------------------------------------------
@@ -1488,3 +1688,86 @@ namespace ZusiStart.Controls
 
   }
 }
+
+// ---------------------------------------------------------
+// alter Stand vor 8.8.6-osm.136 (Zeitlinien, Stationsnamen)
+// ---------------------------------------------------------
+//    private void DrawTimeGrid()
+//    {
+//      DateTime t = _displayStartTime;
+
+//      while (t <= _displayEndTime)
+//      {
+//        double minutes = (t - _displayStartTime).TotalMinutes;
+//        double y = TopOffset + minutes * PxPerMinuteY * _ppm;
+
+//        var line = new Line
+//        {
+//          X1 = 0,
+//          X2 = PlanCanvas.Width,
+//          Y1 = y,
+//          Y2 = y,
+//          Stroke = Brushes.DarkGray,
+//          StrokeThickness = 2.0,
+//          StrokeDashArray = new DoubleCollection { 4, 4 },
+//          ToolTip = $"Datum/Uhrzeit: {t.ToString()}",
+//          Cursor = Cursors.Hand
+//        };
+
+//        PlanCanvas.Children.Add(line);
+
+//        var tb = new TextBlock
+//        {
+//          Text = t.ToString("HH:mm"),
+//          Foreground = Brushes.White,
+//          FontSize = 14,
+//          FontWeight = FontWeights.Bold
+//        };
+
+//        Canvas.SetLeft(tb, 5);
+//        Canvas.SetTop(tb, y - 10);
+
+//        PlanCanvas.Children.Add(tb);
+
+//        t = t.AddMinutes(15);
+//      }
+//    }
+//    private void DrawStationLabels(List<StationPoint> stations)
+//    {
+//      foreach (var p in stations)
+//      {
+//        if (p.X < 0)
+//          continue;
+
+//        double y = 40; // TopOffset + p.Time.TotalMinutes * _ppm;
+
+//        var tb = new TextBlock
+//        {
+//          Text = p.Name,
+//          Foreground = Brushes.White,
+//          FontSize = 14,
+//          FontWeight = FontWeights.Bold,
+//          RenderTransformOrigin = new Point(0.5, 0.5)
+//        };
+
+//        tb.RenderTransform = new RotateTransform(-45);
+
+//        //Kontextmenü hinzufügen
+//        var cm = new ContextMenu();
+
+//        var mi = new MenuItem
+//        {
+//          Header = "Gleisbelegung anzeigen",
+//          Tag = p.Name   // Station mitgeben
+//        };
+//        mi.Click += StationContextMenu_Click;
+
+//        cm.Items.Add(mi);
+//        tb.ContextMenu = cm;
+
+//        Canvas.SetLeft(tb, p.X - 6);
+//        Canvas.SetTop(tb, y - 6);
+
+//        PlanCanvas.Children.Add(tb);
+//      }
+//    }
