@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
+﻿// DataManager.cs - Version: 8.8.6-osm.132 (2026-12-15) - Reiter "Suchformular" nur beim Programmstart einhaengen (nicht mehr beim Infofenster-Layout der Zugfahrt); Standard-Layouts enthalten ihn jetzt
+// DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
 // DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt; Reiter "Suchformular" fehlt in den Layouts - wird neben "Fahrzeugsuche" eingehaengt
 // DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
 #define NO_CACHE
@@ -1645,7 +1646,7 @@ namespace ZusiStart.Data
       serializer.Deserialize(filename); // 8.8.6-osm.131
       FavoritenTitelSetzen(); // 8.8.6-osm.131
       ZusiMeterReiterSicherstellen(); // 8.8.6-osm.131
-      SuchformularReiterSicherstellen(); // 8.8.6-osm.131
+      //SuchformularReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.6-osm.132
     } // 8.8.6-osm.131
 
     // 8.8.6-osm.105: beim Wechsel des Fenster-Layouts (z.B. A -> B beim Zugstart) ausgewaehlten Zug und aktive Reiter behalten
@@ -1764,6 +1765,8 @@ namespace ZusiStart.Data
       finally // 8.8.6-osm.105
       { // 8.8.6-osm.105
         LayoutZustandWiederherstellen(zustand); // 8.8.6-osm.105
+        if (programmstart) // 8.8.6-osm.132
+          SuchformularReiterSicherstellen(); // nur beim Programmstart, nicht beim Layout fuer die Zugfahrt // 8.8.6-osm.132
         if (programmstart) // 8.8.6-osm.130
           StartReiterSetzen(); // 8.8.6-osm.130
       } // 8.8.6-osm.105
@@ -1787,7 +1790,7 @@ namespace ZusiStart.Data
           serializer.Deserialize(filename);
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
-          SuchformularReiterSicherstellen(); // 8.8.6-osm.130
+          //SuchformularReiterSicherstellen(); // 8.8.6-osm.130 // 8.8.6-osm.132
         }
         else
         {
@@ -1807,7 +1810,7 @@ namespace ZusiStart.Data
         serializer.Deserialize(filename);
         FavoritenTitelSetzen(); // 8.8.5-osm.97
         ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
-        SuchformularReiterSicherstellen(); // 8.8.6-osm.130
+        //SuchformularReiterSicherstellen(); // 8.8.6-osm.130 // 8.8.6-osm.132
       }
     }
 
