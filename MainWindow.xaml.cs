@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
+// MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
 // MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
 // MainWindow.xaml.cs - Version: 8.8.6-osm.124 (2026-12-10) - Startoption "ZusiMeter starten" oeffnet das eingebaute ZusiMeter in einem eigenen Fenster statt ZusiMeter.exe
 // MainWindow.xaml.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbild beim Start entfaellt
@@ -4125,6 +4126,7 @@ setTimeout(() => {
     GridLength gridLengthTopRow;
     GridLength gridLengthBottomRow;
 
+    private List<string>? m_reiterVorZugfahrt = null; // 8.8.6-osm.134: aktive Reiter vor dem Wechsel ins Zugfahrt-Layout
     private bool m_zugfahrtLayoutAktiv = false; // 8.8.6-osm.131: waehrend der Zugfahrt ist Infofenster/eigenes Layout geladen
 
     //---------------------------------------------------------------------
@@ -4149,6 +4151,7 @@ setTimeout(() => {
           //DataManager.Instance.LoadDockLayout("B"); // 8.8.6-osm.131
           DataManager.Instance.AktuellesLayoutSpeichern(); // fuer die Rueckkehr nach der Zugfahrt // 8.8.6-osm.131
           m_zugfahrtLayoutAktiv = true; // 8.8.6-osm.131
+          m_reiterVorZugfahrt = DataManager.Instance.AktiveReiterMerken(); // 8.8.6-osm.134
           string datei = DataManager.Instance.options.ZugfahrtLayoutDatei; // 8.8.6-osm.131
           if (verhalten != ZusiStart.Data.Options.ZugfahrtEigenesLayout || string.IsNullOrWhiteSpace(datei) || !DataManager.Instance.LayoutLadenVonDatei(datei, alsAktuellesLayout: false)) // 8.8.6-osm.131
             DataManager.Instance.LoadDockLayout("Std_B"); // nur Infofenster // 8.8.6-osm.131
@@ -4188,7 +4191,12 @@ setTimeout(() => {
         if (m_zugfahrtLayoutAktiv) // nur wenn fuer die Zugfahrt ein anderes Layout geladen wurde // 8.8.6-osm.131
         { // 8.8.6-osm.131
           m_zugfahrtLayoutAktiv = false; // 8.8.6-osm.131
-          DataManager.Instance.LoadDockLayout("A"); // 8.8.6-osm.131
+          //DataManager.Instance.LoadDockLayout("A"); // 8.8.6-osm.131 // 8.8.6-osm.134
+          List<string>? reiter = m_reiterVorZugfahrt; // 8.8.6-osm.134
+          m_reiterVorZugfahrt = null; // 8.8.6-osm.134
+          DataManager.Instance.LoadDockLayout("A", aktiveReiter: reiter); // 8.8.6-osm.134
+          // AvalonDock waehlt beim Einhaengen teils noch nachtraeglich Reiter aus - danach nochmals setzen
+          Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => DataManager.Instance.AktiveReiterSetzen(reiter))); // 8.8.6-osm.134
         } // 8.8.6-osm.131
 
         //brdCol1.Show(); // = Visibility.Visible;

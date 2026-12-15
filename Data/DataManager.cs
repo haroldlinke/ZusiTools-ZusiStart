@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.132 (2026-12-15) - Reiter "Suchformular" nur beim Programmstart einhaengen (nicht mehr beim Infofenster-Layout der Zugfahrt); Standard-Layouts enthalten ihn jetzt
+﻿// DataManager.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
+// DataManager.cs - Version: 8.8.6-osm.132 (2026-12-15) - Reiter "Suchformular" nur beim Programmstart einhaengen (nicht mehr beim Infofenster-Layout der Zugfahrt); Standard-Layouts enthalten ihn jetzt
 // DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
 // DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt; Reiter "Suchformular" fehlt in den Layouts - wird neben "Fahrzeugsuche" eingehaengt
 // DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
@@ -1719,6 +1720,37 @@ namespace ZusiStart.Data
       })); // 8.8.6-osm.105
     } // 8.8.6-osm.105
 
+    // 8.8.6-osm.134: aktive Reiter vor der Zugfahrt merken und nach der Rueckkehr wieder auswaehlen
+    // (beim Laden des aktuellen Layouts nach dem Infofenster wurde sonst z.B. "Suchformular" aktiv)
+    public List<string> AktiveReiterMerken() // 8.8.6-osm.134
+    { // 8.8.6-osm.134
+      List<string> reiter = LayoutZustandMerken().AktiveReiter; // 8.8.6-osm.134
+      _log.Debug("Aktive Reiter gemerkt: " + string.Join(", ", reiter)); // 8.8.6-osm.134
+      return reiter; // 8.8.6-osm.134
+    } // 8.8.6-osm.134
+
+    public void AktiveReiterSetzen(List<string>? reiter) // 8.8.6-osm.134
+    { // 8.8.6-osm.134
+      if (reiter == null || reiter.Count == 0) return; // 8.8.6-osm.134
+      try // 8.8.6-osm.134
+      { // 8.8.6-osm.134
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.134
+        if (layout == null) return; // 8.8.6-osm.134
+        var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutContent>().ToList(); // 8.8.6-osm.134
+        foreach (string id in reiter) // 8.8.6-osm.134
+        { // 8.8.6-osm.134
+          AvalonDock.Layout.LayoutContent? c = alle.FirstOrDefault(a => a.ContentId == id); // 8.8.6-osm.134
+          if (c != null && !c.IsSelected) // 8.8.6-osm.134
+            c.IsSelected = true; // 8.8.6-osm.134
+        } // 8.8.6-osm.134
+        _log.Debug("Aktive Reiter wiederhergestellt: " + string.Join(", ", reiter)); // 8.8.6-osm.134
+      } // 8.8.6-osm.134
+      catch (Exception ex) // 8.8.6-osm.134
+      { // 8.8.6-osm.134
+        _log.Error("AktiveReiterSetzen: " + ex.Message); // 8.8.6-osm.134
+      } // 8.8.6-osm.134
+    } // 8.8.6-osm.134
+
     private void ZugWiederherstellen(LayoutZustand z) // 8.8.6-osm.105
     { // 8.8.6-osm.105
       // Fahrplanliste: beim Einhaengen wird die Auswahl geleert - gewaehlten Fahrplan zurueckholen (fuellt die Zugliste neu)
@@ -1752,9 +1784,12 @@ namespace ZusiStart.Data
     } // 8.8.6-osm.105
 
     //public void LoadDockLayout(string layouttype) // 8.8.6-osm.130
-    public void LoadDockLayout(string layouttype, bool programmstart = false) // 8.8.6-osm.130
+    //public void LoadDockLayout(string layouttype, bool programmstart = false) // 8.8.6-osm.130 // 8.8.6-osm.134
+    public void LoadDockLayout(string layouttype, bool programmstart = false, List<string>? aktiveReiter = null) // 8.8.6-osm.134
     {
       LayoutZustand zustand = LayoutZustandMerken(); // 8.8.6-osm.105
+      if (aktiveReiter != null) // Reiter von vor der Zugfahrt statt der des Infofensters // 8.8.6-osm.134
+        zustand.AktiveReiter = new List<string>(aktiveReiter); // 8.8.6-osm.134
       if (programmstart) // 8.8.6-osm.130
         zustand.AktiveReiter.Clear(); // Reiterauswahl des XAML-Layouts nicht uebernehmen // 8.8.6-osm.130
       LayoutWirdGeladen = true; // 8.8.6-osm.105
