@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
+﻿// DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt; Reiter "Suchformular" fehlt in den Layouts - wird neben "Fahrzeugsuche" eingehaengt
+// DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
 #define NO_CACHE
 // DataManager.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: XmlLayoutSerializer aus AvalonDock.Serializer.Xml, nicht zuordenbare Fenster wie bisher ausblenden statt entfernen
 // DataManager.cs - Version: 8.8.6-osm.111 (2026-12-08) - Gleisbelegung aus dem Routegraph: ohne ausgewaehlten Fahrplan den Routegraph-Fahrplan nehmen, sonst Hinweis statt Fehler
@@ -1513,8 +1514,50 @@ namespace ZusiStart.Data
         string zusistart_language_AvalonDockLayoutStandard_relativePath = "Assets/AvalonDockLayout_Std";
         AvalonDockLayoutStandardFilePath = Path.GetFullPath(zusistart_language_AvalonDockLayoutStandard_relativePath);
       }
-      LoadDockLayout("A");
+      //LoadDockLayout("A"); // 8.8.6-osm.130
+      bool programmstart = !m_startLayoutGeladen; // 8.8.6-osm.130
+      m_startLayoutGeladen = true; // 8.8.6-osm.130
+      LoadDockLayout("A", programmstart); // 8.8.6-osm.130
     }
+
+    // 8.8.6-osm.130: beim Programmstart die Reiter nicht aus dem Fenster-Layout vor dem Laden uebernehmen
+    // (im XAML hat jeder Reiter einen eigenen Bereich und ist dort ausgewaehlt - "Fahrzeugsuche" und "Favoriten"
+    // setzten sich so gegen "Fahrplangruppen" und "Information" durch), sondern feste Startreiter waehlen.
+    private bool m_startLayoutGeladen = false; // 8.8.6-osm.130
+    private static readonly string[] StartReiter = { "IdFahrplanGruppen", "IdInformation" }; // 8.8.6-osm.130
+
+    private void StartReiterSetzen() // 8.8.6-osm.130
+    { // 8.8.6-osm.130
+      try // 8.8.6-osm.130
+      { // 8.8.6-osm.130
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.130
+        if (layout == null) return; // 8.8.6-osm.130
+        var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.6-osm.130
+        // 1. alle Fenster sichtbar - nur solche mit Inhalt (nicht zuordenbare Eintraege aus alten Layouts bleiben verborgen)
+        foreach (var a in alle.Where(a => a.IsHidden && a.Content != null && !string.IsNullOrEmpty(a.ContentId))) // 8.8.6-osm.130
+        { // 8.8.6-osm.130
+          _log.Info($"Programmstart: verborgenes Fenster '{a.Title}' ({a.ContentId}) wird angezeigt"); // 8.8.6-osm.130
+          a.Show(); // 8.8.6-osm.130
+        } // 8.8.6-osm.130
+        // 2. Startreiter auswaehlen
+        foreach (string id in StartReiter) // 8.8.6-osm.130
+        { // 8.8.6-osm.130
+          var a = alle.FirstOrDefault(x => x.ContentId == id); // 8.8.6-osm.130
+          if (a == null) // 8.8.6-osm.130
+          { // 8.8.6-osm.130
+            _log.Warn($"Programmstart: Reiter {id} nicht im Fenster-Layout"); // 8.8.6-osm.130
+            continue; // 8.8.6-osm.130
+          } // 8.8.6-osm.130
+          if (!a.IsSelected) // 8.8.6-osm.130
+            a.IsSelected = true; // 8.8.6-osm.130
+          _log.Info($"Programmstart: Reiter '{a.Title}' ausgewaehlt"); // 8.8.6-osm.130
+        } // 8.8.6-osm.130
+      } // 8.8.6-osm.130
+      catch (Exception ex) // 8.8.6-osm.130
+      { // 8.8.6-osm.130
+        _log.Error("StartReiterSetzen: " + ex.Message); // 8.8.6-osm.130
+      } // 8.8.6-osm.130
+    } // 8.8.6-osm.130
 
     public void SaveDockLayout(string layouttype)
     {
@@ -1626,9 +1669,12 @@ namespace ZusiStart.Data
       return false; // 8.8.6-osm.105
     } // 8.8.6-osm.105
 
-    public void LoadDockLayout(string layouttype)
+    //public void LoadDockLayout(string layouttype) // 8.8.6-osm.130
+    public void LoadDockLayout(string layouttype, bool programmstart = false) // 8.8.6-osm.130
     {
       LayoutZustand zustand = LayoutZustandMerken(); // 8.8.6-osm.105
+      if (programmstart) // 8.8.6-osm.130
+        zustand.AktiveReiter.Clear(); // Reiterauswahl des XAML-Layouts nicht uebernehmen // 8.8.6-osm.130
       LayoutWirdGeladen = true; // 8.8.6-osm.105
       try // 8.8.6-osm.105
       { // 8.8.6-osm.105
@@ -1637,6 +1683,8 @@ namespace ZusiStart.Data
       finally // 8.8.6-osm.105
       { // 8.8.6-osm.105
         LayoutZustandWiederherstellen(zustand); // 8.8.6-osm.105
+        if (programmstart) // 8.8.6-osm.130
+          StartReiterSetzen(); // 8.8.6-osm.130
       } // 8.8.6-osm.105
     } // 8.8.6-osm.105
 
@@ -1658,6 +1706,7 @@ namespace ZusiStart.Data
           serializer.Deserialize(filename);
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
+          SuchformularReiterSicherstellen(); // 8.8.6-osm.130
         }
         else
         {
@@ -1677,8 +1726,43 @@ namespace ZusiStart.Data
         serializer.Deserialize(filename);
         FavoritenTitelSetzen(); // 8.8.5-osm.97
         ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
+        SuchformularReiterSicherstellen(); // 8.8.6-osm.130
       }
     }
+
+    // 8.8.6-osm.130: Reiter "Suchformular" - die Standard-Layouts und daraus gespeicherte Layouts kennen ihn nicht
+    // (er fiele beim Laden weg); dann wird er hinter "Fahrzeugsuche" eingehaengt. Das Steuerelement wird nicht neu erzeugt.
+    public void SuchformularReiterSicherstellen() // 8.8.6-osm.130
+    { // 8.8.6-osm.130
+      try // 8.8.6-osm.130
+      { // 8.8.6-osm.130
+        MainWindow mw = DataManager.Instance.main_window; // 8.8.6-osm.130
+        if (mw == null) return; // 8.8.6-osm.130
+        var layout = mw.DockManager.Layout; // 8.8.6-osm.130
+        var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.6-osm.130
+        if (alle.Any(a => a.ContentId == "IdKIsuche")) // 8.8.6-osm.130
+          return; // 8.8.6-osm.130
+        AvalonDock.Layout.LayoutAnchorable sf = mw.KiSucheAnchorable; // 8.8.6-osm.130
+        if (sf.Parent is AvalonDock.Layout.ILayoutContainer alterBehaelter) // 8.8.6-osm.130
+          alterBehaelter.RemoveChild(sf); // 8.8.6-osm.130
+        AvalonDock.Layout.LayoutAnchorable nachbar = alle.FirstOrDefault(a => a.ContentId == "IdFahrzeugsuche" && a.Parent is AvalonDock.Layout.LayoutAnchorablePane) // 8.8.6-osm.130
+          ?? alle.FirstOrDefault(a => a.ContentId == "IdZugsuche" && a.Parent is AvalonDock.Layout.LayoutAnchorablePane) // 8.8.6-osm.130
+          ?? alle.FirstOrDefault(a => a.ContentId == "IdFahrplanGruppen" && a.Parent is AvalonDock.Layout.LayoutAnchorablePane); // 8.8.6-osm.130
+        if (nachbar?.Parent is AvalonDock.Layout.LayoutAnchorablePane nPane) // 8.8.6-osm.130
+          nPane.Children.Insert(nPane.Children.IndexOf(nachbar) + 1, sf); // 8.8.6-osm.130
+        else // 8.8.6-osm.130
+        { // 8.8.6-osm.130
+          var pane = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorablePane>().FirstOrDefault(); // 8.8.6-osm.130
+          if (pane == null) return; // 8.8.6-osm.130
+          pane.Children.Add(sf); // 8.8.6-osm.130
+        } // 8.8.6-osm.130
+        _log.Info("Fenster-Layout ohne Reiter Suchformular - Reiter neben " + (nachbar?.Title ?? "erstem Bereich") + " eingefuegt"); // 8.8.6-osm.130
+      } // 8.8.6-osm.130
+      catch (Exception ex) // 8.8.6-osm.130
+      { // 8.8.6-osm.130
+        _log.Error("SuchformularReiterSicherstellen: " + ex.Message); // 8.8.6-osm.130
+      } // 8.8.6-osm.130
+    } // 8.8.6-osm.130
 
     // 8.8.5-osm.97: gespeicherte Layouts enthalten noch den Titel "Favorites" - der Titel kommt beim Laden aus der Layoutdatei
     private void FavoritenTitelSetzen() // 8.8.5-osm.97
