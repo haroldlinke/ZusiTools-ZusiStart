@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt; Reiter "Suchformular" fehlt in den Layouts - wird neben "Fahrzeugsuche" eingehaengt
+﻿// DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
+// DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt; Reiter "Suchformular" fehlt in den Layouts - wird neben "Fahrzeugsuche" eingehaengt
 // DataManager.cs - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout"
 #define NO_CACHE
 // DataManager.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: XmlLayoutSerializer aus AvalonDock.Serializer.Xml, nicht zuordenbare Fenster wie bisher ausblenden statt entfernen
@@ -172,7 +173,14 @@ namespace ZusiStart.Data
     public string RemoteZusiIP { get; set; }
     public bool RemoteTrackingSupport { get; set; }
     public bool DecoTrain_Separate { get; set; }
-    public bool DonotHideZusiStart { get; set; }
+    public bool DonotHideZusiStart { get; set; } // nur noch fuer die Migration nach ZugfahrtVerhalten // 8.8.6-osm.131
+    // 8.8.6-osm.131: Verhalten bei Zugfahrt: 0 = verstecken, 1 = Zugauswahl (aktuelles Layout) zeigen, 2 = nur Infofenster, 3 = eigenes Layout
+    public int ZugfahrtVerhalten { get; set; } = 0; // 8.8.6-osm.131
+    public string ZugfahrtLayoutDatei { get; set; } = ""; // 8.8.6-osm.131
+    public const int ZugfahrtVerstecken = 0; // 8.8.6-osm.131
+    public const int ZugfahrtZugauswahl = 1; // 8.8.6-osm.131
+    public const int ZugfahrtNurInfofenster = 2; // 8.8.6-osm.131
+    public const int ZugfahrtEigenesLayout = 3; // 8.8.6-osm.131
     public bool StartOnlySelectedTrain { get; set; }
     public bool Show_ZusiMeter_Data { get; set; }
     public string ZusiMeter_Standard_Layoutfile { get; set; }
@@ -1567,6 +1575,79 @@ namespace ZusiStart.Data
       serializer.Serialize(filename);
     }
 
+    // 8.8.6-osm.131: nur noch ein Fenster-Layout - das aktuelle liegt weiter in AvalonDockLayout_A.xml
+    public void AktuellesLayoutSpeichern() // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      try // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        SaveDockLayout("A"); // 8.8.6-osm.131
+        _log.Debug("Aktuelles Fenster-Layout gespeichert"); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      catch (Exception ex) // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        _log.Error("Aktuelles Fenster-Layout konnte nicht gespeichert werden: " + ex.Message); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    // 8.8.6-osm.131: Ansicht -> "Layout speichern unter"
+    public void LayoutSpeichernUnter(string filename) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.6-osm.131
+      serializer.Serialize(filename); // 8.8.6-osm.131
+      _log.Info("Fenster-Layout gespeichert unter " + filename); // 8.8.6-osm.131
+      AktuellesLayoutSpeichern(); // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    // 8.8.6-osm.131: Ansicht -> "Layout laden von" und Zugfahrt mit eigenem Layout; bei Fehler bleibt/kommt das bisherige Layout
+    public bool LayoutLadenVonDatei(string filename, bool alsAktuellesLayout) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      if (!System.IO.File.Exists(filename)) // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        _log.Warn("Fenster-Layout nicht gefunden: " + filename); // 8.8.6-osm.131
+        return false; // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      LayoutZustand zustand = LayoutZustandMerken(); // 8.8.6-osm.131
+      LayoutWirdGeladen = true; // 8.8.6-osm.131
+      bool ok = false; // 8.8.6-osm.131
+      try // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        if (alsAktuellesLayout) // 8.8.6-osm.131
+          AktuellesLayoutSpeichern(); // Rueckfallebene, falls die Datei nicht passt // 8.8.6-osm.131
+        LayoutDateiEinlesen(filename); // 8.8.6-osm.131
+        ok = true; // 8.8.6-osm.131
+        _log.Info("Fenster-Layout geladen von " + filename); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      catch (Exception ex) // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        _log.Error("Fenster-Layout konnte nicht geladen werden (" + filename + "): " + ex.Message); // 8.8.6-osm.131
+        try // 8.8.6-osm.131
+        { // 8.8.6-osm.131
+          LoadDockLayoutIntern("A"); // 8.8.6-osm.131
+        } // 8.8.6-osm.131
+        catch (Exception ex2) // 8.8.6-osm.131
+        { // 8.8.6-osm.131
+          _log.Error("Fenster-Layout: Rueckfall auf aktuelles Layout fehlgeschlagen: " + ex2.Message); // 8.8.6-osm.131
+        } // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      finally // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        LayoutZustandWiederherstellen(zustand); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      if (ok && alsAktuellesLayout) // 8.8.6-osm.131
+        AktuellesLayoutSpeichern(); // 8.8.6-osm.131
+      return ok; // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    private void LayoutDateiEinlesen(string filename) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.6-osm.131
+      serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // 8.8.6-osm.131
+      serializer.Deserialize(filename); // 8.8.6-osm.131
+      FavoritenTitelSetzen(); // 8.8.6-osm.131
+      ZusiMeterReiterSicherstellen(); // 8.8.6-osm.131
+      SuchformularReiterSicherstellen(); // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
     // 8.8.6-osm.105: beim Wechsel des Fenster-Layouts (z.B. A -> B beim Zugstart) ausgewaehlten Zug und aktive Reiter behalten
     public bool LayoutWirdGeladen { get; private set; } // 8.8.6-osm.105
 
@@ -1898,6 +1979,13 @@ namespace ZusiStart.Data
         options.OptionenMigration = 1;
         _log.Info("Optionen migriert: Dekozuege standardmaessig ausgeblendet");
       }
+      // 8.8.6-osm.131: "ZusiStart nicht verstecken" -> Verhalten bei Zugfahrt (bisher Layout B = nur Infofenster)
+      if (options.OptionenMigration < 2) // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        options.ZugfahrtVerhalten = options.DonotHideZusiStart ? Options.ZugfahrtNurInfofenster : Options.ZugfahrtVerstecken; // 8.8.6-osm.131
+        options.OptionenMigration = 2; // 8.8.6-osm.131
+        _log.Info("Optionen migriert: Verhalten bei Zugfahrt = " + options.ZugfahrtVerhalten); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
 
       IsDecoTrainsAllowed = options.IsDecoTrainsAllowed;
       IsPersonTrainsAllowed = options.IsPersonTrainsAllowed;

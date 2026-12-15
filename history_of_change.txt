@@ -1,4 +1,13 @@
 ﻿
+8.8.6.131 - 15.12.2026
+Hinweise:
+- Fenster-Layout: Es gibt nur noch ein Layout statt Layout A und B. Das bisher gespeicherte Layout A wird übernommen. Das aktuelle Layout wird beim Beenden automatisch gespeichert.
+
+Neu:
+- Fenster-Layout:
+  - Menü Ansicht: "Layout speichern unter ..." speichert das aktuelle Layout unter einem frei wählbaren Namen, "Layout laden von ..." lädt eine gespeicherte Layoutdatei als aktuelles Layout.
+  - Optionen: Die Auswahl "Verhalten bei Zugfahrt" ersetzt "ZusiStart nicht verstecken". ZusiStart kann sich während der Fahrt verstecken, die Zugauswahl weiter zeigen, nur das Infofenster in voller Größe zeigen oder ein eigenes gespeichertes Layout anzeigen. Wer bisher "ZusiStart nicht verstecken" eingestellt hatte, bekommt "nur Infofenster".
+
 8.8.6.130 - 13.12.2026
 Hinweise:
 - ZusiMeter: Stand ZusiMeter 8.1.13.

@@ -161,6 +161,19 @@ Neue RenderEngine verwenden,Use new render engine,Utiliser le nouveau moteur de 
 Blickwinkel:,Viewing angle:,Angle de vue :
 Dekozüge in eigener Liste anzeigen,Show decorative trains in separate list,Afficher les trains décoratifs dans une liste séparée
 ZusiStart nicht verstecken,Do not hide ZusiStart,Ne pas cacher ZusiStart
+Verhalten bei Zugfahrt:,Behaviour while driving:,Comportement pendant la conduite :
+ZusiStart verstecken,Hide ZusiStart,Cacher ZusiStart
+ZusiStart Zugauswahl zeigen,Show ZusiStart train selection,Afficher la sélection des trains de ZusiStart
+ZusiStart nur Infofenster zeigen,Show only the ZusiStart info window,Afficher uniquement la fenêtre d'information de ZusiStart
+Eigenes Layout anzeigen,Show own layout,Afficher sa propre disposition
+Layout-Datei:,Layout file:,Fichier de disposition :
+Layout-Datei auswählen,Select layout file,Choisir le fichier de disposition
+Layout-Dateien,Layout files,Fichiers de disposition
+Layout speichern unter ...,Save layout as ...,Enregistrer la disposition sous ...
+Layout laden von ...,Load layout from ...,Charger la disposition depuis ...
+Standardlayout laden,Load default layout,Charger la disposition par défaut
+Das Layout konnte nicht gespeichert werden:,The layout could not be saved:,La disposition n'a pas pu être enregistrée :
+Die Datei enthält kein gültiges ZusiStart-Layout. Das bisherige Layout bleibt erhalten.,The file does not contain a valid ZusiStart layout. The previous layout is kept.,Le fichier ne contient pas de disposition ZusiStart valide. La disposition précédente est conservée.
 Remote Zusi Tracking,Remote Zusi tracking,Suivi Zusi à distance
 IP-Adresse:,IP address:,Adresse IP :
 Remote ZusiStart - Tracking Unterstützung,Remote ZusiStart - tracking support,Remote ZusiStart - support de suivi
