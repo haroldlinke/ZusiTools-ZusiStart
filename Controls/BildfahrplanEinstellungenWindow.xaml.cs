@@ -1,6 +1,8 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Reiter Experten, Zugfolgestellen-Linie
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.138 (2026-12-15) - Tooltips wie im Python-Programm ZusiTimeTableGraph
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Reiter Experten, Zugfolgestellen-Linie
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph)
 using System;
+using System.Collections.Generic; // 8.8.6-osm.138
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -41,21 +43,26 @@ namespace ZusiStart.Controls
         Beschriftet("Textfarbe", FarbFeld(() => _e.Textfarbe, v => _e.Textfarbe = v, "Farbe für Stationsnamen, Uhrzeiten und Minuten"))); // 8.8.6-osm.136
 
       Zeile(g, r++, "Stationslinien", LinienFelder(_e.Stationslinie), // 8.8.6-osm.136
-        Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StationSchriftgroesse, v => _e.StationSchriftgroesse = v, 4, 40)), // 8.8.6-osm.136
-        Beschriftet("Richtung der Beschriftung", Auswahl(BfpRichtung.Alle, s => s, () => _e.StationRichtung, v => _e.StationRichtung = v, 110))); // 8.8.6-osm.136
+        //Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StationSchriftgroesse, v => _e.StationSchriftgroesse = v, 4, 40)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StationSchriftgroesse, v => _e.StationSchriftgroesse = v, 4, 40)), "Größe der Beschriftung in Punkt"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Richtung der Beschriftung", Auswahl(BfpRichtung.Alle, s => s, () => _e.StationRichtung, v => _e.StationRichtung = v, 110))); // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Richtung der Beschriftung", Auswahl(BfpRichtung.Alle, s => s, () => _e.StationRichtung, v => _e.StationRichtung = v, 110)), "Richtung der Beschriftung der Stationsnamen")); // 8.8.6-osm.136 // 8.8.6-osm.138
 
       Zeile(g, r++, "Station-Gleisbelegungs-Linie", LinienFelder(_e.Gleislinie)); // 8.8.6-osm.136
 
       Zeile(g, r++, "Zugfolgestelle Linie", LinienFelder(_e.Zugfolgestellenlinie)); // Kennungen im Reiter Experten // 8.8.6-osm.137
 
       Zeile(g, r++, "Stundenlinien", LinienFelder(_e.Stundenlinie), // 8.8.6-osm.136
-        Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136
+        //Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40)), "Größe der Beschriftung der Uhrzeit in Punkt")); // 8.8.6-osm.136 // 8.8.6-osm.138
 
       Zeile(g, r++, "Minutenlinien", LinienFelder(_e.Minutenlinie), // 8.8.6-osm.136
-        Beschriftet("Abstand in Minuten", ZahlFeld(() => _e.MinutenAbstand, v => _e.MinutenAbstand = (int)Math.Round(v), 1, 60))); // 8.8.6-osm.136
+        //Beschriftet("Abstand in Minuten", ZahlFeld(() => _e.MinutenAbstand, v => _e.MinutenAbstand = (int)Math.Round(v), 1, 60))); // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Abstand in Minuten", ZahlFeld(() => _e.MinutenAbstand, v => _e.MinutenAbstand = (int)Math.Round(v), 1, 60)), "Abstand zwischen den Minutenlinien in Minuten")); // 8.8.6-osm.136 // 8.8.6-osm.138
 
       Zeile(g, r++, "Ank-Abf-Minuten", // 8.8.6-osm.136
-        Beschriftet("Schriftgröße", ZahlFeld(() => _e.MinutenSchriftgroesse, v => _e.MinutenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136
+        //Beschriftet("Schriftgröße", ZahlFeld(() => _e.MinutenSchriftgroesse, v => _e.MinutenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Schriftgröße", ZahlFeld(() => _e.MinutenSchriftgroesse, v => _e.MinutenSchriftgroesse = v, 4, 40)), "Größe der Minuten-Beschriftung für Ankunft und Abfahrt in Punkt")); // 8.8.6-osm.136 // 8.8.6-osm.138
     }
 
     // Farbe, Linienbreite und Linientyp einer Linie in drei Spalten // 8.8.6-osm.136
@@ -63,9 +70,12 @@ namespace ZusiStart.Controls
     {
       return new UIElement[] // 8.8.6-osm.136
       {
-        FarbFeld(() => l.Farbe, v => l.Farbe = v, "Farbe der Linie"), // 8.8.6-osm.136
-        Beschriftet("Linienbreite", ZahlFeld(() => l.Breite, v => l.Breite = v, 0, 20)), // 8.8.6-osm.136
-        Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => l.Linientyp, v => l.Linientyp = v, 110)), // 8.8.6-osm.136
+        //FarbFeld(() => l.Farbe, v => l.Farbe = v, "Farbe der Linie"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        FarbFeld(() => l.Farbe, v => l.Farbe = v, "Farbe, die für die Linie verwendet werden soll"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Linienbreite", ZahlFeld(() => l.Breite, v => l.Breite = v, 0, 20)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Linienbreite", ZahlFeld(() => l.Breite, v => l.Breite = v, 0, 20)), "Breite der Linien in Pixel"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => l.Linientyp, v => l.Linientyp = v, 110)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => l.Linientyp, v => l.Linientyp = v, 110)), "Typ der Linie; \"Keine Linie\" blendet die Linie aus"), // 8.8.6-osm.136 // 8.8.6-osm.138
       };
     }
 
@@ -80,18 +90,23 @@ namespace ZusiStart.Controls
       int r = 0; // 8.8.6-osm.137
 
       Zeile(g, r++, "Definition der Zugfolgestellen", // 8.8.6-osm.137
-        Beschriftet("Namensanfänge, mit Komma getrennt", TextFeld(() => _e.ZfsKennungen, v => _e.ZfsKennungen = v, 300))); // 8.8.6-osm.137
+        //Beschriftet("Namensanfänge, mit Komma getrennt", TextFeld(() => _e.ZfsKennungen, v => _e.ZfsKennungen = v, 300))); // 8.8.6-osm.137 // 8.8.6-osm.138
+        T(Beschriftet("Namensanfänge, mit Komma getrennt", TextFeld(() => _e.ZfsKennungen, v => _e.ZfsKennungen = v, 300)), "Liste von Bezeichnern für Zugfolgestellen, z. B. Abzw,Sbk")); // 8.8.6-osm.137 // 8.8.6-osm.138
       Zeile(g, r++, null, null, new TextBlock { Text = "Stationen, deren Name so beginnt (z. B. Sbk, Abzw, Bk), werden mit der Zugfolgestellen-Linie (Reiter Ansicht) gezeichnet.", Foreground = Brushes.Gray, Margin = new Thickness(0, 0, 0, 8) }); // 8.8.6-osm.137
 
       Zeile(g, r++, "Zugnummer Spezialoptionen", // 8.8.6-osm.137
-        Haken("Führende Nullen löschen", () => _e.ZugnummerOhneNullen, v => _e.ZugnummerOhneNullen = v), // 8.8.6-osm.137
-        Haken("Leerzeichen einfügen", () => _e.ZugnummerLeerzeichen, v => _e.ZugnummerLeerzeichen = v)); // 8.8.6-osm.137
+        //Haken("Führende Nullen löschen", () => _e.ZugnummerOhneNullen, v => _e.ZugnummerOhneNullen = v), // 8.8.6-osm.137 // 8.8.6-osm.138
+        T(Haken("Führende Nullen löschen", () => _e.ZugnummerOhneNullen, v => _e.ZugnummerOhneNullen = v), "Bei der Anzeige von Zugnamen führende Nullen in den Zugnummern unterdrücken"), // 8.8.6-osm.137 // 8.8.6-osm.138
+        //Haken("Leerzeichen einfügen", () => _e.ZugnummerLeerzeichen, v => _e.ZugnummerLeerzeichen = v)); // 8.8.6-osm.137 // 8.8.6-osm.138
+        T(Haken("Leerzeichen einfügen", () => _e.ZugnummerLeerzeichen, v => _e.ZugnummerLeerzeichen = v), "Leerzeichen zwischen Zuggattung und Zugnummer bei der Ausgabe einfügen")); // 8.8.6-osm.137 // 8.8.6-osm.138
 
       Zeile(g, r++, "Abstand der Gleislinien (Gleisbelegung)", // 8.8.6-osm.137
-        Beschriftet("Pixel", ZahlFeld(() => _e.GleisAbstand, v => _e.GleisAbstand = v, 2, 100))); // 8.8.6-osm.137
+        //Beschriftet("Pixel", ZahlFeld(() => _e.GleisAbstand, v => _e.GleisAbstand = v, 2, 100))); // 8.8.6-osm.137 // 8.8.6-osm.138
+        T(Beschriftet("Pixel", ZahlFeld(() => _e.GleisAbstand, v => _e.GleisAbstand = v, 2, 100)), "Abstand der Gleislinien eines Bahnhofs, wenn \"Gleisbelegung einzeichnen\" eingeschaltet ist")); // 8.8.6-osm.137 // 8.8.6-osm.138
 
       Zeile(g, r++, "Zeige Züge in Richtung", // 8.8.6-osm.137
-        Auswahl(BfpZugrichtung.Alle, s => s, () => _e.ZugRichtung, v => _e.ZugRichtung = v, 230)); // 8.8.6-osm.137
+        //Auswahl(BfpZugrichtung.Alle, s => s, () => _e.ZugRichtung, v => _e.ZugRichtung = v, 230)); // 8.8.6-osm.137 // 8.8.6-osm.138
+        T(Auswahl(BfpZugrichtung.Alle, s => s, () => _e.ZugRichtung, v => _e.ZugRichtung = v, 230), "Zeige Züge in Richtung: alle, nur in Fahrtrichtung des ausgewählten Zuges oder nur in Gegenrichtung. Der ausgewählte Zug wird immer gezeigt.")); // 8.8.6-osm.137 // 8.8.6-osm.138
     }
 
     private static UIElement Haken(string text, Func<bool> lesen, Action<bool> schreiben) // 8.8.6-osm.137
@@ -120,9 +135,11 @@ namespace ZusiStart.Controls
     {
       UIElement name; // 8.8.6-osm.136
       if (alle) // 8.8.6-osm.136
-        name = new TextBlock { Text = "Alle Zuggattungen", FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; // 8.8.6-osm.136
+        //name = new TextBlock { Text = "Alle Zuggattungen", FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; // 8.8.6-osm.136 // 8.8.6-osm.138
+        name = new TextBlock { ToolTip = "Einstellungen für alle Zuggattungen, die nicht unten genannt sind", Text = "Alle Zuggattungen", FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; // 8.8.6-osm.136 // 8.8.6-osm.138
       else // 8.8.6-osm.136
-        name = Beschriftet("Zuggattung(en)", TextFeld(() => zg.Gattungen, v => zg.Gattungen = v, 90)); // 8.8.6-osm.136
+        //name = Beschriftet("Zuggattung(en)", TextFeld(() => zg.Gattungen, v => zg.Gattungen = v, 90)); // 8.8.6-osm.136 // 8.8.6-osm.138
+        name = T(Beschriftet("Zuggattung(en)", TextFeld(() => zg.Gattungen, v => zg.Gattungen = v, 90)), "Bezeichnung der Zuggattung(en), für die die Eigenschaften gelten sollen. Mehrere Zuggattungen können mit Komma getrennt angegeben werden, z. B. D,DZ"); // 8.8.6-osm.136 // 8.8.6-osm.138
 
       UIElement loeschen = null; // 8.8.6-osm.136
       if (!alle) // 8.8.6-osm.136
@@ -134,11 +151,16 @@ namespace ZusiStart.Controls
 
       Zeile(g, r, null, // 8.8.6-osm.136
         name, // 8.8.6-osm.136
-        FarbFeld(() => zg.Farbe, v => zg.Farbe = v, "Farbe der Zuglinie"), // 8.8.6-osm.136
-        Beschriftet("Linienbreite", ZahlFeld(() => zg.Breite, v => zg.Breite = v, 0, 20)), // 8.8.6-osm.136
-        Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => zg.Linientyp, v => zg.Linientyp = v, 110)), // 8.8.6-osm.136
-        Beschriftet("Zugnummer an", Auswahl(BfpBeschriftung.Alle, s => s, () => zg.Beschriftung, v => zg.Beschriftung = v, 130)), // 8.8.6-osm.136
-        Beschriftet("Schriftgröße", ZahlFeld(() => zg.Schriftgroesse, v => zg.Schriftgroesse = v, 4, 40)), // 8.8.6-osm.136
+        //FarbFeld(() => zg.Farbe, v => zg.Farbe = v, "Farbe der Zuglinie"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        FarbFeld(() => zg.Farbe, v => zg.Farbe = v, "Farbe, die für die Linie der Zuggattung verwendet werden soll"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Linienbreite", ZahlFeld(() => zg.Breite, v => zg.Breite = v, 0, 20)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Linienbreite", ZahlFeld(() => zg.Breite, v => zg.Breite = v, 0, 20)), "Breite der Linien für die Zuggattung"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => zg.Linientyp, v => zg.Linientyp = v, 110)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => zg.Linientyp, v => zg.Linientyp = v, 110)), "Typ der Linie; \"Keine Linie\" blendet die Züge dieser Gattung aus (außer dem ausgewählten Zug)"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Zugnummer an", Auswahl(BfpBeschriftung.Alle, s => s, () => zg.Beschriftung, v => zg.Beschriftung = v, 130)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Zugnummer an", Auswahl(BfpBeschriftung.Alle, s => s, () => zg.Beschriftung, v => zg.Beschriftung = v, 130)), "An welchen Segmenten der Linie soll die Zugnummer angebracht werden (an allen Segmenten, am ersten, in der Mitte, am letzten)?"), // 8.8.6-osm.136 // 8.8.6-osm.138
+        //Beschriftet("Schriftgröße", ZahlFeld(() => zg.Schriftgroesse, v => zg.Schriftgroesse = v, 4, 40)), // 8.8.6-osm.136 // 8.8.6-osm.138
+        T(Beschriftet("Schriftgröße", ZahlFeld(() => zg.Schriftgroesse, v => zg.Schriftgroesse = v, 4, 40)), "Größe der Beschriftung (Zugnummer) in Punkt"), // 8.8.6-osm.136 // 8.8.6-osm.138
         loeschen); // 8.8.6-osm.136
     }
 
@@ -203,7 +225,8 @@ namespace ZusiStart.Controls
       int c = 0; // 8.8.6-osm.136
       if (titel != null) // 8.8.6-osm.136
       {
-        Setze(g, new TextBlock { Text = titel, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }, r, c); // 8.8.6-osm.136
+        //Setze(g, new TextBlock { Text = titel, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }, r, c); // 8.8.6-osm.136 // 8.8.6-osm.138
+        Setze(g, new TextBlock { Text = titel, ToolTip = TitelTipp(titel), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }, r, c); // 8.8.6-osm.136 // 8.8.6-osm.138
         c++; // 8.8.6-osm.136
       }
       foreach (var f in felder) // 8.8.6-osm.136
@@ -220,6 +243,37 @@ namespace ZusiStart.Controls
           c++; // 8.8.6-osm.136
         }
       }
+    }
+
+    // Tooltips der Zeilentitel (Texte nach ZusiTimeTableGraph) // 8.8.6-osm.138
+    private static readonly Dictionary<string, string> _titelTipps = new Dictionary<string, string> // 8.8.6-osm.138
+    {
+      ["Hintergrund"] = "Hintergrundfarbe des Bildfahrplans und Textfarbe für Stationsnamen, Uhrzeiten und Minuten", // 8.8.6-osm.138
+      ["Stationslinien"] = "Einstellungen für die Stationslinien", // 8.8.6-osm.138
+      ["Station-Gleisbelegungs-Linie"] = "Einstellungen für die Gleislinien eines Bahnhofs, wenn \"Gleisbelegung einzeichnen\" eingeschaltet ist", // 8.8.6-osm.138
+      ["Zugfolgestelle Linie"] = "Einstellungen für die Zugfolgestellenlinien; welche Stationen Zugfolgestellen sind, wird im Reiter \"Experten\" festgelegt", // 8.8.6-osm.138
+      ["Stundenlinien"] = "Einstellungen für die Stundenlinien", // 8.8.6-osm.138
+      ["Minutenlinien"] = "Einstellungen für die Minutenlinien", // 8.8.6-osm.138
+      ["Ank-Abf-Minuten"] = "Größe der Minuten-Beschriftung für Ankunft und Abfahrt", // 8.8.6-osm.138
+      ["Definition der Zugfolgestellen"] = "Liste von Bezeichnern für Zugfolgestellen, z. B. Abzw,Sbk. Stationen, deren Name so beginnt, gelten als Zugfolgestelle.", // 8.8.6-osm.138
+      ["Zugnummer Spezialoptionen"] = "Spezielle Optionen für die Darstellung der Zugnummer im Bildfahrplan", // 8.8.6-osm.138
+      ["Abstand der Gleislinien (Gleisbelegung)"] = "Um die Gleisbelegung haltender Züge sichtbar zu machen, werden die Gleise eines Bahnhofs mit diesem Abstand nebeneinander gezeichnet", // 8.8.6-osm.138
+      ["Zeige Züge in Richtung"] = "Zeige Züge in Richtung", // 8.8.6-osm.138
+    };
+
+    private static string TitelTipp(string titel) => _titelTipps.TryGetValue(titel, out var t) ? t : null; // 8.8.6-osm.138
+
+    // Tooltip an ein Feld (und seine Bausteine) haengen; vorhandene Hinweise wie "4 bis 40" bleiben angehaengt // 8.8.6-osm.138
+    private static UIElement T(UIElement u, string tipp) // 8.8.6-osm.138
+    {
+      if (u is FrameworkElement fe) // 8.8.6-osm.138
+      {
+        fe.ToolTip = fe.ToolTip is string alt && alt.Length > 0 ? $"{tipp}\n({alt})" : tipp; // 8.8.6-osm.138
+        if (fe is Panel p) // 8.8.6-osm.138
+          foreach (UIElement kind in p.Children) // 8.8.6-osm.138
+            T(kind, tipp); // 8.8.6-osm.138
+      }
+      return u; // 8.8.6-osm.138
     }
 
     private static void Setze(Grid g, UIElement u, int r, int c) // 8.8.6-osm.136

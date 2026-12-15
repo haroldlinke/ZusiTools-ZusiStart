@@ -1,8 +1,8 @@
 ﻿
-8.8.6.137 - 15.12.2026
+8.8.6.138 - 15.12.2026
 Neu:
 - Bildfahrplan:
-  - Neue Schaltfläche "Einstellungen ..." öffnet die Ansicht-Einstellungen des Bildfahrplans (nach dem Vorbild von ZusiTimeTableGraph). "Übernehmen" zeichnet den Bildfahrplan sofort neu.
+  - Neue Schaltfläche "Einstellungen ..." öffnet die Ansicht-Einstellungen des Bildfahrplans (nach dem Vorbild von ZusiTimeTableGraph). "Übernehmen" zeichnet den Bildfahrplan sofort neu. Zu allen Einstellungen gibt es Hinweistexte (Tooltips).
   - Hintergrund- und Textfarbe sind einstellbar.
   - Für Stationslinien, Gleisbelegungslinien, Stundenlinien und Minutenlinien lassen sich Farbe, Linienbreite und Linientyp (durchgezogen, gestrichelt, gepunktet, Strichpunkt, keine Linie) einstellen.
   - Die Minutenlinien haben einen einstellbaren Abstand, die Stundenlinien eine eigene Beschriftungsgröße.
