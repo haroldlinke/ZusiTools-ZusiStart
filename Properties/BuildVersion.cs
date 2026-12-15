@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.134 (2026-12-15) - aktive Reiter nach der Zugfahrt wiederherstellen
+﻿// BuildVersion.cs - Version: 8.8.6-osm.135 (2026-12-15) - Handbuch: Fenster-Layout und Verhalten bei Zugfahrt, Release 8.8.6.135
+// BuildVersion.cs - Version: 8.8.6-osm.134 (2026-12-15) - aktive Reiter nach der Zugfahrt wiederherstellen
 // BuildVersion.cs - Version: 8.8.6-osm.133 (2026-12-15) - ZusiMeterLib 8.1.15
 // BuildVersion.cs - Version: 8.8.6-osm.132 (2026-12-15) - Suchformular nicht mehr im Infofenster bei Zugfahrt
 // BuildVersion.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout, Verhalten bei Zugfahrt
@@ -97,7 +98,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.131"; // 8.8.6-osm.131 // 8.8.6-osm.132
     //public const string Text = "8.8.6.132"; // 8.8.6-osm.132 // 8.8.6-osm.133
     //public const string Text = "8.8.6.133"; // 8.8.6-osm.133 // 8.8.6-osm.134
-    public const string Text = "8.8.6.134"; // 8.8.6-osm.134
+    //public const string Text = "8.8.6.134"; // 8.8.6-osm.134 // 8.8.6-osm.135
+    public const string Text = "8.8.6.135"; // 8.8.6-osm.135
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -133,6 +135,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-15"; // 8.8.6-osm.131 // 8.8.6-osm.132
     //public const string Datum = "2026-12-15"; // 8.8.6-osm.132 // 8.8.6-osm.133
     //public const string Datum = "2026-12-15"; // 8.8.6-osm.133 // 8.8.6-osm.134
-    public const string Datum = "2026-12-15"; // 8.8.6-osm.134
+    //public const string Datum = "2026-12-15"; // 8.8.6-osm.134 // 8.8.6-osm.135
+    public const string Datum = "2026-12-15"; // 8.8.6-osm.135
   }
 }
