@@ -1,4 +1,11 @@
 ﻿
+8.8.6.133 - 15.12.2026
+Hinweise:
+- ZusiMeter: Stand ZusiMeter 8.1.15.
+
+Korrekturen:
+- ZusiMeter: Der Railrunner-Ton erklingt nicht mehr beim Programmstart.
+
 8.8.6.131 - 15.12.2026
 Hinweise:
 - Fenster-Layout: Es gibt nur noch ein Layout statt Layout A und B. Das bisher gespeicherte Layout A wird übernommen. Das aktuelle Layout wird beim Beenden automatisch gespeichert.
