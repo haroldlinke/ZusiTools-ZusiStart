@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.138 (2026-12-15) - Tooltips wie im Python-Programm ZusiTimeTableGraph
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Experten: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.138 (2026-12-15) - Tooltips wie im Python-Programm ZusiTimeTableGraph
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Reiter Experten, Zugfolgestellen-Linie
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph)
 using System;
@@ -107,6 +108,69 @@ namespace ZusiStart.Controls
       Zeile(g, r++, "Zeige Züge in Richtung", // 8.8.6-osm.137
         //Auswahl(BfpZugrichtung.Alle, s => s, () => _e.ZugRichtung, v => _e.ZugRichtung = v, 230)); // 8.8.6-osm.137 // 8.8.6-osm.138
         T(Auswahl(BfpZugrichtung.Alle, s => s, () => _e.ZugRichtung, v => _e.ZugRichtung = v, 230), "Zeige Züge in Richtung: alle, nur in Fahrtrichtung des ausgewählten Zuges oder nur in Gegenrichtung. Der ausgewählte Zug wird immer gezeigt.")); // 8.8.6-osm.137 // 8.8.6-osm.138
+
+      Zeile(g, r++, "Streckendefinition", // 8.8.6-osm.139
+        T(Haken("Buchfahrplan (timetable.xml) für Streckendefinition", () => _e.StreckeAusBuchfahrplan, v => _e.StreckeAusBuchfahrplan = v), "Abstände aus den Streckenkilometern des Buchfahrplans; ohne Buchfahrplan aus den Fahrzeiten")); // 8.8.6-osm.139
+
+      Zeile(g, r++, "Zeige alle ZFS", // 8.8.6-osm.139
+        T(Haken("Alle Zugfolgestellen anzeigen (auch ohne Abfahrtszeiten)", () => _e.AlleZfsZeigen, v => _e.AlleZfsZeigen = v), "Alle ZFS (auch ohne Abfahrtszeiten) anzeigen")); // 8.8.6-osm.139
+
+      Zeile(g, r++, "Ein-/ausbrechende Züge", // 8.8.6-osm.139
+        T(Haken("Anzeigen", () => _e.PfeileZeigen, v => _e.PfeileZeigen = v), "Ein- und ausbrechende Züge mit Pfeil anzeigen"), // 8.8.6-osm.139
+        T(Haken("Keine nur kreuzenden Züge", () => _e.PfeileNichtKreuzend, v => _e.PfeileNichtKreuzend = v), "Keine Pfeile für nur kreuzende Züge (treffen nur in einem Bahnhof auf die Strecke)"), // 8.8.6-osm.139
+        T(Haken("Nicht in Startstation", () => _e.PfeileNichtStart, v => _e.PfeileNichtStart = v), "Keine ein- und ausbrechenden Züge in der Startstation der Strecke anzeigen"), // 8.8.6-osm.139
+        T(Haken("Nicht in Endstation", () => _e.PfeileNichtEnde, v => _e.PfeileNichtEnde = v), "Keine ein- und ausbrechenden Züge in der Endstation der Strecke anzeigen")); // 8.8.6-osm.139
+
+      Zeile(g, r++, "Stationsauswahl", BaueStationsauswahl()); // 8.8.6-osm.139
+    }
+
+    // Liste der Stationen des zuletzt gezeichneten Bildfahrplans zum Anhaken // 8.8.6-osm.139
+    private UIElement BaueStationsauswahl() // 8.8.6-osm.139
+    {
+      var namen = BildfahrplanControl.LetzteStationen.ToList(); // 8.8.6-osm.139
+      foreach (var n in _e.Stationsauswahl) // fruehere Auswahl anderer Strecken bleibt erhalten // 8.8.6-osm.139
+        if (!namen.Contains(n)) // 8.8.6-osm.139
+          namen.Add(n); // 8.8.6-osm.139
+      var sp = new StackPanel { Margin = new Thickness(0, 3, 0, 3) }; // 8.8.6-osm.139
+      if (BildfahrplanControl.LetzteStationen.Count == 0) // 8.8.6-osm.139
+      {
+        sp.Children.Add(new TextBlock { Text = "Bitte zuerst einen Bildfahrplan erzeugen; dann stehen hier seine Stationen zur Auswahl.", Foreground = Brushes.Gray }); // 8.8.6-osm.139
+        return sp; // 8.8.6-osm.139
+      }
+      // weniger als 2 Stationen der aktuellen Strecke ausgewaehlt = alle werden gezeigt, also alle angehakt anzeigen // 8.8.6-osm.139
+      bool alle = BildfahrplanControl.LetzteStationen.Count(n => _e.Stationsauswahl.Contains(n)) < 2; // 8.8.6-osm.139
+      var haken = new List<CheckBox>(); // 8.8.6-osm.139
+      var liste = new StackPanel(); // 8.8.6-osm.139
+      foreach (var n in BildfahrplanControl.LetzteStationen) // 8.8.6-osm.139
+      {
+        var cb = new CheckBox { Content = n, IsChecked = alle || _e.Stationsauswahl.Contains(n), Margin = new Thickness(0, 1, 0, 1) }; // 8.8.6-osm.139
+        cb.Checked += (s, e) => UebernimmAuswahl(haken); // 8.8.6-osm.139
+        cb.Unchecked += (s, e) => UebernimmAuswahl(haken); // 8.8.6-osm.139
+        haken.Add(cb); // 8.8.6-osm.139
+        liste.Children.Add(cb); // 8.8.6-osm.139
+      }
+      var knoepfe = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) }; // 8.8.6-osm.139
+      var bAlle = new Button { Content = "Alle", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(0, 0, 5, 0) }; // 8.8.6-osm.139
+      bAlle.Click += (s, e) => { haken.ForEach(h => h.IsChecked = true); UebernimmAuswahl(haken); }; // 8.8.6-osm.139
+      var bKeine = new Button { Content = "Keine", Padding = new Thickness(8, 1, 8, 1) }; // 8.8.6-osm.139
+      bKeine.Click += (s, e) => { haken.ForEach(h => h.IsChecked = false); UebernimmAuswahl(haken); }; // 8.8.6-osm.139
+      knoepfe.Children.Add(bAlle); // 8.8.6-osm.139
+      knoepfe.Children.Add(bKeine); // 8.8.6-osm.139
+      sp.Children.Add(knoepfe); // 8.8.6-osm.139
+      sp.Children.Add(new ScrollViewer { Content = liste, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); // 8.8.6-osm.139
+      UebernimmAuswahl(haken); // 8.8.6-osm.139
+      return sp; // 8.8.6-osm.139
+    }
+
+    // alle angehakt = leere Liste (alle Stationen, auch auf anderen Strecken) // 8.8.6-osm.139
+    private void UebernimmAuswahl(List<CheckBox> haken) // 8.8.6-osm.139
+    {
+      if (haken.All(h => h.IsChecked == true)) // 8.8.6-osm.139
+      {
+        _e.Stationsauswahl = new List<string>(); // 8.8.6-osm.139
+        return; // 8.8.6-osm.139
+      }
+      _e.Stationsauswahl = haken.Where(h => h.IsChecked == true).Select(h => (string)h.Content).ToList(); // 8.8.6-osm.139
     }
 
     private static UIElement Haken(string text, Func<bool> lesen, Action<bool> schreiben) // 8.8.6-osm.137
@@ -259,6 +323,10 @@ namespace ZusiStart.Controls
       ["Zugnummer Spezialoptionen"] = "Spezielle Optionen für die Darstellung der Zugnummer im Bildfahrplan", // 8.8.6-osm.138
       ["Abstand der Gleislinien (Gleisbelegung)"] = "Um die Gleisbelegung haltender Züge sichtbar zu machen, werden die Gleise eines Bahnhofs mit diesem Abstand nebeneinander gezeichnet", // 8.8.6-osm.138
       ["Zeige Züge in Richtung"] = "Zeige Züge in Richtung", // 8.8.6-osm.138
+      ["Streckendefinition"] = "Stationen und ihre Abstände (Streckenkilometer) aus dem Buchfahrplan (timetable.xml) des ausgewählten Zuges bestimmen. Ohne Buchfahrplan werden die Abstände wie bisher aus den Fahrzeiten berechnet.", // 8.8.6-osm.139
+      ["Zeige alle ZFS"] = "Alle ZFS (auch ohne Abfahrtszeiten) anzeigen. Nur möglich, wenn die Strecke aus dem Buchfahrplan bestimmt wird.", // 8.8.6-osm.139
+      ["Ein-/ausbrechende Züge"] = "Einstellungen für die Anzeige von ein- und ausbrechenden Zügen mit Pfeil; der Tooltip am Pfeil zeigt, woher der Zug kommt bzw. wohin er fährt", // 8.8.6-osm.139
+      ["Stationsauswahl"] = "Nur die ausgewählten Stationen werden angezeigt. Wenn weniger als 2 Stationen ausgewählt sind, werden alle angezeigt.", // 8.8.6-osm.139
     };
 
     private static string TitelTipp(string titel) => _titelTipps.TryGetValue(titel, out var t) ? t : null; // 8.8.6-osm.138

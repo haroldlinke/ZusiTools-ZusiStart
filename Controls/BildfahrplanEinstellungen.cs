@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen, Zugrichtung
+﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus Buchfahrplan, alle ZFS, Pfeile ein-/ausbrechende Zuege, Stationsauswahl
+// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen, Zugrichtung
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph), gespeichert in BildfahrplanEinstellungen.json
 using log4net;
 using System;
@@ -140,6 +141,13 @@ namespace ZusiStart.Controls
     public bool ZugnummerLeerzeichen { get; set; } = false; // Leerzeichen zwischen Gattung und Nummer // 8.8.6-osm.137
     public string ZfsKennungen { get; set; } = ""; // Anfaenge von Stationsnamen, die Zugfolgestellen sind, z. B. "Sbk,Abzw,Bk" // 8.8.6-osm.137
     public string ZugRichtung { get; set; } = BfpZugrichtung.Beide; // 8.8.6-osm.137
+    public bool StreckeAusBuchfahrplan { get; set; } = true; // Stationen und Abstaende (km) aus dem Buchfahrplan (timetable.xml) des ausgewaehlten Zuges // 8.8.6-osm.139
+    public bool AlleZfsZeigen { get; set; } = false; // auch Zugfolgestellen ohne Zeiten (nur mit Buchfahrplan) // 8.8.6-osm.139
+    public bool PfeileZeigen { get; set; } = true; // Pfeile fuer ein-/ausbrechende Zuege // 8.8.6-osm.139
+    public bool PfeileNichtKreuzend { get; set; } = false; // keine Pfeile fuer Zuege mit nur einer gemeinsamen Station // 8.8.6-osm.139
+    public bool PfeileNichtStart { get; set; } = false; // keine Pfeile in der Startstation der Strecke // 8.8.6-osm.139
+    public bool PfeileNichtEnde { get; set; } = false; // keine Pfeile in der Endstation der Strecke // 8.8.6-osm.139
+    public List<string> Stationsauswahl { get; set; } = new List<string>(); // leer = alle Stationen // 8.8.6-osm.139
 
     public BfpZuggattung AlleGattungen { get; set; } = new BfpZuggattung(); // 8.8.6-osm.136
     public List<BfpZuggattung> Gattungen { get; set; } = new List<BfpZuggattung>(); // 8.8.6-osm.136
@@ -229,6 +237,7 @@ namespace ZusiStart.Controls
       Minutenlinie ??= std.Minutenlinie; // 8.8.6-osm.136
       Zugfolgestellenlinie ??= std.Zugfolgestellenlinie; // 8.8.6-osm.137
       ZfsKennungen ??= ""; // 8.8.6-osm.137
+      Stationsauswahl ??= new List<string>(); // 8.8.6-osm.139
       if (Array.IndexOf(BfpZugrichtung.Alle, ZugRichtung) < 0) ZugRichtung = BfpZugrichtung.Beide; // 8.8.6-osm.137
       if (GleisAbstand < 2 || GleisAbstand > 100) GleisAbstand = std.GleisAbstand; // 8.8.6-osm.137
       AlleGattungen ??= std.AlleGattungen; // 8.8.6-osm.136
