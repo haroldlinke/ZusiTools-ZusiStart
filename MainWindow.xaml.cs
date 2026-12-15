@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
+// MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
 // MainWindow.xaml.cs - Version: 8.8.6-osm.124 (2026-12-10) - Startoption "ZusiMeter starten" oeffnet das eingebaute ZusiMeter in einem eigenen Fenster statt ZusiMeter.exe
 // MainWindow.xaml.cs - Version: 8.8.6-osm.119 (2026-12-09) - Hintergrundbild beim Start entfaellt
 // MainWindow.xaml.cs - Version: 8.8.6-osm.116 (2026-12-09) - AvalonDock 5: Namespace AvalonDock.Serializer.Xml
@@ -198,10 +199,13 @@ namespace ZusiStart
     public static readonly RoutedUICommand SaveRevisedTrainCommand = new RoutedUICommand("_Zugänderung permanent speichern", "SaveRevisedTrainCommand", typeof(MainWindow));
     public static readonly RoutedUICommand UndoRevisedTrainCommand = new RoutedUICommand("_permanente Zugänderung rückgängig machen (nach Neustart)", "UndoRevisedTrainCommand", typeof(MainWindow));
     public static readonly RoutedUICommand CommandSaveLayout_A = new RoutedUICommand("Layout A speichern", nameof(CommandSaveLayout_A), typeof(MainWindow));
+    public static readonly RoutedUICommand CommandLayoutSpeichernUnter = new RoutedUICommand("Layout speichern unter ...", nameof(CommandLayoutSpeichernUnter), typeof(MainWindow)); // 8.8.6-osm.131
+    public static readonly RoutedUICommand CommandLayoutLadenVon = new RoutedUICommand("Layout laden von ...", nameof(CommandLayoutLadenVon), typeof(MainWindow)); // 8.8.6-osm.131
     public static readonly RoutedUICommand CommandSaveLayout_B = new RoutedUICommand("Layout B speichern", nameof(CommandSaveLayout_B), typeof(MainWindow));
     public static readonly RoutedUICommand CommandLoadLayout_A = new RoutedUICommand("Layout A laden", nameof(CommandLoadLayout_A), typeof(MainWindow));
     public static readonly RoutedUICommand CommandLoadLayout_B = new RoutedUICommand("Layout B laden", nameof(CommandLoadLayout_B), typeof(MainWindow));
-    public static readonly RoutedUICommand CommandLoadLayout_Standard_A = new RoutedUICommand("Standard Layout A laden", nameof(CommandLoadLayout_Standard_A), typeof(MainWindow));
+    //public static readonly RoutedUICommand CommandLoadLayout_Standard_A = new RoutedUICommand("Standard Layout A laden", nameof(CommandLoadLayout_Standard_A), typeof(MainWindow)); // 8.8.6-osm.131
+    public static readonly RoutedUICommand CommandLoadLayout_Standard_A = new RoutedUICommand("Standardlayout laden", nameof(CommandLoadLayout_Standard_A), typeof(MainWindow)); // 8.8.6-osm.131
     public static readonly RoutedUICommand CommandLoadLayout_Standard_B = new RoutedUICommand("Standard Layout B laden", nameof(CommandLoadLayout_Standard_B), typeof(MainWindow));
     public static readonly RoutedUICommand CommandLayout_Showall = new RoutedUICommand("Alle Fenster öffnen", nameof(CommandLayout_Showall), typeof(MainWindow));
 
@@ -455,7 +459,10 @@ namespace ZusiStart
       CommandSaveLayout_B.Text = LocalizationManager.Translate("Layout B speichern");
       CommandLoadLayout_A.Text = LocalizationManager.Translate("Layout A laden");
       CommandLoadLayout_B.Text = LocalizationManager.Translate("Layout B laden");
-      CommandLoadLayout_Standard_A.Text = LocalizationManager.Translate("Standard Layout A laden");
+      //CommandLoadLayout_Standard_A.Text = LocalizationManager.Translate("Standard Layout A laden"); // 8.8.6-osm.131
+      CommandLoadLayout_Standard_A.Text = LocalizationManager.Translate("Standardlayout laden"); // 8.8.6-osm.131
+      CommandLayoutSpeichernUnter.Text = LocalizationManager.Translate("Layout speichern unter ..."); // 8.8.6-osm.131
+      CommandLayoutLadenVon.Text = LocalizationManager.Translate("Layout laden von ..."); // 8.8.6-osm.131
       CommandLoadLayout_Standard_B.Text = LocalizationManager.Translate("Standard Layout B laden");
 
       EditCommentButtonText = LocalizationManager.Translate("Kommentar bearbeiten");
@@ -715,6 +722,8 @@ namespace ZusiStart
       CommandBindings.Add(new CommandBinding(CommandLoadLayout_A, OnLoadLayout_A));
       CommandBindings.Add(new CommandBinding(CommandLoadLayout_B, OnLoadLayout_B));
       CommandBindings.Add(new CommandBinding(CommandLoadLayout_Standard_A, OnLoadLayout_Standard_A));
+      CommandBindings.Add(new CommandBinding(CommandLayoutSpeichernUnter, OnLayoutSpeichernUnter)); // 8.8.6-osm.131
+      CommandBindings.Add(new CommandBinding(CommandLayoutLadenVon, OnLayoutLadenVon)); // 8.8.6-osm.131
       CommandBindings.Add(new CommandBinding(CommandLoadLayout_Standard_B, OnLoadLayout_Standard_B));
       CommandBindings.Add(new CommandBinding(CommandLayout_Showall, OnLayout_Showall));
 
@@ -993,6 +1002,8 @@ namespace ZusiStart
         e.Cancel = true; // 8.8.6-osm.124
         return; // 8.8.6-osm.124
       } // 8.8.6-osm.124
+      if (!m_zugfahrtLayoutAktiv) // waehrend der Zugfahrt ist das aktuelle Layout schon gespeichert // 8.8.6-osm.131
+        DataManager.Instance.AktuellesLayoutSpeichern(); // 8.8.6-osm.131
       SaveWindowSettings();
       DataManager.Instance.SaveGeneralOptions();
       base.OnClosing(e);
@@ -1217,8 +1228,58 @@ namespace ZusiStart
     private void OnLoadLayout_Standard_A(object sender, ExecutedRoutedEventArgs e)
     {
       _log.Debug("Executing Load Layout A command");
-      DataManager.Instance.LoadDockStandardLayout("Std_A");
+      //DataManager.Instance.LoadDockStandardLayout("Std_A"); // 8.8.6-osm.131
+      DataManager.Instance.LoadDockLayout("Std_A"); // ausgewaehlten Zug behalten // 8.8.6-osm.131
+      DataManager.Instance.AktuellesLayoutSpeichern(); // 8.8.6-osm.131
     }
+
+    // 8.8.6-osm.131: Ordner fuer eigene Fenster-Layouts
+    private static string LayoutOrdner() // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      string ordner = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataManager.localfoldername, "Layouts"); // 8.8.6-osm.131
+      try { Directory.CreateDirectory(ordner); } catch (Exception ex) { _log.Warn("Layout-Ordner nicht angelegt: " + ex.Message); } // 8.8.6-osm.131
+      return ordner; // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    // 8.8.6-osm.131: Ansicht -> "Layout speichern unter"
+    private void OnLayoutSpeichernUnter(object sender, ExecutedRoutedEventArgs e) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      var dlg = new Microsoft.Win32.SaveFileDialog // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        Title = LocalizationManager.Translate("Layout speichern unter ..."), // 8.8.6-osm.131
+        Filter = LocalizationManager.Translate("Layout-Dateien") + " (*.xml)|*.xml", // 8.8.6-osm.131
+        DefaultExt = ".xml", // 8.8.6-osm.131
+        InitialDirectory = LayoutOrdner(), // 8.8.6-osm.131
+        FileName = "MeinLayout.xml", // 8.8.6-osm.131
+      }; // 8.8.6-osm.131
+      if (dlg.ShowDialog(this) != true) // 8.8.6-osm.131
+        return; // 8.8.6-osm.131
+      try // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        DataManager.Instance.LayoutSpeichernUnter(dlg.FileName); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      catch (Exception ex) // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        _log.Error("Layout speichern unter: " + ex.Message); // 8.8.6-osm.131
+        System.Windows.MessageBox.Show(this, LocalizationManager.Translate("Das Layout konnte nicht gespeichert werden:") + "\n" + ex.Message, "ZusiStart", MessageBoxButton.OK, MessageBoxImage.Error); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    // 8.8.6-osm.131: Ansicht -> "Layout laden von" - die Datei wird zum aktuellen Layout
+    private void OnLayoutLadenVon(object sender, ExecutedRoutedEventArgs e) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      var dlg = new Microsoft.Win32.OpenFileDialog // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        Title = LocalizationManager.Translate("Layout laden von ..."), // 8.8.6-osm.131
+        Filter = LocalizationManager.Translate("Layout-Dateien") + " (*.xml)|*.xml", // 8.8.6-osm.131
+        InitialDirectory = LayoutOrdner(), // 8.8.6-osm.131
+        CheckFileExists = true, // 8.8.6-osm.131
+      }; // 8.8.6-osm.131
+      if (dlg.ShowDialog(this) != true) // 8.8.6-osm.131
+        return; // 8.8.6-osm.131
+      if (!DataManager.Instance.LayoutLadenVonDatei(dlg.FileName, alsAktuellesLayout: true)) // 8.8.6-osm.131
+        System.Windows.MessageBox.Show(this, LocalizationManager.Translate("Die Datei enthält kein gültiges ZusiStart-Layout. Das bisherige Layout bleibt erhalten."), "ZusiStart", MessageBoxButton.OK, MessageBoxImage.Warning); // 8.8.6-osm.131
+    } // 8.8.6-osm.131
 
     private void OnLoadLayout_Standard_B(object sender, ExecutedRoutedEventArgs e)
     {
@@ -4064,6 +4125,8 @@ setTimeout(() => {
     GridLength gridLengthTopRow;
     GridLength gridLengthBottomRow;
 
+    private bool m_zugfahrtLayoutAktiv = false; // 8.8.6-osm.131: waehrend der Zugfahrt ist Infofenster/eigenes Layout geladen
+
     //---------------------------------------------------------------------
     private void HideWindow(bool nohide = false)
     {
@@ -4071,13 +4134,24 @@ setTimeout(() => {
       if (!DataManager.Instance.WindowIsHidden)
       {
         DataManager.Instance.WindowIsHidden = true;
-        if (!DataManager.Instance.options.DonotHideZusiStart && !nohide)
+        int verhalten = DataManager.Instance.options.ZugfahrtVerhalten; // 8.8.6-osm.131
+        _log.Info($"Zugfahrt: Verhalten {verhalten}, nohide={nohide}"); // 8.8.6-osm.131
+        //if (!DataManager.Instance.options.DonotHideZusiStart && !nohide) // 8.8.6-osm.131
+        if (verhalten == ZusiStart.Data.Options.ZugfahrtVerstecken && !nohide) // 8.8.6-osm.131
         {
           FadeOut(this, 1000, () => Hide());
         }
+        else if (verhalten == ZusiStart.Data.Options.ZugfahrtZugauswahl) // aktuelles Layout bleibt stehen // 8.8.6-osm.131
+        { // 8.8.6-osm.131
+        } // 8.8.6-osm.131
         else
         {
-          DataManager.Instance.LoadDockLayout("B");
+          //DataManager.Instance.LoadDockLayout("B"); // 8.8.6-osm.131
+          DataManager.Instance.AktuellesLayoutSpeichern(); // fuer die Rueckkehr nach der Zugfahrt // 8.8.6-osm.131
+          m_zugfahrtLayoutAktiv = true; // 8.8.6-osm.131
+          string datei = DataManager.Instance.options.ZugfahrtLayoutDatei; // 8.8.6-osm.131
+          if (verhalten != ZusiStart.Data.Options.ZugfahrtEigenesLayout || string.IsNullOrWhiteSpace(datei) || !DataManager.Instance.LayoutLadenVonDatei(datei, alsAktuellesLayout: false)) // 8.8.6-osm.131
+            DataManager.Instance.LoadDockLayout("Std_B"); // nur Infofenster // 8.8.6-osm.131
           ////brdCol1.Visibility = Visibility.Collapsed;
           //brdCol1.Hide();
           ////brdTrains.Visibility = Visibility.Collapsed;
@@ -4110,7 +4184,12 @@ setTimeout(() => {
         Show();
         FadeIn(this, 600);
 
-        DataManager.Instance.LoadDockLayout("A");
+        //DataManager.Instance.LoadDockLayout("A"); // 8.8.6-osm.131
+        if (m_zugfahrtLayoutAktiv) // nur wenn fuer die Zugfahrt ein anderes Layout geladen wurde // 8.8.6-osm.131
+        { // 8.8.6-osm.131
+          m_zugfahrtLayoutAktiv = false; // 8.8.6-osm.131
+          DataManager.Instance.LoadDockLayout("A"); // 8.8.6-osm.131
+        } // 8.8.6-osm.131
 
         //brdCol1.Show(); // = Visibility.Visible;
         ////brdTrains.Visibility = Visibility.Visible;

@@ -1,4 +1,5 @@
-﻿<!-- MainWindow.xaml - Version: 8.8.6-osm.119 (2026-12-09) - Fensterhintergrund feste Farbe statt Bild; alter Wert am Window: Background="{DynamicResource bkgnd0}" -->
+﻿<!-- MainWindow.xaml - Version: 8.8.6-osm.131 (2026-12-15) - Menue Ansicht: nur noch ein Layout (Speichern unter, Laden von, Standardlayout, Alle Fenster) -->
+<!-- MainWindow.xaml - Version: 8.8.6-osm.119 (2026-12-09) - Fensterhintergrund feste Farbe statt Bild; alter Wert am Window: Background="{DynamicResource bkgnd0}" -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph aus der Bibliothek Routegraph2Lib -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.126 (2026-12-10) - Reiter "ZusiMeter" heisst jetzt "ZusiMeter Layout" -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.104 (2026-12-06) - neuer Reiter "ZusiMeterApp" neben "ZusiMeter" -->
@@ -364,12 +365,15 @@
         <MenuItem Command="{x:Static local:MainWindow.UndoRevisedTrainCommand}"/>
       </MenuItem>
       <MenuItem Header="_Ansicht">
-        <MenuItem x:Name="MenuItemSaveLayout_A" Command="{x:Static local:MainWindow.CommandSaveLayout_A}" />
-        <MenuItem x:Name="MenuItemSaveLayout_B" Command="{x:Static local:MainWindow.CommandSaveLayout_B}"/>
-        <MenuItem x:Name="MenuItemLoadLayout_A" Command="{x:Static local:MainWindow.CommandLoadLayout_A}" />
-        <MenuItem x:Name="MenuItemLoadLayout_B" Command="{x:Static local:MainWindow.CommandLoadLayout_B}" />
+        <!--<MenuItem x:Name="MenuItemSaveLayout_A" Command="{x:Static local:MainWindow.CommandSaveLayout_A}" />--> <!-- 8.8.6-osm.131 -->
+        <!--<MenuItem x:Name="MenuItemSaveLayout_B" Command="{x:Static local:MainWindow.CommandSaveLayout_B}"/>--> <!-- 8.8.6-osm.131 -->
+        <!--<MenuItem x:Name="MenuItemLoadLayout_A" Command="{x:Static local:MainWindow.CommandLoadLayout_A}" />--> <!-- 8.8.6-osm.131 -->
+        <!--<MenuItem x:Name="MenuItemLoadLayout_B" Command="{x:Static local:MainWindow.CommandLoadLayout_B}" />--> <!-- 8.8.6-osm.131 -->
+        <MenuItem x:Name="MenuItemLayoutSpeichernUnter" Command="{x:Static local:MainWindow.CommandLayoutSpeichernUnter}" /> <!-- 8.8.6-osm.131 -->
+        <MenuItem x:Name="MenuItemLayoutLadenVon" Command="{x:Static local:MainWindow.CommandLayoutLadenVon}" /> <!-- 8.8.6-osm.131 -->
+        <Separator/> <!-- 8.8.6-osm.131 -->
         <MenuItem x:Name="MenuItemLoadLayout_Standard_A" Command="{x:Static local:MainWindow.CommandLoadLayout_Standard_A}" />
-        <MenuItem x:Name="MenuItemLoadLayout_Standard_B" Command="{x:Static local:MainWindow.CommandLoadLayout_Standard_B}" />
+        <!--<MenuItem x:Name="MenuItemLoadLayout_Standard_B" Command="{x:Static local:MainWindow.CommandLoadLayout_Standard_B}" />--> <!-- 8.8.6-osm.131 -->
         <MenuItem x:Name="MenuItemLayout_Show_All" Command="{x:Static local:MainWindow.CommandLayout_Showall}" />
       </MenuItem>
 

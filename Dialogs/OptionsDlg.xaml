@@ -1,4 +1,5 @@
-﻿<Window x:Class="ZusiStart.Dialogs.OptionsDlg"
+﻿<!-- OptionsDlg.xaml - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken" -->
+<Window x:Class="ZusiStart.Dialogs.OptionsDlg"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -154,7 +155,21 @@
             <TextBox Name="TextBox_Blickwinkel" MaxLength="5" Width="30" Height="20" Margin="10,0" VerticalAlignment="Bottom"/>
           </StackPanel>
           <CheckBox x:Name="CheckBox_DecoTrain_Separate" Content="{Binding Source='Dekozüge in eigener Liste anzeigen', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom" Grid.Row="25" Grid.Column="1" Grid.ColumnSpan="4"/>
-          <CheckBox x:Name="CheckBox_DonotHideZusiStart" Content="{Binding Source='ZusiStart nicht verstecken', Converter={StaticResource Loc}}" Margin="12,6,12,0"  Grid.Row="26" Grid.Column="1" Grid.ColumnSpan="4" VerticalAlignment="Bottom" />
+          <!--<CheckBox x:Name="CheckBox_DonotHideZusiStart" Content="{Binding Source='ZusiStart nicht verstecken', Converter={StaticResource Loc}}" Margin="12,6,12,0"  Grid.Row="26" Grid.Column="1" Grid.ColumnSpan="4" VerticalAlignment="Bottom" />--> <!-- 8.8.6-osm.131 -->
+          <StackPanel Orientation="Horizontal" Margin="12,6,12,0"> <!-- 8.8.6-osm.131 -->
+            <TextBlock Text="{Binding Source='Verhalten bei Zugfahrt:', Converter={StaticResource Loc}}" VerticalAlignment="Center"/> <!-- 8.8.6-osm.131 -->
+            <ComboBox x:Name="ComboBox_ZugfahrtVerhalten" Margin="10,0,0,0" Width="300" SelectionChanged="ComboBox_ZugfahrtVerhalten_SelectionChanged"> <!-- 8.8.6-osm.131 -->
+              <ComboBoxItem Content="{Binding Source='ZusiStart verstecken', Converter={StaticResource Loc}}"/> <!-- 8.8.6-osm.131 -->
+              <ComboBoxItem Content="{Binding Source='ZusiStart Zugauswahl zeigen', Converter={StaticResource Loc}}"/> <!-- 8.8.6-osm.131 -->
+              <ComboBoxItem Content="{Binding Source='ZusiStart nur Infofenster zeigen', Converter={StaticResource Loc}}"/> <!-- 8.8.6-osm.131 -->
+              <ComboBoxItem Content="{Binding Source='Eigenes Layout anzeigen', Converter={StaticResource Loc}}"/> <!-- 8.8.6-osm.131 -->
+            </ComboBox> <!-- 8.8.6-osm.131 -->
+          </StackPanel> <!-- 8.8.6-osm.131 -->
+          <StackPanel x:Name="Panel_ZugfahrtLayoutDatei" Orientation="Horizontal" Margin="30,6,12,0"> <!-- 8.8.6-osm.131 -->
+            <TextBlock Text="{Binding Source='Layout-Datei:', Converter={StaticResource Loc}}" VerticalAlignment="Center"/> <!-- 8.8.6-osm.131 -->
+            <TextBox x:Name="TextBox_ZugfahrtLayoutDatei" Width="380" Margin="10,0,0,0" FontSize="12" Background="White" VerticalAlignment="Center"/> <!-- 8.8.6-osm.131 -->
+            <Button Content="..." Width="30" Margin="6,0,0,0" Click="ZugfahrtLayoutDatei_Click" ToolTip="{Binding Source='Layout-Datei auswählen', Converter={StaticResource Loc}}"/> <!-- 8.8.6-osm.131 -->
+          </StackPanel> <!-- 8.8.6-osm.131 -->
         </StackPanel>
         <!-- Remote Zusi Tracking -->
         <StackPanel Orientation="Horizontal" Grid.Row="25" Grid.Column="1" Grid.ColumnSpan="4" Margin="0,6,0,0">

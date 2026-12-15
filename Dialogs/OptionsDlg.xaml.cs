@@ -1,4 +1,5 @@
-﻿// OptionsDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// OptionsDlg.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken"
+// OptionsDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -62,6 +63,39 @@ namespace ZusiStart.Dialogs
       SaveOptions();
     }
 
+    // 8.8.6-osm.131: Dateiauswahl nur bei "Eigenes Layout anzeigen"
+    private void ZugfahrtLayoutDateiAnzeigen() // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      if (Panel_ZugfahrtLayoutDatei != null && ComboBox_ZugfahrtVerhalten != null) // 8.8.6-osm.131
+        Panel_ZugfahrtLayoutDatei.Visibility = ComboBox_ZugfahrtVerhalten.SelectedIndex == ZusiStart.Data.Options.ZugfahrtEigenesLayout ? Visibility.Visible : Visibility.Collapsed; // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    private void ComboBox_ZugfahrtVerhalten_SelectionChanged(object sender, SelectionChangedEventArgs e) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      ZugfahrtLayoutDateiAnzeigen(); // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
+    private void ZugfahrtLayoutDatei_Click(object sender, RoutedEventArgs e) // 8.8.6-osm.131
+    { // 8.8.6-osm.131
+      string ordner = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataManager.localfoldername, "Layouts"); // 8.8.6-osm.131
+      var dlg = new Microsoft.Win32.OpenFileDialog // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        Title = LocalizationManager.Translate("Layout-Datei auswählen"), // 8.8.6-osm.131
+        Filter = LocalizationManager.Translate("Layout-Dateien") + " (*.xml)|*.xml", // 8.8.6-osm.131
+        CheckFileExists = true, // 8.8.6-osm.131
+      }; // 8.8.6-osm.131
+      string aktuell = TextBox_ZugfahrtLayoutDatei.Text.Trim(); // 8.8.6-osm.131
+      if (!string.IsNullOrEmpty(aktuell) && File.Exists(aktuell)) // 8.8.6-osm.131
+      { // 8.8.6-osm.131
+        dlg.InitialDirectory = System.IO.Path.GetDirectoryName(aktuell); // 8.8.6-osm.131
+        dlg.FileName = System.IO.Path.GetFileName(aktuell); // 8.8.6-osm.131
+      } // 8.8.6-osm.131
+      else if (Directory.Exists(ordner)) // 8.8.6-osm.131
+        dlg.InitialDirectory = ordner; // 8.8.6-osm.131
+      if (dlg.ShowDialog(this) == true) // 8.8.6-osm.131
+        TextBox_ZugfahrtLayoutDatei.Text = dlg.FileName; // 8.8.6-osm.131
+    } // 8.8.6-osm.131
+
     private void ManageExcludedFolders_Click(object sender, RoutedEventArgs e)
     {
       var excludedFoldersDlg = new ExcludedFoldersDlg
@@ -109,7 +143,11 @@ namespace ZusiStart.Dialogs
           RemoteZusiIP = TextBox_RemoteZusiIP.Text,
           RemoteTrackingSupport = CheckBox_RemoteTrackingSupport.IsChecked ?? false,
           DecoTrain_Separate = CheckBox_DecoTrain_Separate.IsChecked ?? false,
-          DonotHideZusiStart = CheckBox_DonotHideZusiStart.IsChecked ?? false,
+          //DonotHideZusiStart = CheckBox_DonotHideZusiStart.IsChecked ?? false, // 8.8.6-osm.131
+          DonotHideZusiStart = ComboBox_ZugfahrtVerhalten.SelectedIndex == ZusiStart.Data.Options.ZugfahrtNurInfofenster, // 8.8.6-osm.131
+          ZugfahrtVerhalten = Math.Max(0, ComboBox_ZugfahrtVerhalten.SelectedIndex), // 8.8.6-osm.131
+          ZugfahrtLayoutDatei = TextBox_ZugfahrtLayoutDatei.Text.Trim(), // 8.8.6-osm.131
+          OptionenMigration = DataManager.Instance.options.OptionenMigration, // 8.8.6-osm.131
           //StartOnlySelectedTrain = CheckBox_StartOnlySelectedTrain.IsChecked ?? false,
           Show_ZusiMeter_Data = CheckBox_Show_ZusiMeter_Data.IsChecked ?? false,
           ZusiMeter_Standard_Layoutfile = TextBox_ZusiMeter_Standard_Layoutfile.Text,
@@ -265,7 +303,10 @@ namespace ZusiStart.Dialogs
       // Sprache im Dialog auf aktuelle Auswahl setzen
 
       CheckBox_DecoTrain_Separate.IsChecked = local_options.DecoTrain_Separate;
-      CheckBox_DonotHideZusiStart.IsChecked = local_options.DonotHideZusiStart;
+      //CheckBox_DonotHideZusiStart.IsChecked = local_options.DonotHideZusiStart; // 8.8.6-osm.131
+      ComboBox_ZugfahrtVerhalten.SelectedIndex = Math.Clamp(local_options.ZugfahrtVerhalten, 0, 3); // 8.8.6-osm.131
+      TextBox_ZugfahrtLayoutDatei.Text = local_options.ZugfahrtLayoutDatei ?? ""; // 8.8.6-osm.131
+      ZugfahrtLayoutDateiAnzeigen(); // 8.8.6-osm.131
       //CheckBox_StartOnlySelectedTrain.IsChecked = local_options.StartOnlySelectedTrain;
 
       CheckBox_RO_starttime_no_decotrains.IsChecked= local_options.RO_starttime_no_decotrains;

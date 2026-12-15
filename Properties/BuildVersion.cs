@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.130 (2026-12-13) - Startreiter Fahrplangruppen/Information, ZusiMeterLib 8.1.13
+﻿// BuildVersion.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout, Verhalten bei Zugfahrt
+// BuildVersion.cs - Version: 8.8.6-osm.130 (2026-12-13) - Startreiter Fahrplangruppen/Information, ZusiMeterLib 8.1.13
 // BuildVersion.cs - Version: 8.8.6-osm.129 (2026-12-10) - Release 8.8.6.129
 // BuildVersion.cs - Version: 8.8.6-osm.128 (2026-12-10) - Handbuch (deutsch) mit Screenshots und PDF
 // BuildVersion.cs - Version: 8.8.6-osm.127 (2026-12-10) - Handbuch (deutsch) an 8.8.6 angepasst, ZusiMeter-Kapitel neu
@@ -89,7 +90,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.127"; // 8.8.6-osm.127 // 8.8.6-osm.128
     //public const string Text = "8.8.6.128"; // 8.8.6-osm.128 // 8.8.6-osm.129
     //public const string Text = "8.8.6.129"; // 8.8.6-osm.129 // 8.8.6-osm.130
-    public const string Text = "8.8.6.130"; // 8.8.6-osm.130
+    //public const string Text = "8.8.6.130"; // 8.8.6-osm.130 // 8.8.6-osm.131
+    public const string Text = "8.8.6.131"; // 8.8.6-osm.131
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -121,6 +123,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-10"; // 8.8.6-osm.127 // 8.8.6-osm.128
     //public const string Datum = "2026-12-10"; // 8.8.6-osm.128 // 8.8.6-osm.129
     //public const string Datum = "2026-12-10"; // 8.8.6-osm.129 // 8.8.6-osm.130
-    public const string Datum = "2026-12-13"; // 8.8.6-osm.130
+    //public const string Datum = "2026-12-13"; // 8.8.6-osm.130 // 8.8.6-osm.131
+    public const string Datum = "2026-12-15"; // 8.8.6-osm.131
   }
 }
