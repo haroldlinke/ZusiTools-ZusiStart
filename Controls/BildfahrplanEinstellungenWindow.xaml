@@ -1,0 +1,41 @@
+﻿<!-- BildfahrplanEinstellungenWindow.xaml - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans -->
+<Window x:Class="ZusiStart.Controls.BildfahrplanEinstellungenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bildfahrplan – Ansicht-Einstellungen"
+        Width="1100" Height="760"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <TextBlock Text="Hier können Sie das Aussehen des Bildfahrplans an Ihre Wünsche anpassen. „Übernehmen“ zeichnet den Bildfahrplan sofort neu."
+               TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+      <StackPanel>
+        <GroupBox Header="Bildfahrplan" Padding="5">
+          <Grid x:Name="GridAllgemein"/>
+        </GroupBox>
+        <GroupBox Header="Linieneigenschaften für eine, mehrere oder alle Zuggattungen" Padding="5" Margin="0,10,0,0">
+          <StackPanel>
+            <TextBlock Text="Mehrere Zuggattungen in einer Zeile mit Komma trennen, z. B. „D, DZ“. Züge ohne passende Zeile verwenden „Alle Zuggattungen“."
+                       TextWrapping="Wrap" Margin="0,0,0,5"/>
+            <Grid x:Name="GridGattungen"/>
+            <Button Content="Zeile hinzufügen" HorizontalAlignment="Left" Padding="10,3" Margin="0,5,0,0" Click="ZeileHinzufuegen_Click"/>
+          </StackPanel>
+        </GroupBox>
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+      <Button Content="Standardwerte" Padding="10,3" Margin="0,0,30,0" Click="Standard_Click"/>
+      <Button Content="Übernehmen" Padding="10,3" Margin="5,0" Click="Uebernehmen_Click"/>
+      <Button Content="OK" Padding="20,3" Margin="5,0" IsDefault="True" Click="Ok_Click"/>
+      <Button Content="Abbrechen" Padding="10,3" Margin="5,0" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

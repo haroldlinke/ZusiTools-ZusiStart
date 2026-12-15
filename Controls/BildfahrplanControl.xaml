@@ -1,4 +1,5 @@
-﻿<!-- BildfahrplanControl.xaml - Version: 8.8.5-osm.99 (2026-12-05) - Checkbox "Gleisbelegung einzeichnen" -->
+﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.136 (2026-12-15) - Schaltflaeche "Einstellungen ..." (Ansicht-Einstellungen) -->
+<!-- BildfahrplanControl.xaml - Version: 8.8.5-osm.99 (2026-12-05) - Checkbox "Gleisbelegung einzeichnen" -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.5-osm.98 (2026-12-05) - Checkbox "Bildfahrplan automatisch erstellen" -->
 <UserControl x:Class="ZusiStart.Controls.BildfahrplanControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -35,6 +36,12 @@
           Margin="10"
           Checked="ChkGleise_Changed"
           Unchecked="ChkGleise_Changed"/>
+      <!-- 8.8.6-osm.136 -->
+      <Button Content="Einstellungen ..."
+                Padding="10,5"
+                Margin="10,0,0,0"
+                ToolTip="Farben, Linien, Schriftgrößen und Zuggattungen des Bildfahrplans einstellen"
+                Click="OnEinstellungen"/> <!-- 8.8.6-osm.136 -->
 
     </StackPanel>
 
