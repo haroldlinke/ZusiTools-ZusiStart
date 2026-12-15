@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph)
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Reiter Experten, Zugfolgestellen-Linie
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph)
 using System;
 using System.Globalization;
 using System.Windows;
@@ -22,6 +23,7 @@ namespace ZusiStart.Controls
     {
       BaueAllgemein(); // 8.8.6-osm.136
       BaueGattungen(); // 8.8.6-osm.136
+      BaueExperten(); // 8.8.6-osm.137
     }
 
     // ---------------------------------------------------------
@@ -44,6 +46,8 @@ namespace ZusiStart.Controls
 
       Zeile(g, r++, "Station-Gleisbelegungs-Linie", LinienFelder(_e.Gleislinie)); // 8.8.6-osm.136
 
+      Zeile(g, r++, "Zugfolgestelle Linie", LinienFelder(_e.Zugfolgestellenlinie)); // Kennungen im Reiter Experten // 8.8.6-osm.137
+
       Zeile(g, r++, "Stundenlinien", LinienFelder(_e.Stundenlinie), // 8.8.6-osm.136
         Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136
 
@@ -63,6 +67,39 @@ namespace ZusiStart.Controls
         Beschriftet("Linienbreite", ZahlFeld(() => l.Breite, v => l.Breite = v, 0, 20)), // 8.8.6-osm.136
         Beschriftet("Linientyp", Auswahl(BfpLinientyp.Alle, BfpLinientyp.Anzeige, () => l.Linientyp, v => l.Linientyp = v, 110)), // 8.8.6-osm.136
       };
+    }
+
+    // ---------------------------------------------------------
+    // Experten // 8.8.6-osm.137
+    // ---------------------------------------------------------
+
+    private void BaueExperten() // 8.8.6-osm.137
+    {
+      var g = GridExperten; // 8.8.6-osm.137
+      NeuesGitter(g, 3); // 8.8.6-osm.137
+      int r = 0; // 8.8.6-osm.137
+
+      Zeile(g, r++, "Definition der Zugfolgestellen", // 8.8.6-osm.137
+        Beschriftet("Namensanfänge, mit Komma getrennt", TextFeld(() => _e.ZfsKennungen, v => _e.ZfsKennungen = v, 300))); // 8.8.6-osm.137
+      Zeile(g, r++, null, null, new TextBlock { Text = "Stationen, deren Name so beginnt (z. B. Sbk, Abzw, Bk), werden mit der Zugfolgestellen-Linie (Reiter Ansicht) gezeichnet.", Foreground = Brushes.Gray, Margin = new Thickness(0, 0, 0, 8) }); // 8.8.6-osm.137
+
+      Zeile(g, r++, "Zugnummer Spezialoptionen", // 8.8.6-osm.137
+        Haken("Führende Nullen löschen", () => _e.ZugnummerOhneNullen, v => _e.ZugnummerOhneNullen = v), // 8.8.6-osm.137
+        Haken("Leerzeichen einfügen", () => _e.ZugnummerLeerzeichen, v => _e.ZugnummerLeerzeichen = v)); // 8.8.6-osm.137
+
+      Zeile(g, r++, "Abstand der Gleislinien (Gleisbelegung)", // 8.8.6-osm.137
+        Beschriftet("Pixel", ZahlFeld(() => _e.GleisAbstand, v => _e.GleisAbstand = v, 2, 100))); // 8.8.6-osm.137
+
+      Zeile(g, r++, "Zeige Züge in Richtung", // 8.8.6-osm.137
+        Auswahl(BfpZugrichtung.Alle, s => s, () => _e.ZugRichtung, v => _e.ZugRichtung = v, 230)); // 8.8.6-osm.137
+    }
+
+    private static UIElement Haken(string text, Func<bool> lesen, Action<bool> schreiben) // 8.8.6-osm.137
+    {
+      var cb = new CheckBox { Content = text, IsChecked = lesen(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 3, 20, 3) }; // 8.8.6-osm.137
+      cb.Checked += (s, e) => schreiben(true); // 8.8.6-osm.137
+      cb.Unchecked += (s, e) => schreiben(false); // 8.8.6-osm.137
+      return cb; // 8.8.6-osm.137
     }
 
     // ---------------------------------------------------------

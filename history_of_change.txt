@@ -1,5 +1,5 @@
 ﻿
-8.8.6.136 - 15.12.2026
+8.8.6.137 - 15.12.2026
 Neu:
 - Bildfahrplan:
   - Neue Schaltfläche "Einstellungen ..." öffnet die Ansicht-Einstellungen des Bildfahrplans (nach dem Vorbild von ZusiTimeTableGraph). "Übernehmen" zeichnet den Bildfahrplan sofort neu.
@@ -9,6 +9,10 @@ Neu:
   - Die Stationsnamen können waagerecht, senkrecht oder diagonal stehen, die Schriftgröße ist einstellbar.
   - Die Schriftgröße der Ankunfts- und Abfahrtsminuten ist einstellbar.
   - Je Zuggattung (auch mehrere in einer Zeile, z. B. "D, DZ") lassen sich Farbe, Linienbreite, Linientyp, Schriftgröße und die Position der Zugnummer (an allen Abschnitten, Anfang, Mitte, Ende oder Kombinationen) festlegen. Mit dem Linientyp "keine Linie" wird eine Zuggattung ausgeblendet.
+  - Im neuen Reiter "Experten" der Einstellungen lassen sich Zugfolgestellen über den Anfang ihres Namens festlegen (z. B. "Sbk, Abzw, Bk"); sie erhalten eine eigene, einstellbare Linie und einen nicht fetten Namen.
+  - Zugnummern können ohne führende Nullen und mit Leerzeichen zwischen Gattung und Nummer angezeigt werden.
+  - Der Abstand der Gleislinien bei eingezeichneter Gleisbelegung ist einstellbar.
+  - Es lassen sich nur Züge in Fahrtrichtung des ausgewählten Zuges oder nur Züge in Gegenrichtung anzeigen.
 
 8.8.6.135 - 15.12.2026
 Hinweise:

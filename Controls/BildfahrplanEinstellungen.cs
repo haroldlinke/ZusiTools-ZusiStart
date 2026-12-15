@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph), gespeichert in BildfahrplanEinstellungen.json
+﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen, Zugrichtung
+// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph), gespeichert in BildfahrplanEinstellungen.json
 using log4net;
 using System;
 using System.Collections.Generic;
@@ -70,6 +71,16 @@ namespace ZusiStart.Controls
     public static readonly string[] Alle = { Waagerecht, Senkrecht, Diagonal }; // 8.8.6-osm.136
   }
 
+  // welche Zuege gezeichnet werden, bezogen auf die Fahrtrichtung des ausgewaehlten Zuges // 8.8.6-osm.137
+  public static class BfpZugrichtung // 8.8.6-osm.137
+  {
+    public const string Beide = "beide Richtungen"; // 8.8.6-osm.137
+    public const string Gleich = "nur Richtung des ausgewählten Zuges"; // 8.8.6-osm.137
+    public const string Gegen = "nur Gegenrichtung"; // 8.8.6-osm.137
+
+    public static readonly string[] Alle = { Beide, Gleich, Gegen }; // 8.8.6-osm.137
+  }
+
   public class BfpLinie // 8.8.6-osm.136
   {
     public string Farbe { get; set; } = "#808080"; // 8.8.6-osm.136
@@ -121,6 +132,15 @@ namespace ZusiStart.Controls
 
     public double MinutenSchriftgroesse { get; set; } = 12; // Ankunfts-/Abfahrtsminuten // 8.8.6-osm.136
 
+    public BfpLinie Zugfolgestellenlinie { get; set; } = new BfpLinie("#808080", 1, BfpLinientyp.Gepunktet); // 8.8.6-osm.137
+
+    // Experten-Einstellungen // 8.8.6-osm.137
+    public double GleisAbstand { get; set; } = 12; // Pixel zwischen den Gleislinien eines Bahnhofs (Gleisbelegung) // 8.8.6-osm.137
+    public bool ZugnummerOhneNullen { get; set; } = false; // fuehrende Nullen der Zugnummer weglassen // 8.8.6-osm.137
+    public bool ZugnummerLeerzeichen { get; set; } = false; // Leerzeichen zwischen Gattung und Nummer // 8.8.6-osm.137
+    public string ZfsKennungen { get; set; } = ""; // Anfaenge von Stationsnamen, die Zugfolgestellen sind, z. B. "Sbk,Abzw,Bk" // 8.8.6-osm.137
+    public string ZugRichtung { get; set; } = BfpZugrichtung.Beide; // 8.8.6-osm.137
+
     public BfpZuggattung AlleGattungen { get; set; } = new BfpZuggattung(); // 8.8.6-osm.136
     public List<BfpZuggattung> Gattungen { get; set; } = new List<BfpZuggattung>(); // 8.8.6-osm.136
 
@@ -128,6 +148,35 @@ namespace ZusiStart.Controls
     public BfpZuggattung FuerGattung(string gattung) // 8.8.6-osm.136
     {
       return Gattungen?.FirstOrDefault(g => g.Passt(gattung)) ?? AlleGattungen; // 8.8.6-osm.136
+    }
+
+    // Zugfolgestelle: Stationsname beginnt mit einer der Kennungen (wie im Python-Programm) // 8.8.6-osm.137
+    public bool IstZugfolgestelle(string station) // 8.8.6-osm.137
+    {
+      if (string.IsNullOrEmpty(station) || string.IsNullOrWhiteSpace(ZfsKennungen)) // 8.8.6-osm.137
+        return false; // 8.8.6-osm.137
+      foreach (var k in ZfsKennungen.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)) // 8.8.6-osm.137
+      {
+        string kennung = k.Trim(); // 8.8.6-osm.137
+        if (kennung.Length > 0 && station.StartsWith(kennung, StringComparison.Ordinal)) // 8.8.6-osm.137
+          return true; // 8.8.6-osm.137
+      }
+      return false; // 8.8.6-osm.137
+    }
+
+    // angezeigter Zugname nach den Zugnummer-Optionen // 8.8.6-osm.137
+    public string ZugName(string gattung, string nummer) // 8.8.6-osm.137
+    {
+      gattung = gattung?.Trim() ?? ""; // 8.8.6-osm.137
+      nummer = nummer?.Trim() ?? ""; // 8.8.6-osm.137
+      if (ZugnummerOhneNullen) // 8.8.6-osm.137
+      {
+        string ohne = nummer.TrimStart('0'); // 8.8.6-osm.137
+        nummer = ohne.Length > 0 ? ohne : nummer; // 8.8.6-osm.137
+      }
+      if (ZugnummerLeerzeichen && gattung.Length > 0 && nummer.Length > 0) // 8.8.6-osm.137
+        return gattung + " " + nummer; // 8.8.6-osm.137
+      return gattung + nummer; // 8.8.6-osm.137
     }
 
     // ---------------------------------------------------------
@@ -178,6 +227,10 @@ namespace ZusiStart.Controls
       Gleislinie ??= std.Gleislinie; // 8.8.6-osm.136
       Stundenlinie ??= std.Stundenlinie; // 8.8.6-osm.136
       Minutenlinie ??= std.Minutenlinie; // 8.8.6-osm.136
+      Zugfolgestellenlinie ??= std.Zugfolgestellenlinie; // 8.8.6-osm.137
+      ZfsKennungen ??= ""; // 8.8.6-osm.137
+      if (Array.IndexOf(BfpZugrichtung.Alle, ZugRichtung) < 0) ZugRichtung = BfpZugrichtung.Beide; // 8.8.6-osm.137
+      if (GleisAbstand < 2 || GleisAbstand > 100) GleisAbstand = std.GleisAbstand; // 8.8.6-osm.137
       AlleGattungen ??= std.AlleGattungen; // 8.8.6-osm.136
       Gattungen ??= new List<BfpZuggattung>(); // 8.8.6-osm.136
       if (MinutenAbstand < 1) MinutenAbstand = 15; // 8.8.6-osm.136

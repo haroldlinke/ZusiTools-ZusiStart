@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - Ansicht-Einstellungen (Farben, Linien, Schriftgroessen, Zuggattungen, Zugnummer-Position, Richtung der Stationsnamen)
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen-Linie, Zuege nach Richtung
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - Ansicht-Einstellungen (Farben, Linien, Schriftgroessen, Zuggattungen, Zugnummer-Position, Richtung der Stationsnamen)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.100 (2026-12-05) - Gleisbelegung: kleine Gleisnummern an den Gleislinien entfallen
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbelegung einzeichnen (BFP_GleiseEinzeichnen), Gleisbelegung aus vorhandener Zugliste, Absturz ohne Fahrplan behoben
@@ -44,7 +45,8 @@ namespace ZusiStart.Controls
     // Gleisbelegung im Bildfahrplan einzeichnen // 8.8.5-osm.99
     // --------------------------------------------------------- // 8.8.5-osm.99
 
-    private const double GleisAbstand = 12.0; // Pixel zwischen den Gleislinien eines Bahnhofs // 8.8.5-osm.99
+    //private const double GleisAbstand = 12.0; // Pixel zwischen den Gleislinien eines Bahnhofs // 8.8.5-osm.99 // 8.8.6-osm.137
+    private static double GleisAbstand => BildfahrplanEinstellungen.Aktuell.GleisAbstand; // Pixel zwischen den Gleislinien eines Bahnhofs (Experten-Einstellung) // 8.8.6-osm.137
     private bool GleiseEinzeichnen => ChkGleise.IsChecked == true; // 8.8.5-osm.99
     // je Bahnhof die benutzten Gleise (aufsteigend), nur wenn "Gleisbelegung einzeichnen" an ist // 8.8.5-osm.99
     private readonly Dictionary<string, List<int>> _gleiseJeStation = new Dictionary<string, List<int>>(); // 8.8.5-osm.99
@@ -882,7 +884,10 @@ namespace ZusiStart.Controls
 
         ComputeStationPositionsForOtherTrain(pts, stations);
 
-        string zugName = $"{zug.Gattung}{zug.Nummer}";
+        //string zugName = $"{zug.Gattung}{zug.Nummer}"; // 8.8.6-osm.137
+        if (!RichtungAnzeigen(zug, pts)) // 8.8.6-osm.137
+          continue; // 8.8.6-osm.137
+        string zugName = ZugAnzeigeName(zug); // 8.8.6-osm.137
         //DrawTrainLine(pts, Brushes.Red, zugName, zug); // 8.8.5-osm.90
         //DrawTrainLine(pts, FarbeNormal, zugName, zug); // 8.8.5-osm.90 // 8.8.6-osm.136
         var stil = E.FuerGattung(zug.Gattung); // 8.8.6-osm.136
@@ -892,6 +897,21 @@ namespace ZusiStart.Controls
       }
     }
 
+
+    private static string ZugAnzeigeName(Zug zug) => E.ZugName(zug.Gattung, Convert.ToString(zug.Nummer)); // 8.8.6-osm.137
+
+    // Filter "Zeige Zuege in Richtung": Richtung aus der Lage der ersten und letzten gemeinsamen Station // 8.8.6-osm.137
+    private bool RichtungAnzeigen(Zug zug, List<StationPoint> pts) // 8.8.6-osm.137
+    {
+      string wahl = E.ZugRichtung; // 8.8.6-osm.137
+      if (wahl == BfpZugrichtung.Beide || IstGleicherZug(zug, DataManager.Instance.SelectedZug)) // 8.8.6-osm.137
+        return true; // 8.8.6-osm.137
+      var gueltig = pts.Where(p => p.X >= 0).ToList(); // 8.8.6-osm.137
+      if (gueltig.Count < 2 || gueltig.First().Name == gueltig.Last().Name) // nur eine gemeinsame Station: Richtung unbekannt // 8.8.6-osm.137
+        return true; // 8.8.6-osm.137
+      bool gleich = gueltig.Last().X > gueltig.First().X; // Stationen liegen in Fahrtrichtung des ausgewaehlten Zuges // 8.8.6-osm.137
+      return wahl == BfpZugrichtung.Gleich ? gleich : !gleich; // 8.8.6-osm.137
+    }
 
     private void ComputeStationPositionsForOtherTrain(List<StationPoint> train, List<StationPoint> reference)
     {
@@ -1012,7 +1032,8 @@ namespace ZusiStart.Controls
         Text = name, // 8.8.6-osm.136
         Foreground = Textfarbe, // 8.8.6-osm.136
         FontSize = E.StationSchriftgroesse, // 8.8.6-osm.136
-        FontWeight = FontWeights.Bold // 8.8.6-osm.136
+        //FontWeight = FontWeights.Bold // 8.8.6-osm.136 // 8.8.6-osm.137
+        FontWeight = E.IstZugfolgestelle(name) ? FontWeights.Normal : FontWeights.Bold // Zugfolgestellen nicht fett // 8.8.6-osm.137
       };
       tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); // 8.8.6-osm.136
       return tb; // 8.8.6-osm.136
@@ -1180,9 +1201,15 @@ namespace ZusiStart.Controls
           Cursor = Cursors.Hand
         };
         line.ContextMenu = ErzeugeStationsMenue(p.Name); // 8.8.5-osm.99
-        if (!E.Stationslinie.Sichtbar) // 8.8.6-osm.136
-          continue; // 8.8.6-osm.136
-        Gestalte(line, E.Stationslinie, Colors.Gray); // 8.8.6-osm.136
+        //if (!E.Stationslinie.Sichtbar) // 8.8.6-osm.136 // 8.8.6-osm.137
+        //  continue; // 8.8.6-osm.136 // 8.8.6-osm.137
+        //Gestalte(line, E.Stationslinie, Colors.Gray); // 8.8.6-osm.136 // 8.8.6-osm.137
+        BfpLinie stil = E.IstZugfolgestelle(p.Name) ? E.Zugfolgestellenlinie : E.Stationslinie; // Zugfolgestellen mit eigener Linie // 8.8.6-osm.137
+        if (!stil.Sichtbar) // 8.8.6-osm.137
+          continue; // 8.8.6-osm.137
+        Gestalte(line, stil, Colors.Gray); // 8.8.6-osm.137
+        if (stil == E.Zugfolgestellenlinie) // 8.8.6-osm.137
+          line.ToolTip = $"Zugfolgestelle: {p.Name}"; // 8.8.6-osm.137
 
         PlanCanvas.Children.Add(line);
       }
@@ -1261,7 +1288,8 @@ namespace ZusiStart.Controls
       int halte = st.Count(p => p.IsArrival && p.IsDeparture == false);
 
       return
-          $"Zug:       {zug.Gattung}{zug.Nummer}\n" +
+          //$"Zug:       {zug.Gattung}{zug.Nummer}\n" + // 8.8.6-osm.137
+          $"Zug:       {ZugAnzeigeName(zug)}\n" + // 8.8.6-osm.137
           $"Start:     {startStation} {startTime}\n" +
           $"Ziel:      {endStation} {endTime}\n" +
           $"Fplgruppe: {zug.FahrplanGruppe}\n" +
@@ -1280,7 +1308,8 @@ namespace ZusiStart.Controls
 
 
       return
-          $"Zug:       {zug.Gattung}{zug.Nummer}\n" +
+          //$"Zug:       {zug.Gattung}{zug.Nummer}\n" + // 8.8.6-osm.137
+          $"Zug:       {ZugAnzeigeName(zug)}\n" + // 8.8.6-osm.137
           $"Uhrzeit:   {startStation} {startTime}\n" +
           $"Fplgruppe: {zug.FahrplanGruppe}\n" +
           //$"Zuglauf:   {zug.Zuglauf}\n"; // 8.8.5-osm.99
