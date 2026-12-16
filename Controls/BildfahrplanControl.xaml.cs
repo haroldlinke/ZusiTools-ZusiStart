@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus dem Buchfahrplan (km), alle Zugfolgestellen, Pfeile fuer ein-/ausbrechende Zuege, Stationsauswahl
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile) in BildfahrplanControl.Fahrtenschreiber.cs angebunden
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus dem Buchfahrplan (km), alle Zugfolgestellen, Pfeile fuer ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen-Linie, Zuege nach Richtung
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - Ansicht-Einstellungen (Farben, Linien, Schriftgroessen, Zuggattungen, Zugnummer-Position, Richtung der Stationsnamen)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -322,6 +323,7 @@ namespace ZusiStart.Controls
       if (_auswahlUeberwacht) // 8.8.5-osm.90
         return; // 8.8.5-osm.90
       _auswahlUeberwacht = true; // 8.8.5-osm.90
+      UeberwacheLiveDaten(); // Fahrtenschreiber // 8.8.6-osm.141
       DependencyPropertyDescriptor dpd = DependencyPropertyDescriptor.FromProperty(DataManager.SelectedZugProperty, typeof(DataManager)); // 8.8.5-osm.90
       dpd?.AddValueChanged(DataManager.Instance, (s, e) => // 8.8.5-osm.90
       {
@@ -923,6 +925,8 @@ namespace ZusiStart.Controls
         if (_zugLinien.Count > 0 && !IstGleicherZug(zug, SelectedZug)) // 8.8.6-osm.139
           ZeichneEinAusPfeile(_zugLinien[_zugLinien.Count - 1], zug, pts, stations); // 8.8.6-osm.139
       }
+
+      FahrtenschreiberNachZeichnen(stations); // Live-Zuglinie und Zeitlinie wieder einzeichnen // 8.8.6-osm.141
     }
 
 
