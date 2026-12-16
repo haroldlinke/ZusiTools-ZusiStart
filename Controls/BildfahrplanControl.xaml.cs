@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (BildfahrplanControl.Gleisschema.cs), Gegengleis-Zeilen aus der km-Strecke gefiltert
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Gleisbild-Band Stufe 1+2 anstossen (BildfahrplanControl.Gleisbild.cs)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (BildfahrplanControl.Gleisschema.cs), Gegengleis-Zeilen aus der km-Strecke gefiltert
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.149 (2026-12-16) - Zoomleiste einrichten (ZoomLeisteEinrichten)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.144 (2026-12-16) - getrennter Zoom horizontal (_ppmX) und vertikal (_ppm), Zoomleiste in BildfahrplanControl.Zoom.cs
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile) in BildfahrplanControl.Fahrtenschreiber.cs angebunden
@@ -887,6 +888,7 @@ namespace ZusiStart.Controls
       else // 8.8.6-osm.139
         ComputeStationPositions(stations); // 8.8.6-osm.139
       GleisschemaVorbereiten(); // 8.8.6-osm.150
+      GleisbildAnstossen(SelectedZug, stations); // Gleisbild-Band: Weg und begradigte Gleise im Hintergrund berechnen // 8.8.6-osm.151
       TopOffset = BerechneTopOffset(stations); // 8.8.6-osm.136
 
       double _maxX = stations.Max(s => s.X);

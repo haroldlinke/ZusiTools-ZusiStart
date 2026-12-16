@@ -1,0 +1,131 @@
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Gleisbild-Band Stufe 1+2: Weg des Bezugszugs im Streckennetz bestimmen und Gleise begradigen (zunaechst nur Auswertung im Log)
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using ZusiCLIProject.Routegraph2;
+using ZusiKlassenLib;
+using ZusiKlassenLib.Fahrplan;
+
+namespace ZusiStart.Controls
+{
+  // Gleisbild-Band (begradigter Routegraph) im Bildfahrplan // 8.8.6-osm.151
+  // Stufe 1+2: Streckennetz des Fahrplans laden (Routegraph-Cache), Weg des Bezugszugs von Fahrplansignal zu Fahrplansignal suchen, // 8.8.6-osm.151
+  // Gleise daneben auf den Weg projizieren. Ergebnis zunaechst nur im Log; gezeichnet wird in Stufe 3. // 8.8.6-osm.151
+  public partial class BildfahrplanControl // 8.8.6-osm.151
+  {
+    private static readonly object _gbSperre = new object(); // 8.8.6-osm.151
+    private static string _gbNetzFpn; // Fahrplan, zu dem _gbNetz geladen ist (nur eines behalten, Speicher) // 8.8.6-osm.151
+    private static Streckennetz _gbNetz; // 8.8.6-osm.151
+
+    private string _gbSchluessel; // Fahrplan + Zug des berechneten Gleisbilds // 8.8.6-osm.151
+    private BegradigterWeg _gbWeg; // Ergebnis fuer Stufe 3 (Zeichnen) // 8.8.6-osm.151
+
+    // beim Zeichnen des Bildfahrplans: Gleisbild im Hintergrund berechnen (einmal je Zug) // 8.8.6-osm.151
+    private void GleisbildAnstossen(Zug zug, List<StationPoint> stations) // 8.8.6-osm.151
+    {
+      if (!E.GleisbildZeigen || zug == null) // 8.8.6-osm.151
+        return; // 8.8.6-osm.151
+      string fpn = null; // 8.8.6-osm.151
+      try { fpn = zug.FahrplanDatei?.FullPath; } catch { } // 8.8.6-osm.151
+      if (string.IsNullOrEmpty(fpn) || !System.IO.File.Exists(fpn)) // 8.8.6-osm.151
+      {
+        _log.Info($"Bildfahrplan Gleisbild: Fahrplandatei von {ZugAnzeigeName(zug)} nicht gefunden ({fpn})"); // 8.8.6-osm.151
+        return; // 8.8.6-osm.151
+      }
+      string zugName = ZugAnzeigeName(zug); // 8.8.6-osm.151
+      string schluessel = fpn + "|" + zugName; // 8.8.6-osm.151
+      if (schluessel == _gbSchluessel) // 8.8.6-osm.151
+        return; // schon berechnet oder in Arbeit // 8.8.6-osm.151
+      _gbSchluessel = schluessel; // 8.8.6-osm.151
+      _gbWeg = null; // 8.8.6-osm.151
+
+      // Fahrplansignale in Fahrplanreihenfolge // 8.8.6-osm.151
+      var anker = new List<(string, string)>(); // 8.8.6-osm.151
+      foreach (var e in zug.FahrplanEintraege) // 8.8.6-osm.151
+      {
+        if (e.FahrplanSignalEintraege == null) // 8.8.6-osm.151
+          continue; // 8.8.6-osm.151
+        foreach (var s in e.FahrplanSignalEintraege) // 8.8.6-osm.151
+          if (!string.IsNullOrWhiteSpace(s?.FahrplanSignal)) // 8.8.6-osm.151
+            anker.Add((e.Bestrst, s.FahrplanSignal)); // 8.8.6-osm.151
+      }
+      var stationKm = (_kmModus ? stations : new List<StationPoint>()).Select(st => (st.Name, st.Strecke)).ToList(); // zum Vergleich im Log // 8.8.6-osm.151
+
+      Task.Run(() => // 8.8.6-osm.151
+      {
+        try // 8.8.6-osm.151
+        {
+          var sw = System.Diagnostics.Stopwatch.StartNew(); // 8.8.6-osm.151
+          var netz = HoleNetz(fpn); // 8.8.6-osm.151
+          long msNetz = sw.ElapsedMilliseconds; // 8.8.6-osm.151
+          if (netz == null) // 8.8.6-osm.151
+            return; // 8.8.6-osm.151
+          var weg = Begradigung.Ermittle(netz, anker); // 8.8.6-osm.151
+          SchreibeGleisbildLog(zugName, weg, anker.Count, stationKm, msNetz); // 8.8.6-osm.151
+          Dispatcher.BeginInvoke(new Action(() => // 8.8.6-osm.151
+          {
+            if (_gbSchluessel == schluessel) // 8.8.6-osm.151
+              _gbWeg = weg; // 8.8.6-osm.151
+          }));
+        }
+        catch (Exception ex) // 8.8.6-osm.151
+        {
+          _log.Error($"Bildfahrplan Gleisbild: {ex}"); // 8.8.6-osm.151
+        }
+      });
+    }
+
+    // Streckennetz des Fahrplans (Module aus dem Routegraph-Cache), das zuletzt geladene wird behalten // 8.8.6-osm.151
+    private static Streckennetz HoleNetz(string fpn) // 8.8.6-osm.151
+    {
+      lock (_gbSperre) // 8.8.6-osm.151
+      {
+        if (_gbNetz != null && string.Equals(_gbNetzFpn, fpn, StringComparison.OrdinalIgnoreCase)) // 8.8.6-osm.151
+          return _gbNetz; // 8.8.6-osm.151
+        _gbNetz = null; // 8.8.6-osm.151
+        var netz = new Streckennetz(); // 8.8.6-osm.151
+        var meldungen = new List<string>(); // 8.8.6-osm.151
+        bool ok = ZusiCLIProject.Routegraph2.Modell.NetzLader.Lade(new[] { fpn }, netz, false, false, new ZusiCLIProject.Routegraph2.Modell.NetzLadeFortschritt(), meldungen, out bool fehler); // 8.8.6-osm.151
+        foreach (var m in meldungen.Take(10)) // 8.8.6-osm.151
+          _log.Info($"Bildfahrplan Gleisbild: {m}"); // 8.8.6-osm.151
+        if (!ok || netz.Count == 0) // 8.8.6-osm.151
+        {
+          _log.Info($"Bildfahrplan Gleisbild: Streckennetz zu {fpn} nicht geladen"); // 8.8.6-osm.151
+          return null; // 8.8.6-osm.151
+        }
+        _gbNetz = netz; // 8.8.6-osm.151
+        _gbNetzFpn = fpn; // 8.8.6-osm.151
+        return netz; // 8.8.6-osm.151
+      }
+    }
+
+    private static void SchreibeGleisbildLog(string zugName, BegradigterWeg weg, int ankerGesamt, List<(string Name, double Strecke)> stationKm, long msNetz) // 8.8.6-osm.151
+    {
+      int gefunden = weg.Anker.Count(a => a.Gefunden); // 8.8.6-osm.151
+      int nah = weg.Elemente.Count(e => e.Art == BegradigtArt.Nah); // 8.8.6-osm.151
+      double maxD = weg.Elemente.Count > 0 ? weg.Elemente.Max(e => Math.Max(Math.Abs(e.D1), Math.Abs(e.D2))) : 0; // 8.8.6-osm.151
+      _log.Info($"Bildfahrplan Gleisbild {zugName}: Weg {weg.Laenge / 1000:0.000} km, {weg.Weg.Count} Elemente, {weg.Luecken.Count} Luecken; " + // 8.8.6-osm.151
+                $"Fahrplansignale {gefunden} von {weg.Anker.Count} gefunden ({ankerGesamt} Eintraege); " + // 8.8.6-osm.151
+                $"daneben {nah} Gleiselemente (max. {maxD:0.0} m seitlich), {weg.Abzweige.Count} Abzweige; " + // 8.8.6-osm.151
+                $"Netz {msNetz} ms, Weg {weg.MsWeg} ms, Projektion {weg.MsProjektion} ms"); // 8.8.6-osm.151
+      foreach (var m in weg.Meldungen.Take(20)) // 8.8.6-osm.151
+        _log.Info($"Bildfahrplan Gleisbild: {m}"); // 8.8.6-osm.151
+      // Lage der Fahrplansignale entlang des Weges, zum Vergleich mit der km-Strecke aus dem Buchfahrplan // 8.8.6-osm.151
+      double? bfp0 = stationKm.Count > 0 ? stationKm[0].Strecke : null; // 8.8.6-osm.151
+      double? weg0 = null; // 8.8.6-osm.151
+      foreach (var a in weg.Anker.Where(a => !double.IsNaN(a.S))) // 8.8.6-osm.151
+      {
+        weg0 ??= a.S; // 8.8.6-osm.151
+        var st = stationKm.FirstOrDefault(s => s.Name == a.Betriebsstelle); // 8.8.6-osm.151
+        string vergleich = st.Name != null && bfp0 != null ? $", Buchfahrplan {st.Strecke - bfp0.Value:0.000} km" : ""; // 8.8.6-osm.151
+        _log.Info($"Bildfahrplan Gleisbild:   {a.Betriebsstelle} {a.Signal}: {(a.S - weg0.Value) / 1000:0.000} km{vergleich}"); // 8.8.6-osm.151
+      }
+      // seitliche Lage der Nachbargleise grob verteilt (fuer die Hoehe des Bands in Stufe 3) // 8.8.6-osm.151
+      var gruppen = weg.Elemente.Where(e => e.Art == BegradigtArt.Nah) // 8.8.6-osm.151
+        .GroupBy(e => (int)Math.Round((e.D1 + e.D2) / 2 / 5) * 5).OrderBy(g => g.Key) // 8.8.6-osm.151
+        .Select(g => $"{g.Key:+0;-0;0} m: {g.Count()}"); // 8.8.6-osm.151
+      _log.Info($"Bildfahrplan Gleisbild: seitlicher Abstand (m: Elemente) {string.Join(", ", gruppen)}"); // 8.8.6-osm.151
+    }
+  }
+}
