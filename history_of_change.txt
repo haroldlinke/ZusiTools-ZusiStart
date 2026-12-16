@@ -1,5 +1,5 @@
 ﻿
-8.8.6.143 - 16.12.2026
+8.8.6.144 - 16.12.2026
 Neu:
 - Bildfahrplan:
   - Neue Schaltfläche "Einstellungen ..." öffnet die Ansicht-Einstellungen des Bildfahrplans (nach dem Vorbild von ZusiTimeTableGraph). "Übernehmen" zeichnet den Bildfahrplan sofort neu. Zu allen Einstellungen gibt es Hinweistexte (Tooltips).
@@ -17,6 +17,7 @@ Neu:
   - Mit "Zeige alle ZFS" erscheinen auch Zugfolgestellen ohne Abfahrtszeit.
   - Züge, die von einer anderen Strecke kommen oder auf eine andere Strecke wechseln, bekommen einen Pfeil; der Tooltip zeigt, woher der Zug kommt bzw. wohin er fährt. Nur kreuzende Züge und Pfeile in Start- oder Endstation lassen sich ausblenden.
   - Über die Stationsauswahl lassen sich einzelne Stationen ausblenden.
+  - Neue Zoomleiste unten links mit getrennten Reglern für die Strecke (waagerecht) und die Zeit (senkrecht), dazu "100 %" und "Einpassen". Mit Strg+Mausrad zoomen beide Richtungen, mit Strg+Umschalt nur die Strecke, mit Strg+Alt nur die Zeit.
   - Fahrtenschreiber: Während der Zugfahrt zeigt eine Zeitlinie die aktuelle Uhrzeit in Zusi, und die tatsächlich gefahrene Linie des Zuges wird mitgezeichnet, auch wenn der Bildfahrplan für einen anderen Zug derselben Strecke erstellt wurde (dafür ist ein Buchfahrplan nötig).
   - Über dem Bildfahrplan stehen während der Fahrt Uhrzeit, Streckenkilometer, Geschwindigkeit und die aktuelle Verspätung.
   - Farbe, Breite und Linientyp von Fahrtenschreiber-Zuglinie und Zeitlinie sind einstellbar; der Fahrtenschreiber lässt sich abschalten, und der Bildfahrplan kann mit der aktuellen Position mitlaufen.

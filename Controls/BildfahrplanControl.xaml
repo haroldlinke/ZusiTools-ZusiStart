@@ -1,4 +1,5 @@
-﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.143 (2026-12-16) - Schaltflaeche "Aufzeichnung ..." (Zusi-Fahrtenschreiber laden) -->
+﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.144 (2026-12-16) - Zoomleiste getrennt horizontal und vertikal -->
+<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.143 (2026-12-16) - Schaltflaeche "Aufzeichnung ..." (Zusi-Fahrtenschreiber laden) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.141 (2026-12-16) - Infozeile Fahrtenschreiber (Live-Daten aus Zusi) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.136 (2026-12-15) - Schaltflaeche "Einstellungen ..." (Ansicht-Einstellungen) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.5-osm.99 (2026-12-05) - Checkbox "Gleisbelegung einzeichnen" -->
@@ -59,6 +60,8 @@
 
     </StackPanel>
 
+    <!-- 8.8.6-osm.144: Bildfahrplan und Zoomleiste in einem Grid -->
+    <Grid Grid.Row="1">
     <ScrollViewer x:Name="Scroll"
               Grid.Row="1"
               HorizontalScrollBarVisibility="Auto"
@@ -89,6 +92,29 @@
                 Panel.ZIndex="10"/>
       </Grid>-->
     </ScrollViewer>
+      <!-- 8.8.6-osm.144: Zoomleiste wie beim Routegraph, getrennt fuer Strecke (horizontal) und Zeit (vertikal) -->
+      <Border x:Name="ZoomLeiste" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,20"
+              Background="#D0FFFFFF" BorderBrush="LightGray" BorderThickness="1" CornerRadius="3" Padding="4,2">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Zoom ↔" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="Black"
+                     ToolTip="Horizontaler Zoom: Abstand der Stationen (Strg+Umschalt+Mausrad)"/>
+          <Slider x:Name="ZoomReglerX" Width="120" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                  IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="ZoomRegler_ValueChanged"
+                  ToolTip="Horizontaler Zoom (Strecke): 100 % = Standard; Strg+Umschalt+Mausrad"/>
+          <TextBlock x:Name="ZoomProzentX" Text="100 %" Width="42" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,10,0" Foreground="Black"/>
+          <TextBlock Text="↕" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="Black"
+                     ToolTip="Vertikaler Zoom: Zeitachse (Strg+Alt+Mausrad)"/>
+          <Slider x:Name="ZoomReglerY" Width="120" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                  IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="ZoomRegler_ValueChanged"
+                  ToolTip="Vertikaler Zoom (Zeit): 100 % = Standard; Strg+Alt+Mausrad"/>
+          <TextBlock x:Name="ZoomProzentY" Text="100 %" Width="42" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,6,0" Foreground="Black"/>
+          <Button Content="100 %" MinWidth="44" Margin="2,0" Padding="4,0" Click="Zoom100_Click"
+                  ToolTip="Beide Richtungen auf 100 % (Strg+Mausrad zoomt beide Richtungen)"/>
+          <Button Content="Einpassen" Margin="2,0" Padding="4,0" Click="ZoomEinpassen_Click"
+                  ToolTip="Ganzen Bildfahrplan in den sichtbaren Bereich einpassen"/>
+        </StackPanel>
+      </Border>
+    </Grid>
 
 
   </Grid>

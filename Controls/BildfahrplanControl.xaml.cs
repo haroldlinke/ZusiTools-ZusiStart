@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile) in BildfahrplanControl.Fahrtenschreiber.cs angebunden
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.144 (2026-12-16) - getrennter Zoom horizontal (_ppmX) und vertikal (_ppm), Zoomleiste in BildfahrplanControl.Zoom.cs
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile) in BildfahrplanControl.Fahrtenschreiber.cs angebunden
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus dem Buchfahrplan (km), alle Zugfolgestellen, Pfeile fuer ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen-Linie, Zuege nach Richtung
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - Ansicht-Einstellungen (Farben, Linien, Schriftgroessen, Zuggattungen, Zugnummer-Position, Richtung der Stationsnamen)
@@ -41,6 +42,7 @@ namespace ZusiStart.Controls
       ChkGleise.IsChecked = ZusiStart.Properties.Settings.Default.BFP_GleiseEinzeichnen; // 8.8.5-osm.99
       _setzeCheckbox = false; // 8.8.5-osm.99
       SetzeHintergrund(); // 8.8.6-osm.136
+      ZoomLeisteAktualisieren(); // 8.8.6-osm.144
     }
 
     // --------------------------------------------------------- // 8.8.5-osm.99
@@ -790,7 +792,8 @@ namespace ZusiStart.Controls
       {
         var dt = st[i].Time - st[i - 1].Time;
         //st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppm; // 8.8.5-osm.99
-        st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppm + HalbeGleisBreite(st[i - 1].Name) + HalbeGleisBreite(st[i].Name); // 8.8.5-osm.99
+        //st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppm + HalbeGleisBreite(st[i - 1].Name) + HalbeGleisBreite(st[i].Name); // 8.8.5-osm.99 // 8.8.6-osm.144
+        st[i].X = st[i - 1].X + dt.TotalMinutes * PxPerMinuteX * _ppmX + HalbeGleisBreite(st[i - 1].Name) + HalbeGleisBreite(st[i].Name); // horizontaler Zoom getrennt // 8.8.6-osm.144
       }
     }
 
@@ -1818,38 +1821,47 @@ namespace ZusiStart.Controls
       {
         e.Handled = true;
 
-        double oldPPM = _ppm;
+        // Strg = beide Richtungen, Strg+Umschalt = nur horizontal, Strg+Alt = nur vertikal // 8.8.6-osm.144
+        bool nurX = Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift); // 8.8.6-osm.144
+        bool nurY = Keyboard.IsKeyDown(Key.LeftAlt) || Keyboard.IsKeyDown(Key.RightAlt); // 8.8.6-osm.144
+        double altX = _ppmX, altY = _ppm; // 8.8.6-osm.144
+        double schritt = e.Delta > 0 ? 1.1 : 1 / 1.1; // 8.8.6-osm.144
+        if (!nurY) _ppmX = Math.Clamp(_ppmX * schritt, PpmMin, PpmMax); // 8.8.6-osm.144
+        if (!nurX) _ppm = Math.Clamp(_ppm * schritt, PpmMin, PpmMax); // 8.8.6-osm.144
+        ZoomAnwenden(altX, altY, e.GetPosition(Scroll)); // 8.8.6-osm.144
 
-        if (e.Delta > 0)
-          _ppm *= 1.1;
-        else
-          _ppm /= 1.1;
+        //double oldPPM = _ppm; // 8.8.6-osm.144
 
-        _ppm = Math.Clamp(_ppm, 0.1, 20.0);
+        //if (e.Delta > 0) // 8.8.6-osm.144
+          //_ppm *= 1.1; // 8.8.6-osm.144
+        //else // 8.8.6-osm.144
+          //_ppm /= 1.1; // 8.8.6-osm.144
 
-        Point mousePos = e.GetPosition(Scroll);
+        //_ppm = Math.Clamp(_ppm, 0.1, 20.0); // 8.8.6-osm.144
 
-        double oldOffset = Scroll.VerticalOffset;
-        double factor = _ppm / oldPPM;
+        //Point mousePos = e.GetPosition(Scroll); // 8.8.6-osm.144
 
-        double newOffset =
-            (mousePos.Y + oldOffset - TopOffset) * factor
-            + TopOffset
-            - mousePos.Y;
+        //double oldOffset = Scroll.VerticalOffset; // 8.8.6-osm.144
+        //double factor = _ppm / oldPPM; // 8.8.6-osm.144
 
-        Scroll.ScrollToVerticalOffset(newOffset);
+        //double newOffset = // 8.8.6-osm.144
+            //(mousePos.Y + oldOffset - TopOffset) * factor // 8.8.6-osm.144
+            //+ TopOffset // 8.8.6-osm.144
+            //- mousePos.Y; // 8.8.6-osm.144
 
-        double oldHOffset = Scroll.HorizontalOffset;
+        //Scroll.ScrollToVerticalOffset(newOffset); // 8.8.6-osm.144
 
-        double newHOffset =
-            (mousePos.X + oldHOffset - LeftOffset) * factor
-            + LeftOffset
-            - mousePos.X;
+        //double oldHOffset = Scroll.HorizontalOffset; // 8.8.6-osm.144
 
-        Scroll.ScrollToHorizontalOffset(newHOffset);
+        //double newHOffset = // 8.8.6-osm.144
+            //(mousePos.X + oldHOffset - LeftOffset) * factor // 8.8.6-osm.144
+            //+ LeftOffset // 8.8.6-osm.144
+            //- mousePos.X; // 8.8.6-osm.144
 
-        // Neu zeichnen
-        RenderBildfahrplan(fullPlan: ChkFullPlan.IsChecked == true);
+        //Scroll.ScrollToHorizontalOffset(newHOffset); // 8.8.6-osm.144
+
+        //// Neu zeichnen // 8.8.6-osm.144
+        //RenderBildfahrplan(fullPlan: ChkFullPlan.IsChecked == true); // 8.8.6-osm.144
       }
     }
 
