@@ -1,7 +1,9 @@
-﻿// ZusiLiveDaten.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Live-Daten aus Zusi (Uhrzeit, Geschwindigkeit, Weg, Streckenkilometer) fuer den Fahrtenschreiber im Bildfahrplan
+﻿// ZusiLiveDaten.cs - Version: 8.8.6-osm.142 (2026-12-16) - gefahrenen Zug beim Verbinden merken
+// ZusiLiveDaten.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Live-Daten aus Zusi (Uhrzeit, Geschwindigkeit, Weg, Streckenkilometer) fuer den Fahrtenschreiber im Bildfahrplan
 using log4net;
 using System;
 using ZusiFahrpultLib;
+using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.142
 
 namespace ZusiStart.Data
 {
@@ -29,6 +31,7 @@ namespace ZusiStart.Data
     public static double GeschwindigkeitKmh { get; private set; } // 8.8.6-osm.141
     public static double WegM { get; private set; } = double.NaN; // 8.8.6-osm.141
     public static double StreckenKm { get; private set; } = double.NaN; // 8.8.6-osm.141
+    public static Zug GefahrenerZug { get; private set; } // beim Verbinden ausgewaehlter (gestarteter) Zug // 8.8.6-osm.142
 
     // nach jedem empfangenen Datenpaket mit mindestens einem der Werte // 8.8.6-osm.141
     public static event EventHandler Aktualisiert; // 8.8.6-osm.141
@@ -44,8 +47,10 @@ namespace ZusiStart.Data
         WegM = double.NaN; // 8.8.6-osm.141
         StreckenKm = double.NaN; // 8.8.6-osm.141
         GeschwindigkeitKmh = 0; // 8.8.6-osm.141
+        GefahrenerZug = DataManager.Instance?.SelectedZug; // 8.8.6-osm.142
       }
-      _log.Info($"Fahrtenschreiber: Zusi-Verbindung {(verbunden ? "aufgebaut" : "getrennt")}"); // 8.8.6-osm.141
+      //_log.Info($"Fahrtenschreiber: Zusi-Verbindung {(verbunden ? "aufgebaut" : "getrennt")}"); // 8.8.6-osm.141 // 8.8.6-osm.142
+      _log.Info($"Fahrtenschreiber: Zusi-Verbindung {(verbunden ? "aufgebaut" : "getrennt")}, Zug {GefahrenerZug?.Gattung}{GefahrenerZug?.Nummer}"); // 8.8.6-osm.142
       Melden(); // 8.8.6-osm.141
     }
 
