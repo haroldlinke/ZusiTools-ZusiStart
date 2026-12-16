@@ -216,7 +216,7 @@ namespace ZusiStart.Controls
     // wird es als Schraege gezeichnet. Der Weg des Zuges ist dicker, Abzweige sind kurze Stummel. // 8.8.6-osm.155
     private const double GbSpurbreite = 4.5; // m je Spur // 8.8.6-osm.155
     private const double GbZeilenHoehe = 10; // Pixel je Spur // 8.8.6-osm.155
-    private Dictionary<int, int> _gbZeileVonSpur; // belegte Spur -> Zeile im Band (0 = oben) // 8.8.6-osm.155
+    //private Dictionary<int, int> _gbZeileVonSpur; // belegte Spur -> Zeile im Band (0 = oben) // 8.8.6-osm.155 // 8.8.6-osm.157
     private static int GbSpur(double d) => (int)Math.Round(d / GbSpurbreite); // 8.8.6-osm.155
 
     // belegte Spuren bestimmen (nach der Berechnung, vor dem Zeichnen) // 8.8.6-osm.155
