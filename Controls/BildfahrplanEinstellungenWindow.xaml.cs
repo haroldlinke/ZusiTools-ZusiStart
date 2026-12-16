@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber-Linien und -Optionen
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber-Linien und -Optionen
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Experten: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.138 (2026-12-15) - Tooltips wie im Python-Programm ZusiTimeTableGraph
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Reiter Experten, Zugfolgestellen-Linie
@@ -68,6 +69,7 @@ namespace ZusiStart.Controls
 
       Zeile(g, r++, "Fahrtenschreiber Zuglinie", LinienFelder(_e.FsZuglinie)); // 8.8.6-osm.141
       Zeile(g, r++, "Fahrtenschreiber Zeitlinie", LinienFelder(_e.FsZeitlinie)); // 8.8.6-osm.141
+      Zeile(g, r++, "Fahrtenschreiber Aufzeichnung", LinienFelder(_e.FsAufzeichnung)); // 8.8.6-osm.143
     }
 
     // Farbe, Linienbreite und Linientyp einer Linie in drei Spalten // 8.8.6-osm.136
@@ -335,6 +337,7 @@ namespace ZusiStart.Controls
       ["Zeige alle ZFS"] = "Alle ZFS (auch ohne Abfahrtszeiten) anzeigen. Nur möglich, wenn die Strecke aus dem Buchfahrplan bestimmt wird.", // 8.8.6-osm.139
       ["Ein-/ausbrechende Züge"] = "Einstellungen für die Anzeige von ein- und ausbrechenden Zügen mit Pfeil; der Tooltip am Pfeil zeigt, woher der Zug kommt bzw. wohin er fährt", // 8.8.6-osm.139
       ["Fahrtenschreiber Zuglinie"] = "Einstellungen für die Fahrtenschreiber-Zuglinie (tatsächlich gefahrene Linie aus den Live-Daten von Zusi)", // 8.8.6-osm.141
+      ["Fahrtenschreiber Aufzeichnung"] = "Einstellungen für die Linie einer geladenen Fahrtenschreiber-Aufzeichnung von Zusi (Schaltfläche \"Aufzeichnung ...\")", // 8.8.6-osm.143
       ["Fahrtenschreiber Zeitlinie"] = "Einstellungen für die Fahrtenschreiber-Zeitlinie (aktuelle Uhrzeit in Zusi)", // 8.8.6-osm.141
       ["Fahrtenschreiber"] = "Live-Daten aus Zusi: Uhrzeit, Weg, Streckenkilometer und Geschwindigkeit des gefahrenen Zuges. Die Verbindung besteht, wenn der Zug aus ZusiStart über die TCP-Schnittstelle gestartet wurde.", // 8.8.6-osm.141
       ["Stationsauswahl"] = "Nur die ausgewählten Stationen werden angezeigt. Wenn weniger als 2 Stationen ausgewählt sind, werden alle angezeigt.", // 8.8.6-osm.139

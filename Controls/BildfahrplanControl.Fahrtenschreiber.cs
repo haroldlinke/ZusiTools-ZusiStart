@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.142 (2026-12-16) - Position aus dem Streckenkilometer, Verspaetung nach dem Buchfahrplan des gefahrenen Zuges (nicht des Bezugszuges des Bildfahrplans)
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.143 (2026-12-16) - geladene Zusi-Aufzeichnungen mit einzeichnen
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.142 (2026-12-16) - Position aus dem Streckenkilometer, Verspaetung nach dem Buchfahrplan des gefahrenen Zuges (nicht des Bezugszuges des Bildfahrplans)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile mit Verspaetung) nach Vorlage ZusiTimeTableGraph
 using System;
 using System.Collections.Generic;
@@ -86,6 +87,7 @@ namespace ZusiStart.Controls
         _fsProfilZug = zug; // 8.8.6-osm.141
         _fsProfil = BaueFsProfil(SelectedZug); // 8.8.6-osm.141
       }
+      ZeichneAufzeichnungen(); // geladene Zusi-Aufzeichnungen (*.result.xml) // 8.8.6-osm.143
       LiveAktualisieren(true); // 8.8.6-osm.141
     }
 
