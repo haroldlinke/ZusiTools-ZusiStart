@@ -1,4 +1,5 @@
-﻿// begradigung.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Weg eines Zuges durch das Streckennetz bestimmen und die Gleise daneben "begradigen" (Lage entlang des Weges und seitlicher Abstand) fuer das Gleisbild-Band im Bildfahrplan
+﻿// begradigung.cs - Version: 8.8.6-osm.153 (2026-12-16) - alle Signale eines Fahrplaneintrags als Alternativen (keine Luecken mehr bei Gleis 2/3), Treffer und Streckenkm je Anker
+// begradigung.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Weg eines Zuges durch das Streckennetz bestimmen und die Gleise daneben "begradigen" (Lage entlang des Weges und seitlicher Abstand) fuer das Gleisbild-Band im Bildfahrplan
 //
 // Stufe 1: Weg = kuerzeste Verbindung im Elementgraphen von Fahrplansignal zu Fahrplansignal (in Fahrtrichtung).
 // Stufe 2: jedes Gleiselement in der Naehe wird auf den Weg projiziert: S = Lage entlang des Weges (m), D = seitlicher Abstand (m, links positiv).
@@ -19,6 +20,10 @@ namespace ZusiCLIProject.Routegraph2
     public bool Gefunden { get; set; } // 8.8.6-osm.151
     /// <summary>Lage auf dem Weg (m); NaN = nicht auf dem Weg. // 8.8.6-osm.151</summary>
     public double S { get; set; } = double.NaN; // 8.8.6-osm.151
+    /// <summary>Signal, an dem der Weg vorbeifuehrt (bei mehreren Signalen eines Eintrags). // 8.8.6-osm.153</summary>
+    public string Treffer { get; set; } = ""; // 8.8.6-osm.153
+    /// <summary>Streckenkilometer des Signalelements. // 8.8.6-osm.153</summary>
+    public double Km { get; set; } = double.NaN; // 8.8.6-osm.153
   }
 
   public enum BegradigtArt { Weg, Nah } // 8.8.6-osm.151
@@ -85,6 +90,10 @@ namespace ZusiCLIProject.Routegraph2
     /// <summary>Weg des Zuges bestimmen und die Gleise im Abstand bis <paramref name="seitlich"/> m projizieren. // 8.8.6-osm.151</summary>
     /// <param name="anker">Fahrplansignale des Zuges in Fahrplanreihenfolge (Betriebsstelle, Signal)</param>
     public static BegradigterWeg Ermittle(Streckennetz netz, IEnumerable<(string Betriebsstelle, string Signal)> anker, double seitlich = 30) // 8.8.6-osm.151
+      => Ermittle(netz, anker.Select(a => (IReadOnlyList<(string Betriebsstelle, string Signal)>)new[] { a }), seitlich); // jedes Signal ein eigener Anker // 8.8.6-osm.153
+
+    /// <summary>Wie oben, aber je Fahrplaneintrag alle Signale als Alternativen (der Zug faehrt an einem davon vorbei). // 8.8.6-osm.153</summary>
+    public static BegradigterWeg Ermittle(Streckennetz netz, IEnumerable<IReadOnlyList<(string Betriebsstelle, string Signal)>> anker, double seitlich = 30) // 8.8.6-osm.153
     {
       var ergebnis = new BegradigterWeg(); // 8.8.6-osm.151
       var sw = System.Diagnostics.Stopwatch.StartNew(); // 8.8.6-osm.151
@@ -103,45 +112,107 @@ namespace ZusiCLIProject.Routegraph2
                 l.Add(ei); // 8.8.6-osm.151
             }
 
-      // 1. Weg von Anker zu Anker // 8.8.6-osm.151
-      List<Strecke.ElementInfo>? letzte = null; // Elementrichtungen des letzten gefundenen Ankers // 8.8.6-osm.151
-      BegradigungAnker? letzterAnker = null; // 8.8.6-osm.151
-      foreach (var (bst, sig) in anker) // 8.8.6-osm.151
+      //// 1. Weg von Anker zu Anker // 8.8.6-osm.151 // 8.8.6-osm.153
+      //List<Strecke.ElementInfo>? letzte = null; // Elementrichtungen des letzten gefundenen Ankers // 8.8.6-osm.151 // 8.8.6-osm.153
+      //BegradigungAnker? letzterAnker = null; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //foreach (var (bst, sig) in anker) // 8.8.6-osm.151 // 8.8.6-osm.153
+      //{ // 8.8.6-osm.153
+      //if (string.IsNullOrWhiteSpace(sig)) // 8.8.6-osm.151 // 8.8.6-osm.153
+      //continue; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //var a = new BegradigungAnker { Betriebsstelle = bst ?? "", Signal = sig }; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //if (ergebnis.Anker.Count > 0 && Schluessel(ergebnis.Anker[^1].Betriebsstelle, ergebnis.Anker[^1].Signal) == Schluessel(a.Betriebsstelle, a.Signal)) // 8.8.6-osm.151 // 8.8.6-osm.153
+      //continue; // gleiches Signal zweimal hintereinander // 8.8.6-osm.151 // 8.8.6-osm.153
+      //ergebnis.Anker.Add(a); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //if (!signale.TryGetValue(Schluessel(a.Betriebsstelle, a.Signal), out var ziele)) // 8.8.6-osm.151 // 8.8.6-osm.153
+      //{ // 8.8.6-osm.153
+      //ergebnis.Meldungen.Add($"Signal {a.Betriebsstelle} {a.Signal} nicht im Streckennetz"); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //continue; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //} // 8.8.6-osm.153
+      //a.Gefunden = true; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //if (letzte == null) // erster Anker: Weg beginnt hier // 8.8.6-osm.151 // 8.8.6-osm.153
+      //{ // 8.8.6-osm.153
+      //FuegeAn(ergebnis, new List<Strecke.ElementInfo> { ziele[0] }, false); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //a.S = ergebnis.Laenge; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //letzte = new List<Strecke.ElementInfo> { ziele[0] }; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //letzterAnker = a; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //continue; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //} // 8.8.6-osm.153
+      //var pfad = SuchePfad(letzte, ziele); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //if (pfad == null) // 8.8.6-osm.151 // 8.8.6-osm.153
+      //{ // 8.8.6-osm.153
+      //ergebnis.Meldungen.Add($"kein Weg von {letzterAnker?.Betriebsstelle} {letzterAnker?.Signal} nach {a.Betriebsstelle} {a.Signal} (Richtungswechsel?), neues Teilstueck"); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //FuegeAn(ergebnis, new List<Strecke.ElementInfo> { ziele[0] }, true); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //letzte = new List<Strecke.ElementInfo> { ziele[0] }; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //} // 8.8.6-osm.153
+      //else // 8.8.6-osm.151 // 8.8.6-osm.153
+      //{ // 8.8.6-osm.153
+      //FuegeAn(ergebnis, pfad, false); // 8.8.6-osm.151 // 8.8.6-osm.153
+      //letzte = new List<Strecke.ElementInfo> { pfad[^1] }; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //} // 8.8.6-osm.153
+      //a.S = ergebnis.Laenge; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //letzterAnker = a; // 8.8.6-osm.151 // 8.8.6-osm.153
+      //} // 8.8.6-osm.153
+      // 1. Weg von Anker zu Anker; ein Anker = alle Signale eines Fahrplaneintrags (Alternativen, z. B. Gleis 2 oder 3) // 8.8.6-osm.153
+      List<Strecke.ElementInfo>? letzte = null; // Kandidaten des letzten gefundenen Ankers // 8.8.6-osm.153
+      BegradigungAnker? letzterAnker = null; // 8.8.6-osm.153
+      BegradigungAnker? offenerAnker = null; // Anker am Anfang eines Teilstuecks, Lage folgt mit dem naechsten Pfad // 8.8.6-osm.153
+      bool neuesStueck = false; // 8.8.6-osm.153
+      var signalVon = new Dictionary<Strecke.ElementInfo, string>(); // Kandidat -> Signalname // 8.8.6-osm.153
+      foreach (var gruppe in anker) // 8.8.6-osm.153
       {
-        if (string.IsNullOrWhiteSpace(sig)) // 8.8.6-osm.151
-          continue; // 8.8.6-osm.151
-        var a = new BegradigungAnker { Betriebsstelle = bst ?? "", Signal = sig }; // 8.8.6-osm.151
-        if (ergebnis.Anker.Count > 0 && Schluessel(ergebnis.Anker[^1].Betriebsstelle, ergebnis.Anker[^1].Signal) == Schluessel(a.Betriebsstelle, a.Signal)) // 8.8.6-osm.151
-          continue; // gleiches Signal zweimal hintereinander // 8.8.6-osm.151
-        ergebnis.Anker.Add(a); // 8.8.6-osm.151
-        if (!signale.TryGetValue(Schluessel(a.Betriebsstelle, a.Signal), out var ziele)) // 8.8.6-osm.151
+        var sigs = gruppe.Where(g => !string.IsNullOrWhiteSpace(g.Signal)).ToList(); // 8.8.6-osm.153
+        if (sigs.Count == 0) // 8.8.6-osm.153
+          continue; // 8.8.6-osm.153
+        var a = new BegradigungAnker { Betriebsstelle = sigs[0].Betriebsstelle ?? "", Signal = string.Join("/", sigs.Select(g => g.Signal.Trim())) }; // 8.8.6-osm.153
+        if (ergebnis.Anker.Count > 0 && ergebnis.Anker[^1].Betriebsstelle == a.Betriebsstelle && ergebnis.Anker[^1].Signal == a.Signal) // 8.8.6-osm.153
+          continue; // gleicher Eintrag zweimal hintereinander // 8.8.6-osm.153
+        ergebnis.Anker.Add(a); // 8.8.6-osm.153
+        var ziele = new List<Strecke.ElementInfo>(); // 8.8.6-osm.153
+        foreach (var (bst, sig) in sigs) // 8.8.6-osm.153
+          if (signale.TryGetValue(Schluessel(bst, sig), out var l)) // 8.8.6-osm.153
+            foreach (var ei in l) // 8.8.6-osm.153
+            {
+              ziele.Add(ei); // 8.8.6-osm.153
+              signalVon[ei] = sig.Trim(); // 8.8.6-osm.153
+            }
+        if (ziele.Count == 0) // 8.8.6-osm.153
         {
-          ergebnis.Meldungen.Add($"Signal {a.Betriebsstelle} {a.Signal} nicht im Streckennetz"); // 8.8.6-osm.151
-          continue; // 8.8.6-osm.151
+          ergebnis.Meldungen.Add($"Signal {a.Betriebsstelle} {a.Signal} nicht im Streckennetz"); // 8.8.6-osm.153
+          continue; // 8.8.6-osm.153
         }
-        a.Gefunden = true; // 8.8.6-osm.151
-        if (letzte == null) // erster Anker: Weg beginnt hier // 8.8.6-osm.151
+        a.Gefunden = true; // 8.8.6-osm.153
+        if (letzte == null) // erster Anker: Weg beginnt hier // 8.8.6-osm.153
         {
-          FuegeAn(ergebnis, new List<Strecke.ElementInfo> { ziele[0] }, false); // 8.8.6-osm.151
-          a.S = ergebnis.Laenge; // 8.8.6-osm.151
-          letzte = new List<Strecke.ElementInfo> { ziele[0] }; // 8.8.6-osm.151
-          letzterAnker = a; // 8.8.6-osm.151
-          continue; // 8.8.6-osm.151
+          letzte = ziele; // 8.8.6-osm.153
+          offenerAnker = letzterAnker = a; // 8.8.6-osm.153
+          continue; // 8.8.6-osm.153
         }
-        var pfad = SuchePfad(letzte, ziele); // 8.8.6-osm.151
-        if (pfad == null) // 8.8.6-osm.151
+        var pfad = SuchePfad(letzte, ziele); // 8.8.6-osm.153
+        if (pfad == null) // 8.8.6-osm.153
         {
-          ergebnis.Meldungen.Add($"kein Weg von {letzterAnker?.Betriebsstelle} {letzterAnker?.Signal} nach {a.Betriebsstelle} {a.Signal} (Richtungswechsel?), neues Teilstueck"); // 8.8.6-osm.151
-          FuegeAn(ergebnis, new List<Strecke.ElementInfo> { ziele[0] }, true); // 8.8.6-osm.151
-          letzte = new List<Strecke.ElementInfo> { ziele[0] }; // 8.8.6-osm.151
+          ergebnis.Meldungen.Add($"kein Weg von {letzterAnker?.Betriebsstelle} {letzterAnker?.Signal} nach {a.Betriebsstelle} {a.Signal} (Richtungswechsel?), neues Teilstueck"); // 8.8.6-osm.153
+          letzte = ziele; // 8.8.6-osm.153
+          offenerAnker = letzterAnker = a; // 8.8.6-osm.153
+          neuesStueck = ergebnis.Weg.Count > 0; // 8.8.6-osm.153
+          continue; // 8.8.6-osm.153
         }
-        else // 8.8.6-osm.151
+        int vorher = ergebnis.Weg.Count; // 8.8.6-osm.153
+        bool fortsetzung = !neuesStueck && vorher > 0 && ReferenceEquals(ergebnis.Weg[^1], pfad[0]); // 8.8.6-osm.153
+        FuegeAn(ergebnis, pfad, neuesStueck); // 8.8.6-osm.153
+        neuesStueck = false; // 8.8.6-osm.153
+        if (offenerAnker != null) // 8.8.6-osm.153
         {
-          FuegeAn(ergebnis, pfad, false); // 8.8.6-osm.151
-          letzte = new List<Strecke.ElementInfo> { pfad[^1] }; // 8.8.6-osm.151
+          int idx = fortsetzung ? vorher - 1 : vorher; // 8.8.6-osm.153
+          offenerAnker.S = ergebnis.WegS[idx]; // 8.8.6-osm.153
+          offenerAnker.Treffer = signalVon.TryGetValue(pfad[0], out var t0) ? t0 : ""; // 8.8.6-osm.153
+          offenerAnker.Km = pfad[0].Km; // 8.8.6-osm.153
+          offenerAnker = null; // 8.8.6-osm.153
         }
-        a.S = ergebnis.Laenge; // 8.8.6-osm.151
-        letzterAnker = a; // 8.8.6-osm.151
+        a.S = ergebnis.Laenge; // 8.8.6-osm.153
+        a.Treffer = signalVon.TryGetValue(pfad[^1], out var t1) ? t1 : ""; // 8.8.6-osm.153
+        a.Km = pfad[^1].Km; // 8.8.6-osm.153
+        letzte = new List<Strecke.ElementInfo> { pfad[^1] }; // 8.8.6-osm.153
+        letzterAnker = a; // 8.8.6-osm.153
       }
       ergebnis.MsWeg = sw.ElapsedMilliseconds; // 8.8.6-osm.151
       if (ergebnis.Weg.Count < 2) // 8.8.6-osm.151

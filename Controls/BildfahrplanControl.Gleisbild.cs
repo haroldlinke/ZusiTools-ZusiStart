@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.152 (2026-12-16) - Fahrplandatei ueber den geladenen Fahrplan bestimmen (FullPath war leer)
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.153 (2026-12-16) - Signale eines Fahrplaneintrags als Alternativen, Log mit Streckenkm
+// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.152 (2026-12-16) - Fahrplandatei ueber den geladenen Fahrplan bestimmen (FullPath war leer)
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Gleisbild-Band Stufe 1+2: Weg des Bezugszugs im Streckennetz bestimmen und Gleise begradigen (zunaechst nur Auswertung im Log)
 using System;
 using System.Collections.Generic;
@@ -43,14 +44,19 @@ namespace ZusiStart.Controls
       _gbWeg = null; // 8.8.6-osm.151
 
       // Fahrplansignale in Fahrplanreihenfolge // 8.8.6-osm.151
-      var anker = new List<(string, string)>(); // 8.8.6-osm.151
+      //var anker = new List<(string, string)>(); // 8.8.6-osm.151 // 8.8.6-osm.153
+      var anker = new List<IReadOnlyList<(string, string)>>(); // je Eintrag alle Signale = Alternativen (z. B. Gleis 2 oder 3) // 8.8.6-osm.153
       foreach (var e in zug.FahrplanEintraege) // 8.8.6-osm.151
       {
         if (e.FahrplanSignalEintraege == null) // 8.8.6-osm.151
           continue; // 8.8.6-osm.151
+        var gruppe = new List<(string, string)>(); // 8.8.6-osm.153
         foreach (var s in e.FahrplanSignalEintraege) // 8.8.6-osm.151
           if (!string.IsNullOrWhiteSpace(s?.FahrplanSignal)) // 8.8.6-osm.151
-            anker.Add((e.Bestrst, s.FahrplanSignal)); // 8.8.6-osm.151
+            //anker.Add((e.Bestrst, s.FahrplanSignal)); // 8.8.6-osm.151 // 8.8.6-osm.153
+            gruppe.Add((e.Bestrst, s.FahrplanSignal)); // 8.8.6-osm.153
+        if (gruppe.Count > 0) // 8.8.6-osm.153
+          anker.Add(gruppe); // 8.8.6-osm.153
       }
       var stationKm = (_kmModus ? stations : new List<StationPoint>()).Select(st => (st.Name, st.Strecke)).ToList(); // zum Vergleich im Log // 8.8.6-osm.151
 
@@ -144,7 +150,10 @@ namespace ZusiStart.Controls
         weg0 ??= a.S; // 8.8.6-osm.151
         var st = stationKm.FirstOrDefault(s => s.Name == a.Betriebsstelle); // 8.8.6-osm.151
         string vergleich = st.Name != null && bfp0 != null ? $", Buchfahrplan {st.Strecke - bfp0.Value:0.000} km" : ""; // 8.8.6-osm.151
-        _log.Info($"Bildfahrplan Gleisbild:   {a.Betriebsstelle} {a.Signal}: {(a.S - weg0.Value) / 1000:0.000} km{vergleich}"); // 8.8.6-osm.151
+        //_log.Info($"Bildfahrplan Gleisbild:   {a.Betriebsstelle} {a.Signal}: {(a.S - weg0.Value) / 1000:0.000} km{vergleich}"); // 8.8.6-osm.151 // 8.8.6-osm.153
+        string treffer = a.Signal.Contains('/') && a.Treffer.Length > 0 ? $" (an {a.Treffer})" : ""; // 8.8.6-osm.153
+        string km = double.IsNaN(a.Km) ? "" : $", Streckenkm {a.Km:0.000}"; // 8.8.6-osm.153
+        _log.Info($"Bildfahrplan Gleisbild:   {a.Betriebsstelle} {a.Signal}{treffer}: {(a.S - weg0.Value) / 1000:0.000} km{km}{vergleich}"); // 8.8.6-osm.153
       }
       // seitliche Lage der Nachbargleise grob verteilt (fuer die Hoehe des Bands in Stufe 3) // 8.8.6-osm.151
       var gruppen = weg.Elemente.Where(e => e.Art == BegradigtArt.Nah) // 8.8.6-osm.151
