@@ -1,4 +1,5 @@
-﻿// begradigung.cs - Version: 8.8.6-osm.154 (2026-12-16) - Abzweig mit Richtung entlang des Weges (fuer den Stummel im Gleisbild)
+﻿// begradigung.cs - Version: 8.8.6-osm.155 (2026-12-16) - Spurplan: geglaettete Achse mit Bogenausgleich, Wegelemente mit seitlichem Abstand (ProjiziereGeglaettet)
+// begradigung.cs - Version: 8.8.6-osm.154 (2026-12-16) - Abzweig mit Richtung entlang des Weges (fuer den Stummel im Gleisbild)
 // begradigung.cs - Version: 8.8.6-osm.153 (2026-12-16) - alle Signale eines Fahrplaneintrags als Alternativen (keine Luecken mehr bei Gleis 2/3), Treffer und Streckenkm je Anker
 // begradigung.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Weg eines Zuges durch das Streckennetz bestimmen und die Gleise daneben "begradigen" (Lage entlang des Weges und seitlicher Abstand) fuer das Gleisbild-Band im Bildfahrplan
 //
@@ -222,7 +223,8 @@ namespace ZusiCLIProject.Routegraph2
 
       // 2. Projektion der Gleise neben dem Weg // 8.8.6-osm.151
       sw.Restart(); // 8.8.6-osm.151
-      Projiziere(netz, ergebnis, seitlich); // 8.8.6-osm.151
+      //Projiziere(netz, ergebnis, seitlich); // 8.8.6-osm.151 // 8.8.6-osm.155
+      ProjiziereGeglaettet(netz, ergebnis, seitlich); // Spurplan: geglaettete Achse, Bogenausgleich // 8.8.6-osm.155
       ergebnis.MsProjektion = sw.ElapsedMilliseconds; // 8.8.6-osm.151
       return ergebnis; // 8.8.6-osm.151
     }
@@ -384,6 +386,142 @@ namespace ZusiCLIProject.Routegraph2
           }
         }
       w.Abzweige.Sort((a, b) => a.S.CompareTo(b.S)); // 8.8.6-osm.151
+    }
+
+    // 8.8.6-osm.155: Spurplan-Darstellung. Achse = ueber +-glaettung m gemittelter Weg (das Durchgangsgleis bleibt gerade, der Zug darf im // 8.8.6-osm.155
+    // Bahnhof auf ein Parallelgleis wechseln). Der Versatz der gemittelten Achse in Boegen wird ausgeglichen: Median der seitlichen Lage // 8.8.6-osm.155
+    // des Weges ueber +-ausgleich m wird von allen Abstaenden abgezogen. Auch die Elemente des Weges bekommen so einen seitlichen Abstand. // 8.8.6-osm.155
+    private static void ProjiziereGeglaettet(Streckennetz netz, BegradigterWeg w, double seitlich, double glaettung = 150, double ausgleich = 400) // 8.8.6-osm.155
+    {
+      int n = w.Weg.Count; // 8.8.6-osm.155
+      var px = new double[n + 1]; var py = new double[n + 1]; var ps = new double[n + 1]; // 8.8.6-osm.155
+      (px[0], py[0]) = Anfang(w.Weg[0]); // 8.8.6-osm.155
+      ps[0] = w.WegS[0] - Laenge(w.Weg[0].ParentBuffer); // 8.8.6-osm.155
+      for (int i = 0; i < n; i++) // 8.8.6-osm.155
+      {
+        (px[i + 1], py[i + 1]) = Ende(w.Weg[i]); // 8.8.6-osm.155
+        ps[i + 1] = w.WegS[i]; // 8.8.6-osm.155
+      }
+      // gleitender Mittelwert nach S // 8.8.6-osm.155
+      var ax = new double[n + 1]; var ay = new double[n + 1]; // 8.8.6-osm.155
+      double sx = 0, sy = 0; // 8.8.6-osm.155
+      int lo = 0, hi = -1; // 8.8.6-osm.155
+      for (int i = 0; i <= n; i++) // 8.8.6-osm.155
+      {
+        while (hi + 1 <= n && ps[hi + 1] <= ps[i] + glaettung) { hi++; sx += px[hi]; sy += py[hi]; } // 8.8.6-osm.155
+        while (ps[lo] < ps[i] - glaettung) { sx -= px[lo]; sy -= py[lo]; lo++; } // 8.8.6-osm.155
+        int anz = hi - lo + 1; // 8.8.6-osm.155
+        ax[i] = sx / anz; ay[i] = sy / anz; // 8.8.6-osm.155
+      }
+
+      double rand = seitlich + 20; // Suchradius (vor dem Ausgleich) // 8.8.6-osm.155
+      var stuecke = new List<WegStueck>(); // 8.8.6-osm.155
+      var raster = new Dictionary<(long, long), List<int>>(); // 8.8.6-osm.155
+      double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue; // 8.8.6-osm.155
+      for (int i = 0; i < n; i++) // 8.8.6-osm.155
+      {
+        double x0 = ax[i], y0 = ay[i], x1 = ax[i + 1], y1 = ay[i + 1]; // 8.8.6-osm.155
+        int idx = stuecke.Count; // 8.8.6-osm.155
+        stuecke.Add(new WegStueck(x0, y0, x1, y1, ps[i], ps[i + 1] - ps[i])); // 8.8.6-osm.155
+        for (long cx = Zellnr(Math.Min(x0, x1) - rand); cx <= Zellnr(Math.Max(x0, x1) + rand); cx++) // 8.8.6-osm.155
+          for (long cy = Zellnr(Math.Min(y0, y1) - rand); cy <= Zellnr(Math.Max(y0, y1) + rand); cy++) // 8.8.6-osm.155
+          {
+            if (!raster.TryGetValue((cx, cy), out var liste)) // 8.8.6-osm.155
+              raster[(cx, cy)] = liste = new List<int>(); // 8.8.6-osm.155
+            liste.Add(idx); // 8.8.6-osm.155
+          }
+        minX = Math.Min(minX, Math.Min(x0, x1)); maxX = Math.Max(maxX, Math.Max(x0, x1)); // 8.8.6-osm.155
+        minY = Math.Min(minY, Math.Min(y0, y1)); maxY = Math.Max(maxY, Math.Max(y0, y1)); // 8.8.6-osm.155
+      }
+
+      (double S, double D, int K)? Naechstes(double qx, double qy) // 8.8.6-osm.155
+      {
+        if (!raster.TryGetValue((Zellnr(qx), Zellnr(qy)), out var kand)) // 8.8.6-osm.155
+          return null; // 8.8.6-osm.155
+        double best = double.MaxValue; // 8.8.6-osm.155
+        (double S, double D, int K)? res = null; // 8.8.6-osm.155
+        foreach (int k in kand) // 8.8.6-osm.155
+        {
+          var st = stuecke[k]; // 8.8.6-osm.155
+          double vx = st.BX - st.AX, vy = st.BY - st.AY; // 8.8.6-osm.155
+          double l2 = vx * vx + vy * vy; // 8.8.6-osm.155
+          double t = l2 > 0 ? ((qx - st.AX) * vx + (qy - st.AY) * vy) / l2 : 0; // 8.8.6-osm.155
+          t = Math.Max(0, Math.Min(1, t)); // 8.8.6-osm.155
+          double fx = st.AX + t * vx, fy = st.AY + t * vy; // 8.8.6-osm.155
+          double abst = Math.Sqrt((qx - fx) * (qx - fx) + (qy - fy) * (qy - fy)); // 8.8.6-osm.155
+          if (abst >= best || abst > rand) // 8.8.6-osm.155
+            continue; // 8.8.6-osm.155
+          best = abst; // 8.8.6-osm.155
+          double kreuz = vx * (qy - st.AY) - vy * (qx - st.AX); // > 0: links // 8.8.6-osm.155
+          res = (st.S0 + t * st.L, kreuz >= 0 ? abst : -abst, k); // 8.8.6-osm.155
+        }
+        return res; // 8.8.6-osm.155
+      }
+
+      // Ausgleich: Median der seitlichen Lage des Weges ueber +-ausgleich m // 8.8.6-osm.155
+      var wegD = new double[n + 1]; // 8.8.6-osm.155
+      for (int i = 0; i <= n; i++) // 8.8.6-osm.155
+        wegD[i] = Naechstes(px[i], py[i])?.D ?? 0; // 8.8.6-osm.155
+      var bias = new double[n + 1]; // 8.8.6-osm.155
+      var fenster = new List<double>(); // 8.8.6-osm.155
+      lo = 0; hi = -1; // 8.8.6-osm.155
+      for (int i = 0; i <= n; i++) // 8.8.6-osm.155
+      {
+        while (hi + 1 <= n && ps[hi + 1] <= ps[i] + ausgleich) hi++; // 8.8.6-osm.155
+        while (ps[lo] < ps[i] - ausgleich) lo++; // 8.8.6-osm.155
+        fenster.Clear(); // 8.8.6-osm.155
+        for (int j = lo; j <= hi; j++) // 8.8.6-osm.155
+          fenster.Add(wegD[j]); // 8.8.6-osm.155
+        fenster.Sort(); // 8.8.6-osm.155
+        bias[i] = fenster[fenster.Count / 2]; // 8.8.6-osm.155
+      }
+      double Bias(double sPos) // 8.8.6-osm.155
+      {
+        int k = Array.BinarySearch(ps, sPos); // 8.8.6-osm.155
+        if (k >= 0) return bias[k]; // 8.8.6-osm.155
+        k = ~k; // 8.8.6-osm.155
+        if (k <= 0) return bias[0]; // 8.8.6-osm.155
+        if (k > n) return bias[n]; // 8.8.6-osm.155
+        double f = ps[k] > ps[k - 1] ? (sPos - ps[k - 1]) / (ps[k] - ps[k - 1]) : 0; // 8.8.6-osm.155
+        return bias[k - 1] + f * (bias[k] - bias[k - 1]); // 8.8.6-osm.155
+      }
+      (double S, double D, int K)? Lage(double qx, double qy) // ausgeglichen, null = zu weit weg // 8.8.6-osm.155
+      {
+        var r = Naechstes(qx, qy); // 8.8.6-osm.155
+        if (r == null) return null; // 8.8.6-osm.155
+        double d = r.Value.D - Bias(r.Value.S); // 8.8.6-osm.155
+        return Math.Abs(d) > seitlich ? null : (r.Value.S, d, r.Value.K); // 8.8.6-osm.155
+      }
+
+      var wegElemente = new HashSet<Strecke.Element>(w.Weg.Select(ei => ei.ParentBuffer)); // 8.8.6-osm.155
+      foreach (var kv in netz) // 8.8.6-osm.155
+        foreach (var e in kv.Value.Streckenelemente) // 8.8.6-osm.155
+        {
+          bool aufWeg = wegElemente.Contains(e); // 8.8.6-osm.155
+          if (!aufWeg && e.HasFunktion(Strecke.Element.Elementfunktion.KeineGleisfunktion)) // 8.8.6-osm.155
+            continue; // 8.8.6-osm.155
+          var (gx, gy) = Global(e, e.GreenLocation); // 8.8.6-osm.155
+          var (bx, by) = Global(e, e.BlueLocation); // 8.8.6-osm.155
+          if (Math.Max(gx, bx) < minX - rand || Math.Min(gx, bx) > maxX + rand || Math.Max(gy, by) < minY - rand || Math.Min(gy, by) > maxY + rand) // 8.8.6-osm.155
+            continue; // 8.8.6-osm.155
+          var pg = Lage(gx, gy); // 8.8.6-osm.155
+          var pb = Lage(bx, by); // 8.8.6-osm.155
+          if (pg != null && pb != null) // 8.8.6-osm.155
+          {
+            w.Elemente.Add(new BegradigtesElement { Element = e, Art = aufWeg ? BegradigtArt.Weg : BegradigtArt.Nah, S1 = pg.Value.S, D1 = pg.Value.D, S2 = pb.Value.S, D2 = pb.Value.D }); // 8.8.6-osm.155
+          }
+          else if (!aufWeg && (pg != null || pb != null)) // Abzweig // 8.8.6-osm.155
+          {
+            var nah = (pg ?? pb)!.Value; // 8.8.6-osm.155
+            var st = stuecke[nah.K]; // 8.8.6-osm.155
+            double fx = pg == null ? gx : bx, fy = pg == null ? gy : by; // fernes Ende // 8.8.6-osm.155
+            double nx = pg == null ? bx : gx, ny = pg == null ? by : gy; // nahes Ende // 8.8.6-osm.155
+            int seite = (st.BX - st.AX) * (fy - ny) - (st.BY - st.AY) * (fx - nx) >= 0 ? 1 : -1; // 8.8.6-osm.155
+            int richtung = (fx - nx) * (st.BX - st.AX) + (fy - ny) * (st.BY - st.AY) >= 0 ? 1 : -1; // 8.8.6-osm.155
+            w.Abzweige.Add(new BegradigterAbzweig { S = nah.S, D = nah.D, Seite = seite, Richtung = richtung }); // 8.8.6-osm.155
+          }
+        }
+      w.Abzweige.Sort((a, b) => a.S.CompareTo(b.S)); // 8.8.6-osm.155
     }
 
     private static long Zellnr(double v) => (long)Math.Floor(v / Zelle); // 8.8.6-osm.151
