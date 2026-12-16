@@ -1,4 +1,8 @@
 ﻿
+8.8.6.146 - 16.12.2026
+Neu:
+- Bildfahrplan: Die neue Schaltfläche "Exportieren ..." speichert den ganzen Bildfahrplan als PDF (A4 quer, A3 quer oder in Originalgröße) oder als PNG- bzw. JPG-Bild.
+
 8.8.6.145 - 16.12.2026
 Neu:
 - Bildfahrplan:
