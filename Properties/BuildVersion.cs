@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.153 (2026-12-16) - Gleisbild: Signale eines Fahrplaneintrags als Alternativen
+﻿// BuildVersion.cs - Version: 8.8.6-osm.154 (2026-12-16) - Bildfahrplan: Gleisbild-Band zeichnen
+// BuildVersion.cs - Version: 8.8.6-osm.153 (2026-12-16) - Gleisbild: Signale eines Fahrplaneintrags als Alternativen
 // BuildVersion.cs - Version: 8.8.6-osm.152 (2026-12-16) - Gleisbild: Fahrplandatei korrekt bestimmen
 // BuildVersion.cs - Version: 8.8.6-osm.151 (2026-12-16) - Bildfahrplan: Gleisbild-Band Stufe 1+2 (Weg und Begradigung, Log)
 // BuildVersion.cs - Version: 8.8.6-osm.150 (2026-12-16) - Bildfahrplan: Gleisschemalinie
@@ -135,7 +136,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.150"; // 8.8.6-osm.150 // 8.8.6-osm.151
     //public const string Text = "8.8.6.151"; // 8.8.6-osm.151 // 8.8.6-osm.152
     //public const string Text = "8.8.6.152"; // 8.8.6-osm.152 // 8.8.6-osm.153
-    public const string Text = "8.8.6.153"; // 8.8.6-osm.153
+    //public const string Text = "8.8.6.153"; // 8.8.6-osm.153 // 8.8.6-osm.154
+    public const string Text = "8.8.6.154"; // 8.8.6-osm.154
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -190,6 +192,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.150 // 8.8.6-osm.151
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.151 // 8.8.6-osm.152
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.152 // 8.8.6-osm.153
-    public const string Datum = "2026-12-16"; // 8.8.6-osm.153
+    //public const string Datum = "2026-12-16"; // 8.8.6-osm.153 // 8.8.6-osm.154
+    public const string Datum = "2026-12-16"; // 8.8.6-osm.154
   }
 }

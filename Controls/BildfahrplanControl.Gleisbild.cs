@@ -1,10 +1,13 @@
-﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.153 (2026-12-16) - Signale eines Fahrplaneintrags als Alternativen, Log mit Streckenkm
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.154 (2026-12-16) - Stufe 3: Gleisbild-Band zeichnen (Weg, Nachbargleise, Abzweige), neu zeichnen nach der Berechnung
+// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.153 (2026-12-16) - Signale eines Fahrplaneintrags als Alternativen, Log mit Streckenkm
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.152 (2026-12-16) - Fahrplandatei ueber den geladenen Fahrplan bestimmen (FullPath war leer)
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Gleisbild-Band Stufe 1+2: Weg des Bezugszugs im Streckennetz bestimmen und Gleise begradigen (zunaechst nur Auswertung im Log)
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Controls; // 8.8.6-osm.154
+using System.Windows.Media; // 8.8.6-osm.154
 using ZusiCLIProject.Routegraph2;
 using ZusiKlassenLib;
 using ZusiKlassenLib.Fahrplan;
@@ -22,6 +25,10 @@ namespace ZusiStart.Controls
 
     private string _gbSchluessel; // Fahrplan + Zug des berechneten Gleisbilds // 8.8.6-osm.151
     private BegradigterWeg _gbWeg; // Ergebnis fuer Stufe 3 (Zeichnen) // 8.8.6-osm.151
+    private string _gbStatus; // Hinweis im Band, solange kein Gleisbild da ist // 8.8.6-osm.154
+    private const double GbZeile = 90; // Hoehe des Bands (Pixel) // 8.8.6-osm.154
+    private const double GbSeitlich = 30; // m links/rechts des Weges, die im Band Platz haben // 8.8.6-osm.154
+    private double GbPlatz => E.GleisbildZeigen ? GbZeile : 0; // 8.8.6-osm.154
 
     // beim Zeichnen des Bildfahrplans: Gleisbild im Hintergrund berechnen (einmal je Zug) // 8.8.6-osm.151
     private void GleisbildAnstossen(Zug zug, List<StationPoint> stations) // 8.8.6-osm.151
@@ -34,6 +41,9 @@ namespace ZusiStart.Controls
       if (string.IsNullOrEmpty(fpn) || !System.IO.File.Exists(fpn)) // 8.8.6-osm.151
       {
         _log.Info($"Bildfahrplan Gleisbild: Fahrplandatei von {ZugAnzeigeName(zug)} nicht gefunden ({fpn})"); // 8.8.6-osm.151
+        _gbWeg = null; // 8.8.6-osm.154
+        _gbSchluessel = null; // 8.8.6-osm.154
+        _gbStatus = "Gleisbild: Fahrplandatei nicht gefunden"; // 8.8.6-osm.154
         return; // 8.8.6-osm.151
       }
       string zugName = ZugAnzeigeName(zug); // 8.8.6-osm.151
@@ -42,6 +52,7 @@ namespace ZusiStart.Controls
         return; // schon berechnet oder in Arbeit // 8.8.6-osm.151
       _gbSchluessel = schluessel; // 8.8.6-osm.151
       _gbWeg = null; // 8.8.6-osm.151
+      _gbStatus = "Gleisbild wird berechnet ..."; // 8.8.6-osm.154
 
       // Fahrplansignale in Fahrplanreihenfolge // 8.8.6-osm.151
       //var anker = new List<(string, string)>(); // 8.8.6-osm.151 // 8.8.6-osm.153
@@ -67,21 +78,125 @@ namespace ZusiStart.Controls
           var sw = System.Diagnostics.Stopwatch.StartNew(); // 8.8.6-osm.151
           var netz = HoleNetz(fpn); // 8.8.6-osm.151
           long msNetz = sw.ElapsedMilliseconds; // 8.8.6-osm.151
-          if (netz == null) // 8.8.6-osm.151
-            return; // 8.8.6-osm.151
-          var weg = Begradigung.Ermittle(netz, anker); // 8.8.6-osm.151
-          SchreibeGleisbildLog(zugName, weg, anker.Count, stationKm, msNetz); // 8.8.6-osm.151
+          //if (netz == null) // 8.8.6-osm.151 // 8.8.6-osm.154
+          //  return; // 8.8.6-osm.151 // 8.8.6-osm.154
+          //var weg = Begradigung.Ermittle(netz, anker); // 8.8.6-osm.151 // 8.8.6-osm.154
+          //SchreibeGleisbildLog(zugName, weg, anker.Count, stationKm, msNetz); // 8.8.6-osm.151 // 8.8.6-osm.154
+          BegradigterWeg weg = null; // 8.8.6-osm.154
+          string status = "Gleisbild: Streckennetz des Fahrplans nicht geladen"; // 8.8.6-osm.154
+          if (netz != null) // 8.8.6-osm.154
+          {
+            weg = Begradigung.Ermittle(netz, anker, GbSeitlich); // 8.8.6-osm.154
+            SchreibeGleisbildLog(zugName, weg, anker.Count, stationKm, msNetz); // 8.8.6-osm.154
+            status = weg.Weg.Count < 2 ? "Gleisbild: kein Weg des Zuges im Streckennetz gefunden" : null; // 8.8.6-osm.154
+            if (weg.Weg.Count < 2) // 8.8.6-osm.154
+              weg = null; // 8.8.6-osm.154
+          }
           Dispatcher.BeginInvoke(new Action(() => // 8.8.6-osm.151
           {
-            if (_gbSchluessel == schluessel) // 8.8.6-osm.151
-              _gbWeg = weg; // 8.8.6-osm.151
+            if (_gbSchluessel != schluessel) // 8.8.6-osm.154
+              return; // inzwischen anderer Zug // 8.8.6-osm.154
+            _gbWeg = weg; // 8.8.6-osm.151
+            _gbStatus = status; // 8.8.6-osm.154
+            RenderBildfahrplan(fullPlan: ChkFullPlan.IsChecked == true); // Band mit dem Ergebnis neu zeichnen // 8.8.6-osm.154
           }));
         }
         catch (Exception ex) // 8.8.6-osm.151
         {
           _log.Error($"Bildfahrplan Gleisbild: {ex}"); // 8.8.6-osm.151
+          Dispatcher.BeginInvoke(new Action(() => { if (_gbSchluessel == schluessel) _gbStatus = "Gleisbild: Fehler bei der Berechnung (siehe Log)"; })); // 8.8.6-osm.154
         }
       });
+    }
+
+    // Band ueber der Gleisschemalinie: Weg als Gerade in der Mitte, Nachbargleise nach seitlichem Abstand (oben = links in Fahrtrichtung), // 8.8.6-osm.154
+    // Abzweige als kurze Stummel. Entlang der Strecke zwischen den Halten (letztes Fahrplansignal je Station) an die Stationsspalten angepasst. // 8.8.6-osm.154
+    private void ZeichneGleisbild(List<StationPoint> stations) // 8.8.6-osm.154
+    {
+      if (!E.GleisbildZeigen || stations.Count < 2) // 8.8.6-osm.154
+        return; // 8.8.6-osm.154
+      double top = TopOffset - (_kmModus ? KmZeile : 0) - GsPlatz - GbZeile; // 8.8.6-osm.154
+      double yMitte = top + GbZeile / 2; // 8.8.6-osm.154
+      double pxProM = (GbZeile / 2 - 4) / GbSeitlich; // 8.8.6-osm.154
+      double xMin = stations.Min(st => st.X), xMax = stations.Max(st => st.X); // 8.8.6-osm.154
+      Brush farbe = BildfahrplanEinstellungen.ZuPinsel(E.Gleisschemalinie?.Farbe ?? "#FF8040", Colors.Orange); // 8.8.6-osm.154
+      var weg = _gbWeg; // 8.8.6-osm.154
+
+      // Stuetzpunkte Lage auf dem Weg -> x der Station // 8.8.6-osm.154
+      var stuetz = new List<(double S, double X)>(); // 8.8.6-osm.154
+      if (weg != null) // 8.8.6-osm.154
+        foreach (var st in stations.OrderBy(st => st.X)) // 8.8.6-osm.154
+        {
+          var a = weg.Anker.LastOrDefault(an => an.Betriebsstelle == st.Name && !double.IsNaN(an.S)); // 8.8.6-osm.154
+          if (a != null && (stuetz.Count == 0 || (a.S > stuetz[^1].S && st.X > stuetz[^1].X))) // 8.8.6-osm.154
+            stuetz.Add((a.S, st.X)); // 8.8.6-osm.154
+        }
+      if (weg == null || stuetz.Count < 2) // 8.8.6-osm.154
+      {
+        var hinweis = new TextBlock { Text = _gbStatus ?? "Gleisbild: Stationen nicht auf dem Weg des Zuges gefunden", Foreground = Textfarbe, FontSize = 11, Opacity = 0.7 }; // 8.8.6-osm.154
+        Canvas.SetLeft(hinweis, xMin); // 8.8.6-osm.154
+        Canvas.SetTop(hinweis, yMitte - 8); // 8.8.6-osm.154
+        PlanCanvas.Children.Add(hinweis); // 8.8.6-osm.154
+        return; // 8.8.6-osm.154
+      }
+
+      double XvonS(double s) // stueckweise linear, ausserhalb mit der Steigung des Randabschnitts // 8.8.6-osm.154
+      {
+        int i = 1; // 8.8.6-osm.154
+        while (i < stuetz.Count - 1 && s > stuetz[i].S) // 8.8.6-osm.154
+          i++; // 8.8.6-osm.154
+        var (s0, x0) = stuetz[i - 1]; // 8.8.6-osm.154
+        var (s1, x1) = stuetz[i]; // 8.8.6-osm.154
+        return x0 + (s - s0) * (x1 - x0) / (s1 - s0); // 8.8.6-osm.154
+      }
+      double YvonD(double d) => yMitte - Math.Max(-GbSeitlich, Math.Min(GbSeitlich, d)) * pxProM; // 8.8.6-osm.154
+      bool Sichtbar(double x1, double x2) => Math.Min(x1, x2) >= xMin - 2 && Math.Max(x1, x2) <= xMax + 2; // 8.8.6-osm.154
+
+      // Nachbargleise und Abzweige in einer Geometrie (schnell, auch beim Export) // 8.8.6-osm.154
+      var geo = new StreamGeometry(); // 8.8.6-osm.154
+      int nGleise = 0, nAbzweige = 0; // 8.8.6-osm.154
+      using (var ctx = geo.Open()) // 8.8.6-osm.154
+      {
+        foreach (var e in weg.Elemente) // 8.8.6-osm.154
+        {
+          if (e.Art != BegradigtArt.Nah) // 8.8.6-osm.154
+            continue; // 8.8.6-osm.154
+          double x1 = XvonS(e.S1), x2 = XvonS(e.S2); // 8.8.6-osm.154
+          if (!Sichtbar(x1, x2)) // 8.8.6-osm.154
+            continue; // 8.8.6-osm.154
+          ctx.BeginFigure(new System.Windows.Point(x1, YvonD(e.D1)), false, false); // 8.8.6-osm.154
+          ctx.LineTo(new System.Windows.Point(x2, YvonD(e.D2)), true, false); // 8.8.6-osm.154
+          nGleise++; // 8.8.6-osm.154
+        }
+        var gezeichnet = new HashSet<(int, int, int)>(); // 8.8.6-osm.154
+        foreach (var ab in weg.Abzweige) // 8.8.6-osm.154
+        {
+          double x = XvonS(ab.S); // 8.8.6-osm.154
+          if (!Sichtbar(x, x) || !gezeichnet.Add(((int)Math.Round(x / 4), ab.Seite, ab.Richtung))) // 8.8.6-osm.154
+            continue; // mehrere Elemente desselben Abzweigs nur einmal // 8.8.6-osm.154
+          double y = YvonD(ab.D); // 8.8.6-osm.154
+          double ende = Math.Max(top + 1, Math.Min(top + GbZeile - 1, y - ab.Seite * 7)); // 8.8.6-osm.154
+          ctx.BeginFigure(new System.Windows.Point(x, y), false, false); // 8.8.6-osm.154
+          ctx.LineTo(new System.Windows.Point(x + ab.Richtung * 7, ende), true, false); // 8.8.6-osm.154
+          nAbzweige++; // 8.8.6-osm.154
+        }
+      }
+      geo.Freeze(); // 8.8.6-osm.154
+      PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geo, Stroke = farbe, StrokeThickness = 1, IsHitTestVisible = false }); // 8.8.6-osm.154
+
+      // Weg des Zuges = Gerade in der Mitte // 8.8.6-osm.154
+      double wx1 = Math.Max(xMin, XvonS(0)), wx2 = Math.Min(xMax, XvonS(weg.Laenge)); // 8.8.6-osm.154
+      if (wx2 > wx1) // 8.8.6-osm.154
+        PlanCanvas.Children.Add(new System.Windows.Shapes.Line { X1 = wx1, X2 = wx2, Y1 = yMitte, Y2 = yMitte, Stroke = farbe, StrokeThickness = Math.Max(2, E.Gleisschemalinie?.Breite ?? 2), IsHitTestVisible = false }); // 8.8.6-osm.154
+
+      // Tooltip fuer das ganze Band // 8.8.6-osm.154
+      var flaeche = new System.Windows.Shapes.Rectangle { Width = Math.Max(1, xMax - xMin), Height = GbZeile, Fill = Brushes.Transparent, // 8.8.6-osm.154
+        ToolTip = $"Gleisbild (begradigter Routegraph)\nWeg des Zuges {weg.Laenge / 1000:0.0} km als Gerade in der Mitte, " + // 8.8.6-osm.154
+                  $"Nachbargleise bis {GbSeitlich:0} m daneben (oben = links in Fahrtrichtung), Abzweige als kurze Striche.\n" + // 8.8.6-osm.154
+                  $"{nGleise} Gleiselemente, {nAbzweige} Abzweige" }; // 8.8.6-osm.154
+      Canvas.SetLeft(flaeche, xMin); // 8.8.6-osm.154
+      Canvas.SetTop(flaeche, top); // 8.8.6-osm.154
+      PlanCanvas.Children.Add(flaeche); // 8.8.6-osm.154
     }
 
     // voller Pfad der .fpn eines Zuges: ueber den geladenen Fahrplan, sonst aus dem Zusi-Pfad // 8.8.6-osm.152

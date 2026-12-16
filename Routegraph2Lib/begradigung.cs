@@ -1,4 +1,5 @@
-﻿// begradigung.cs - Version: 8.8.6-osm.153 (2026-12-16) - alle Signale eines Fahrplaneintrags als Alternativen (keine Luecken mehr bei Gleis 2/3), Treffer und Streckenkm je Anker
+﻿// begradigung.cs - Version: 8.8.6-osm.154 (2026-12-16) - Abzweig mit Richtung entlang des Weges (fuer den Stummel im Gleisbild)
+// begradigung.cs - Version: 8.8.6-osm.153 (2026-12-16) - alle Signale eines Fahrplaneintrags als Alternativen (keine Luecken mehr bei Gleis 2/3), Treffer und Streckenkm je Anker
 // begradigung.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Weg eines Zuges durch das Streckennetz bestimmen und die Gleise daneben "begradigen" (Lage entlang des Weges und seitlicher Abstand) fuer das Gleisbild-Band im Bildfahrplan
 //
 // Stufe 1: Weg = kuerzeste Verbindung im Elementgraphen von Fahrplansignal zu Fahrplansignal (in Fahrtrichtung).
@@ -45,6 +46,7 @@ namespace ZusiCLIProject.Routegraph2
     public double S { get; set; } // Lage entlang des Weges (m) // 8.8.6-osm.151
     public double D { get; set; } // seitlicher Abstand am nahen Ende (m) // 8.8.6-osm.151
     public int Seite { get; set; } // +1 = links, -1 = rechts (Richtung des fernen Endes) // 8.8.6-osm.151
+    public int Richtung { get; set; } = 1; // +1 = fernes Ende in Wegrichtung, -1 = entgegen // 8.8.6-osm.154
   }
 
   public class BegradigterWeg // 8.8.6-osm.151
@@ -375,7 +377,10 @@ namespace ZusiCLIProject.Routegraph2
             var st = stuecke[nah.K]; // 8.8.6-osm.151
             double fx = pg == null ? gx : bx, fy = pg == null ? gy : by; // fernes Ende // 8.8.6-osm.151
             int seite = (st.BX - st.AX) * (fy - st.AY) - (st.BY - st.AY) * (fx - st.AX) >= 0 ? 1 : -1; // 8.8.6-osm.151
-            w.Abzweige.Add(new BegradigterAbzweig { S = nah.S, D = nah.D, Seite = seite }); // 8.8.6-osm.151
+            //w.Abzweige.Add(new BegradigterAbzweig { S = nah.S, D = nah.D, Seite = seite }); // 8.8.6-osm.151 // 8.8.6-osm.154
+            double nx = pg == null ? bx : gx, ny = pg == null ? by : gy; // nahes Ende // 8.8.6-osm.154
+            int richtung = (fx - nx) * (st.BX - st.AX) + (fy - ny) * (st.BY - st.AY) >= 0 ? 1 : -1; // 8.8.6-osm.154
+            w.Abzweige.Add(new BegradigterAbzweig { S = nah.S, D = nah.D, Seite = seite, Richtung = richtung }); // 8.8.6-osm.154
           }
         }
       w.Abzweige.Sort((a, b) => a.S.CompareTo(b.S)); // 8.8.6-osm.151

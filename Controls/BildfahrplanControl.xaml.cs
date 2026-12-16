@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Gleisbild-Band Stufe 1+2 anstossen (BildfahrplanControl.Gleisbild.cs)
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Gleisbild-Band zeichnen (Platz ueber Gleisschemalinie und km)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Gleisbild-Band Stufe 1+2 anstossen (BildfahrplanControl.Gleisbild.cs)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (BildfahrplanControl.Gleisschema.cs), Gegengleis-Zeilen aus der km-Strecke gefiltert
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.149 (2026-12-16) - Zoomleiste einrichten (ZoomLeisteEinrichten)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.144 (2026-12-16) - getrennter Zoom horizontal (_ppmX) und vertikal (_ppm), Zoomleiste in BildfahrplanControl.Zoom.cs
@@ -902,6 +903,7 @@ namespace ZusiStart.Controls
       DrawStationLines(stations);
       DrawStationLabels(stations);
       ZeichneGleisschema(stations); // ein-/zweigleisige Abschnitte // 8.8.6-osm.150
+      ZeichneGleisbild(stations); // Gleisbild-Band (begradigter Routegraph) // 8.8.6-osm.154
       DrawTimeGrid();
 
       string selName = $"{SelectedZug.Gattung}{SelectedZug.Nummer}";
@@ -1078,7 +1080,8 @@ namespace ZusiStart.Controls
     private bool _kmModus = false; // Stationen und Abstaende aus dem Buchfahrplan // 8.8.6-osm.139
     private const double KmZeile = 18; // Hoehe der Zeile mit den km-Angaben // 8.8.6-osm.139
     //private double KmPlatz => _kmModus ? KmZeile : 0; // 8.8.6-osm.139 // 8.8.6-osm.150
-    private double KmPlatz => (_kmModus ? KmZeile : 0) + GsPlatz; // km-Angaben und Gleisschemalinie // 8.8.6-osm.150
+    //private double KmPlatz => (_kmModus ? KmZeile : 0) + GsPlatz; // km-Angaben und Gleisschemalinie // 8.8.6-osm.150 // 8.8.6-osm.154
+    private double KmPlatz => (_kmModus ? KmZeile : 0) + GsPlatz + GbPlatz; // km-Angaben, Gleisschemalinie und Gleisbild-Band // 8.8.6-osm.154
 
     // Stationen des zuletzt gezeichneten Bildfahrplans (vor der Stationsauswahl) // 8.8.6-osm.139
     public static List<string> LetzteStationen { get; private set; } = new List<string>(); // 8.8.6-osm.139
@@ -1283,6 +1286,7 @@ namespace ZusiStart.Controls
       if (_kmModus) // Platz fuer die km-Angaben // 8.8.6-osm.139
         noetig += KmZeile; // 8.8.6-osm.139
       noetig += GsPlatz; // Platz fuer die Gleisschemalinie // 8.8.6-osm.150
+      noetig += GbPlatz; // Platz fuer das Gleisbild-Band // 8.8.6-osm.154
       return noetig; // 8.8.6-osm.136
     }
 

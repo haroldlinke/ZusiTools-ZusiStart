@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Option Gleisbild-Band (Ansicht)
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Tooltip Gleisbild-Band
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Option Gleisbild-Band (Ansicht)
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (Ansicht), FplRglGgl (Experten)
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber-Linien und -Optionen
@@ -60,7 +61,8 @@ namespace ZusiStart.Controls
       Zeile(g, r++, "Gleisschemalinie", LinienFelder(_e.Gleisschemalinie)); // 8.8.6-osm.150
 
       Zeile(g, r++, "Gleisbild", // 8.8.6-osm.151
-        T(Haken("Gleisbild-Band (begradigter Routegraph) anzeigen", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt unter den Stationsnamen ein vereinfachtes Gleisbild: die gefahrene Strecke als Gerade, Nachbargleise daneben, Abzweige angedeutet. In Arbeit: zurzeit wird nur der Weg bestimmt und ins Log geschrieben.")); // 8.8.6-osm.151
+        //T(Haken("Gleisbild-Band (begradigter Routegraph) anzeigen", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt unter den Stationsnamen ein vereinfachtes Gleisbild: die gefahrene Strecke als Gerade, Nachbargleise daneben, Abzweige angedeutet. In Arbeit: zurzeit wird nur der Weg bestimmt und ins Log geschrieben.")); // 8.8.6-osm.151 // 8.8.6-osm.154
+        T(Haken("Gleisbild-Band (begradigter Routegraph) anzeigen", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt unter den Stationsnamen ein vereinfachtes Gleisbild: die gefahrene Strecke als Gerade, Nachbargleise daneben, Abzweige angedeutet. Grundlage sind die Streckenmodule des Fahrplans (wie im Routegraph).")); // 8.8.6-osm.154
 
       Zeile(g, r++, "Stundenlinien", LinienFelder(_e.Stundenlinie), // 8.8.6-osm.136
         //Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136 // 8.8.6-osm.138
