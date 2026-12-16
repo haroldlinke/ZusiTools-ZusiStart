@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.155 (2026-12-16) - Gleisbild als Spurplan: feste Spuren, Schraegen an Weichen, Hoehe nach Spuren, +-40 m
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.156 (2026-12-16) - Spurplan aus der Topologie, grosse Bahnhoefe als Rechteck mit Klick in den Routegraph
+// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.155 (2026-12-16) - Gleisbild als Spurplan: feste Spuren, Schraegen an Weichen, Hoehe nach Spuren, +-40 m
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.154 (2026-12-16) - Stufe 3: Gleisbild-Band zeichnen (Weg, Nachbargleise, Abzweige), neu zeichnen nach der Berechnung
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.153 (2026-12-16) - Signale eines Fahrplaneintrags als Alternativen, Log mit Streckenkm
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.152 (2026-12-16) - Fahrplandatei ueber den geladenen Fahrplan bestimmen (FullPath war leer)
@@ -90,6 +91,9 @@ namespace ZusiStart.Controls
           if (netz != null) // 8.8.6-osm.154
           {
             weg = Begradigung.Ermittle(netz, anker, GbSeitlich); // 8.8.6-osm.154
+            if (weg.Weg.Count >= 2) // 8.8.6-osm.156
+              Begradigung.BaueSpurplan(weg, GbMaxGleise); // Abschnitte, Spuren, grosse Bahnhoefe // 8.8.6-osm.156
+            _log.Info($"Bildfahrplan Gleisbild: Spurplan {weg.Abschnitte.Count} Abschnitte ({weg.Abschnitte.Count(x => x.Verbindung)} Verbindungsstuecke), {weg.SpurAnzahl} Spuren, Bahnhofsrechtecke: {string.Join(", ", weg.Bahnhoefe.Select(x => $"{x.Name} ({x.Gleise} Gleise)"))}; {weg.MsSpurplan} ms"); // 8.8.6-osm.156
             SchreibeGleisbildLog(zugName, weg, anker.Count, stationKm, msNetz); // 8.8.6-osm.154
             status = weg.Weg.Count < 2 ? "Gleisbild: kein Weg des Zuges im Streckennetz gefunden" : null; // 8.8.6-osm.154
             if (weg.Weg.Count < 2) // 8.8.6-osm.154
@@ -227,103 +231,260 @@ namespace ZusiStart.Controls
       return map; // 8.8.6-osm.155
     }
 
-    private double GbHoehe => _gbWeg != null && _gbZeileVonSpur != null && _gbZeileVonSpur.Count > 0 ? _gbZeileVonSpur.Count * GbZeilenHoehe + 10 : 24; // 8.8.6-osm.155
+    //private double GbHoehe => _gbWeg != null && _gbZeileVonSpur != null && _gbZeileVonSpur.Count > 0 ? _gbZeileVonSpur.Count * GbZeilenHoehe + 10 : 24; // 8.8.6-osm.155 // 8.8.6-osm.156
 
-    private void ZeichneGleisbild(List<StationPoint> stations) // 8.8.6-osm.155
+    //private void ZeichneGleisbild(List<StationPoint> stations) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //{ // 8.8.6-osm.156
+    //  if (!E.GleisbildZeigen || stations.Count < 2) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    return; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  double hoehe = GbHoehe; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  double top = TopOffset - (_kmModus ? KmZeile : 0) - GsPlatz - hoehe; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  double xMin = stations.Min(st => st.X), xMax = stations.Max(st => st.X); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  Brush farbe = BildfahrplanEinstellungen.ZuPinsel(E.Gleisschemalinie?.Farbe ?? "#FF8040", Colors.Orange); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  var weg = _gbWeg; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  var zeilen = _gbZeileVonSpur; // 8.8.6-osm.155 // 8.8.6-osm.156
+
+    //  // Stuetzpunkte Lage auf dem Weg -> x der Station (letztes Fahrplansignal je Station) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  var stuetz = new List<(double S, double X)>(); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  if (weg != null) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    foreach (var st in stations.OrderBy(st => st.X)) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    { // 8.8.6-osm.156
+    //      var a = weg.Anker.LastOrDefault(an => an.Betriebsstelle == st.Name && !double.IsNaN(an.S)); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      if (a != null && (stuetz.Count == 0 || (a.S > stuetz[^1].S && st.X > stuetz[^1].X))) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //        stuetz.Add((a.S, st.X)); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    } // 8.8.6-osm.156
+    //  if (weg == null || zeilen == null || zeilen.Count == 0 || stuetz.Count < 2) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  { // 8.8.6-osm.156
+    //    var hinweis = new TextBlock { Text = _gbStatus ?? "Gleisbild: Stationen nicht auf dem Weg des Zuges gefunden", Foreground = Textfarbe, FontSize = 11, Opacity = 0.7 }; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    Canvas.SetLeft(hinweis, xMin); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    Canvas.SetTop(hinweis, top + 4); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    PlanCanvas.Children.Add(hinweis); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    return; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  } // 8.8.6-osm.156
+
+    //  double XvonS(double s) // stueckweise linear, ausserhalb mit der Steigung des Randabschnitts // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  { // 8.8.6-osm.156
+    //    int i = 1; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    while (i < stuetz.Count - 1 && s > stuetz[i].S) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      i++; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    var (s0, x0) = stuetz[i - 1]; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    var (s1, x1) = stuetz[i]; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    return x0 + (s - s0) * (x1 - x0) / (s1 - s0); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  } // 8.8.6-osm.156
+    //  double YvonD(double d) // Mitte der Zeile der Spur // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  { // 8.8.6-osm.156
+    //    int sp = GbSpur(d); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    if (!zeilen.TryGetValue(sp, out int z)) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      z = zeilen.OrderBy(kv => Math.Abs(kv.Key - sp)).First().Value; // naechste belegte Spur // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    return top + 5 + z * GbZeilenHoehe + GbZeilenHoehe / 2; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  } // 8.8.6-osm.156
+    //  bool Sichtbar(double x1, double x2) => Math.Min(x1, x2) >= xMin - 2 && Math.Max(x1, x2) <= xMax + 2; // 8.8.6-osm.155 // 8.8.6-osm.156
+
+    //  var geoGleise = new StreamGeometry(); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  var geoWeg = new StreamGeometry(); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  int nGleise = 0, nAbzweige = 0; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  using (var ctxG = geoGleise.Open()) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  using (var ctxW = geoWeg.Open()) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  { // 8.8.6-osm.156
+    //    foreach (var e in weg.Elemente) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    { // 8.8.6-osm.156
+    //      double x1 = XvonS(e.S1), x2 = XvonS(e.S2); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      if (!Sichtbar(x1, x2)) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //        continue; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      var ctx = e.Art == BegradigtArt.Weg ? ctxW : ctxG; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      ctx.BeginFigure(new System.Windows.Point(x1, YvonD(e.D1)), false, false); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      ctx.LineTo(new System.Windows.Point(x2, YvonD(e.D2)), true, false); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      if (e.Art == BegradigtArt.Weg) // auch duenn, damit das Gleis unter dem Weg durchgeht // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      { // 8.8.6-osm.156
+    //        ctxG.BeginFigure(new System.Windows.Point(x1, YvonD(e.D1)), false, false); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //        ctxG.LineTo(new System.Windows.Point(x2, YvonD(e.D2)), true, false); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      } // 8.8.6-osm.156
+    //      nGleise++; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    } // 8.8.6-osm.156
+    //    var gezeichnet = new HashSet<(int, int, int)>(); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    foreach (var ab in weg.Abzweige) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    { // 8.8.6-osm.156
+    //      double x = XvonS(ab.S); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      if (!Sichtbar(x, x) || !gezeichnet.Add(((int)Math.Round(x / 4), ab.Seite, ab.Richtung))) // 8.8.6-osm.155 // 8.8.6-osm.156
+    //        continue; // mehrere Elemente desselben Abzweigs nur einmal // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      double y = YvonD(ab.D); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      double ende = Math.Max(top + 1, Math.Min(top + hoehe - 1, y - ab.Seite * 7)); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      ctxG.BeginFigure(new System.Windows.Point(x, y), false, false); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      ctxG.LineTo(new System.Windows.Point(x + ab.Richtung * 7, ende), true, false); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //      nAbzweige++; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    } // 8.8.6-osm.156
+    //  } // 8.8.6-osm.156
+    //  geoGleise.Freeze(); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  geoWeg.Freeze(); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geoGleise, Stroke = farbe, StrokeThickness = 1, IsHitTestVisible = false }); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geoWeg, Stroke = farbe, StrokeThickness = Math.Max(2.5, E.Gleisschemalinie?.Breite ?? 2), // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false }); // 8.8.6-osm.155 // 8.8.6-osm.156
+
+    //  var flaeche = new System.Windows.Shapes.Rectangle { Width = Math.Max(1, xMax - xMin), Height = hoehe, Fill = Brushes.Transparent, // 8.8.6-osm.155 // 8.8.6-osm.156
+    //    ToolTip = $"Gleisbild (Spurplan aus dem Routegraph)\nDicke Linie = Weg des Zuges ({weg.Laenge / 1000:0.0} km), oben = links in Fahrtrichtung, " + // 8.8.6-osm.155 // 8.8.6-osm.156
+    //              $"Gleise bis {GbSeitlich:0} m neben der Strecke, Abzweige als kurze Striche.\n" + // 8.8.6-osm.155 // 8.8.6-osm.156
+    //              $"{zeilen.Count} Spuren, {nGleise} Gleiselemente, {nAbzweige} Abzweige" }; // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  Canvas.SetLeft(flaeche, xMin); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  Canvas.SetTop(flaeche, top); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //  PlanCanvas.Children.Add(flaeche); // 8.8.6-osm.155 // 8.8.6-osm.156
+    //} // 8.8.6-osm.156
+
+    // 8.8.6-osm.156: Spurplan aus der Topologie (Begradigung.BaueSpurplan): jeder Gleisabschnitt eine waagerechte Linie auf seiner Spur, // 8.8.6-osm.156
+    // Weichen als kurze Schraegen, Gleise, die den Bereich verlassen, als Stummel. Bahnhoefe mit mehr als GbMaxGleise Gleisen nur als // 8.8.6-osm.156
+    // Rechteck; ein Klick darauf zeigt den Bahnhof im Routegraph. // 8.8.6-osm.156
+    private const int GbMaxGleise = 4; // 8.8.6-osm.156
+    private double GbHoehe => _gbWeg != null && _gbWeg.SpurAnzahl > 0 ? Math.Max(_gbWeg.SpurAnzahl, 2) * GbZeilenHoehe + 10 : 24; // 8.8.6-osm.156
+
+    private void ZeichneGleisbild(List<StationPoint> stations) // 8.8.6-osm.156
     {
-      if (!E.GleisbildZeigen || stations.Count < 2) // 8.8.6-osm.155
-        return; // 8.8.6-osm.155
-      double hoehe = GbHoehe; // 8.8.6-osm.155
-      double top = TopOffset - (_kmModus ? KmZeile : 0) - GsPlatz - hoehe; // 8.8.6-osm.155
-      double xMin = stations.Min(st => st.X), xMax = stations.Max(st => st.X); // 8.8.6-osm.155
-      Brush farbe = BildfahrplanEinstellungen.ZuPinsel(E.Gleisschemalinie?.Farbe ?? "#FF8040", Colors.Orange); // 8.8.6-osm.155
-      var weg = _gbWeg; // 8.8.6-osm.155
-      var zeilen = _gbZeileVonSpur; // 8.8.6-osm.155
+      if (!E.GleisbildZeigen || stations.Count < 2) // 8.8.6-osm.156
+        return; // 8.8.6-osm.156
+      double hoehe = GbHoehe; // 8.8.6-osm.156
+      double top = TopOffset - (_kmModus ? KmZeile : 0) - GsPlatz - hoehe; // 8.8.6-osm.156
+      double xMin = stations.Min(st => st.X), xMax = stations.Max(st => st.X); // 8.8.6-osm.156
+      var farbe = BildfahrplanEinstellungen.ZuPinsel(E.Gleisschemalinie?.Farbe ?? "#FF8040", Colors.Orange); // 8.8.6-osm.156
+      var weg = _gbWeg; // 8.8.6-osm.156
 
-      // Stuetzpunkte Lage auf dem Weg -> x der Station (letztes Fahrplansignal je Station) // 8.8.6-osm.155
-      var stuetz = new List<(double S, double X)>(); // 8.8.6-osm.155
-      if (weg != null) // 8.8.6-osm.155
-        foreach (var st in stations.OrderBy(st => st.X)) // 8.8.6-osm.155
+      var stuetz = new List<(double S, double X)>(); // Lage auf dem Weg -> x der Station (letztes Fahrplansignal) // 8.8.6-osm.156
+      if (weg != null) // 8.8.6-osm.156
+        foreach (var st in stations.OrderBy(st => st.X)) // 8.8.6-osm.156
         {
-          var a = weg.Anker.LastOrDefault(an => an.Betriebsstelle == st.Name && !double.IsNaN(an.S)); // 8.8.6-osm.155
-          if (a != null && (stuetz.Count == 0 || (a.S > stuetz[^1].S && st.X > stuetz[^1].X))) // 8.8.6-osm.155
-            stuetz.Add((a.S, st.X)); // 8.8.6-osm.155
+          var a = weg.Anker.LastOrDefault(an => an.Betriebsstelle == st.Name && !double.IsNaN(an.S)); // 8.8.6-osm.156
+          if (a != null && (stuetz.Count == 0 || (a.S > stuetz[^1].S && st.X > stuetz[^1].X))) // 8.8.6-osm.156
+            stuetz.Add((a.S, st.X)); // 8.8.6-osm.156
         }
-      if (weg == null || zeilen == null || zeilen.Count == 0 || stuetz.Count < 2) // 8.8.6-osm.155
+      if (weg == null || weg.SpurAnzahl == 0 || stuetz.Count < 2) // 8.8.6-osm.156
       {
-        var hinweis = new TextBlock { Text = _gbStatus ?? "Gleisbild: Stationen nicht auf dem Weg des Zuges gefunden", Foreground = Textfarbe, FontSize = 11, Opacity = 0.7 }; // 8.8.6-osm.155
-        Canvas.SetLeft(hinweis, xMin); // 8.8.6-osm.155
-        Canvas.SetTop(hinweis, top + 4); // 8.8.6-osm.155
-        PlanCanvas.Children.Add(hinweis); // 8.8.6-osm.155
-        return; // 8.8.6-osm.155
+        var hinweis = new TextBlock { Text = _gbStatus ?? "Gleisbild: Stationen nicht auf dem Weg des Zuges gefunden", Foreground = Textfarbe, FontSize = 11, Opacity = 0.7 }; // 8.8.6-osm.156
+        Canvas.SetLeft(hinweis, xMin); // 8.8.6-osm.156
+        Canvas.SetTop(hinweis, top + 4); // 8.8.6-osm.156
+        PlanCanvas.Children.Add(hinweis); // 8.8.6-osm.156
+        return; // 8.8.6-osm.156
       }
 
-      double XvonS(double s) // stueckweise linear, ausserhalb mit der Steigung des Randabschnitts // 8.8.6-osm.155
+      double XvonS(double s) // 8.8.6-osm.156
       {
-        int i = 1; // 8.8.6-osm.155
-        while (i < stuetz.Count - 1 && s > stuetz[i].S) // 8.8.6-osm.155
-          i++; // 8.8.6-osm.155
-        var (s0, x0) = stuetz[i - 1]; // 8.8.6-osm.155
-        var (s1, x1) = stuetz[i]; // 8.8.6-osm.155
-        return x0 + (s - s0) * (x1 - x0) / (s1 - s0); // 8.8.6-osm.155
+        int i = 1; // 8.8.6-osm.156
+        while (i < stuetz.Count - 1 && s > stuetz[i].S) // 8.8.6-osm.156
+          i++; // 8.8.6-osm.156
+        var (s0, x0) = stuetz[i - 1]; // 8.8.6-osm.156
+        var (s1, x1) = stuetz[i]; // 8.8.6-osm.156
+        return x0 + (s - s0) * (x1 - x0) / (s1 - s0); // 8.8.6-osm.156
       }
-      double YvonD(double d) // Mitte der Zeile der Spur // 8.8.6-osm.155
-      {
-        int sp = GbSpur(d); // 8.8.6-osm.155
-        if (!zeilen.TryGetValue(sp, out int z)) // 8.8.6-osm.155
-          z = zeilen.OrderBy(kv => Math.Abs(kv.Key - sp)).First().Value; // naechste belegte Spur // 8.8.6-osm.155
-        return top + 5 + z * GbZeilenHoehe + GbZeilenHoehe / 2; // 8.8.6-osm.155
-      }
-      bool Sichtbar(double x1, double x2) => Math.Min(x1, x2) >= xMin - 2 && Math.Max(x1, x2) <= xMax + 2; // 8.8.6-osm.155
+      double Y(int spur) => top + 5 + (weg.SpurAnzahl - 1 - spur) * GbZeilenHoehe + GbZeilenHoehe / 2; // Spur 0 = unten (rechts) // 8.8.6-osm.156
+      double Clip(double x) => Math.Max(xMin, Math.Min(xMax, x)); // 8.8.6-osm.156
 
-      var geoGleise = new StreamGeometry(); // 8.8.6-osm.155
-      var geoWeg = new StreamGeometry(); // 8.8.6-osm.155
-      int nGleise = 0, nAbzweige = 0; // 8.8.6-osm.155
-      using (var ctxG = geoGleise.Open()) // 8.8.6-osm.155
-      using (var ctxW = geoWeg.Open()) // 8.8.6-osm.155
+      // Tooltip fuer das ganze Band (unter den Bahnhofsrechtecken, damit deren Klick ankommt) // 8.8.6-osm.156
+      var flaeche = new System.Windows.Shapes.Rectangle { Width = Math.Max(1, xMax - xMin), Height = hoehe, Fill = Brushes.Transparent, // 8.8.6-osm.156
+        ToolTip = $"Gleisbild (Spurplan aus dem Routegraph)\nDicke Linie = Weg des Zuges ({weg.Laenge / 1000:0.0} km), oben = links in Fahrtrichtung.\n" + // 8.8.6-osm.156
+                  $"Bahnhöfe mit mehr als {GbMaxGleise} Gleisen als Rechteck – Klick zeigt den Bahnhof im Routegraph.\n" + // 8.8.6-osm.156
+                  $"{weg.SpurAnzahl} Spuren, {weg.Abschnitte.Count} Gleisabschnitte, {weg.Bahnhoefe.Count} Bahnhofsrechtecke" }; // 8.8.6-osm.156
+      Canvas.SetLeft(flaeche, xMin); // 8.8.6-osm.156
+      Canvas.SetTop(flaeche, top); // 8.8.6-osm.156
+      PlanCanvas.Children.Add(flaeche); // 8.8.6-osm.156
+
+      var geoGleise = new StreamGeometry(); // 8.8.6-osm.156
+      var geoWeg = new StreamGeometry(); // 8.8.6-osm.156
+      using (var ctxG = geoGleise.Open()) // 8.8.6-osm.156
+      using (var ctxW = geoWeg.Open()) // 8.8.6-osm.156
       {
-        foreach (var e in weg.Elemente) // 8.8.6-osm.155
+        void Linie(bool istWeg, double x1, double y1, double x2, double y2) // 8.8.6-osm.156
         {
-          double x1 = XvonS(e.S1), x2 = XvonS(e.S2); // 8.8.6-osm.155
-          if (!Sichtbar(x1, x2)) // 8.8.6-osm.155
-            continue; // 8.8.6-osm.155
-          var ctx = e.Art == BegradigtArt.Weg ? ctxW : ctxG; // 8.8.6-osm.155
-          ctx.BeginFigure(new System.Windows.Point(x1, YvonD(e.D1)), false, false); // 8.8.6-osm.155
-          ctx.LineTo(new System.Windows.Point(x2, YvonD(e.D2)), true, false); // 8.8.6-osm.155
-          if (e.Art == BegradigtArt.Weg) // auch duenn, damit das Gleis unter dem Weg durchgeht // 8.8.6-osm.155
+          if (Math.Max(x1, x2) < xMin || Math.Min(x1, x2) > xMax) // 8.8.6-osm.156
+            return; // 8.8.6-osm.156
+          var ctx = istWeg ? ctxW : ctxG; // 8.8.6-osm.156
+          ctx.BeginFigure(new System.Windows.Point(Clip(x1), y1), false, false); // 8.8.6-osm.156
+          ctx.LineTo(new System.Windows.Point(Clip(x2), y2), true, false); // 8.8.6-osm.156
+        }
+        bool InBahnhof(double sPos) => weg.Bahnhoefe.Any(b => b.S0 < sPos && sPos < b.S1); // 8.8.6-osm.156
+
+        // Abschnitte mit Spur: waagerecht // 8.8.6-osm.156
+        foreach (var ab in weg.Abschnitte.Where(a => a.Spur >= 0)) // 8.8.6-osm.156
+          foreach (var (von, bis) in ab.Sichtbar) // 8.8.6-osm.156
           {
-            ctxG.BeginFigure(new System.Windows.Point(x1, YvonD(e.D1)), false, false); // 8.8.6-osm.155
-            ctxG.LineTo(new System.Windows.Point(x2, YvonD(e.D2)), true, false); // 8.8.6-osm.155
+            double x1 = XvonS(von), x2 = XvonS(bis); // 8.8.6-osm.156
+            Linie(false, x1, Y(ab.Spur), x2, Y(ab.Spur)); // 8.8.6-osm.156
+            if (ab.Weg) // 8.8.6-osm.156
+              Linie(true, x1, Y(ab.Spur), x2, Y(ab.Spur)); // 8.8.6-osm.156
           }
-          nGleise++; // 8.8.6-osm.155
-        }
-        var gezeichnet = new HashSet<(int, int, int)>(); // 8.8.6-osm.155
-        foreach (var ab in weg.Abzweige) // 8.8.6-osm.155
-        {
-          double x = XvonS(ab.S); // 8.8.6-osm.155
-          if (!Sichtbar(x, x) || !gezeichnet.Add(((int)Math.Round(x / 4), ab.Seite, ab.Richtung))) // 8.8.6-osm.155
-            continue; // mehrere Elemente desselben Abzweigs nur einmal // 8.8.6-osm.155
-          double y = YvonD(ab.D); // 8.8.6-osm.155
-          double ende = Math.Max(top + 1, Math.Min(top + hoehe - 1, y - ab.Seite * 7)); // 8.8.6-osm.155
-          ctxG.BeginFigure(new System.Windows.Point(x, y), false, false); // 8.8.6-osm.155
-          ctxG.LineTo(new System.Windows.Point(x + ab.Richtung * 7, ende), true, false); // 8.8.6-osm.155
-          nAbzweige++; // 8.8.6-osm.155
-        }
-      }
-      geoGleise.Freeze(); // 8.8.6-osm.155
-      geoWeg.Freeze(); // 8.8.6-osm.155
-      PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geoGleise, Stroke = farbe, StrokeThickness = 1, IsHitTestVisible = false }); // 8.8.6-osm.155
-      PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geoWeg, Stroke = farbe, StrokeThickness = Math.Max(2.5, E.Gleisschemalinie?.Breite ?? 2), // 8.8.6-osm.155
-        StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false }); // 8.8.6-osm.155
 
-      var flaeche = new System.Windows.Shapes.Rectangle { Width = Math.Max(1, xMax - xMin), Height = hoehe, Fill = Brushes.Transparent, // 8.8.6-osm.155
-        ToolTip = $"Gleisbild (Spurplan aus dem Routegraph)\nDicke Linie = Weg des Zuges ({weg.Laenge / 1000:0.0} km), oben = links in Fahrtrichtung, " + // 8.8.6-osm.155
-                  $"Gleise bis {GbSeitlich:0} m neben der Strecke, Abzweige als kurze Striche.\n" + // 8.8.6-osm.155
-                  $"{zeilen.Count} Spuren, {nGleise} Gleiselemente, {nAbzweige} Abzweige" }; // 8.8.6-osm.155
-      Canvas.SetLeft(flaeche, xMin); // 8.8.6-osm.155
-      Canvas.SetTop(flaeche, top); // 8.8.6-osm.155
-      PlanCanvas.Children.Add(flaeche); // 8.8.6-osm.155
+        // Weichen: Abschnitte mit verschiedener Spur, die direkt aneinanderstossen // 8.8.6-osm.156
+        foreach (var v in weg.Verbindungen) // 8.8.6-osm.156
+        {
+          var a = weg.Abschnitte[v.A]; var b = weg.Abschnitte[v.B]; // 8.8.6-osm.156
+          if (a.Spur < 0 || b.Spur < 0 || a.Spur == b.Spur || InBahnhof(v.S)) // 8.8.6-osm.156
+            continue; // 8.8.6-osm.156
+          // Schraege vom durchgehenden Abschnitt zum abzweigenden (der kuerzer am Weichenpunkt beginnt) // 8.8.6-osm.156
+          var abzw = (Math.Abs(a.S0 - v.S) < 1 || Math.Abs(a.S1 - v.S) < 1) && !(Math.Abs(b.S0 - v.S) < 1 || Math.Abs(b.S1 - v.S) < 1) ? a : b; // 8.8.6-osm.156
+          var durch = abzw == a ? b : a; // 8.8.6-osm.156
+          double x = XvonS(v.S); // 8.8.6-osm.156
+          double richtung = (abzw.S0 + abzw.S1) / 2 >= v.S ? 1 : -1; // 8.8.6-osm.156
+          double dx = 5 * Math.Abs(a.Spur - b.Spur); // 8.8.6-osm.156
+          Linie(a.Weg && b.Weg, x, Y(durch.Spur), x + richtung * dx, Y(abzw.Spur)); // 8.8.6-osm.156
+          if (a.Weg && b.Weg) // 8.8.6-osm.156
+            Linie(false, x, Y(durch.Spur), x + richtung * dx, Y(abzw.Spur)); // 8.8.6-osm.156
+        }
+
+        // kurze Verbindungsstuecke zwischen zwei Weichen (Gleiswechsel): Schraege von Spur zu Spur // 8.8.6-osm.156
+        foreach (var ab in weg.Abschnitte.Where(a => a.Verbindung)) // 8.8.6-osm.156
+        {
+          if (InBahnhof(ab.SEndeA) || InBahnhof(ab.SEndeB)) // 8.8.6-osm.156
+            continue; // 8.8.6-osm.156
+          var na = ab.NachbarnA.Select(n => weg.Abschnitte[n]).FirstOrDefault(n => n.Spur >= 0); // 8.8.6-osm.156
+          var nb = ab.NachbarnB.Select(n => weg.Abschnitte[n]).FirstOrDefault(n => n.Spur >= 0); // 8.8.6-osm.156
+          if (na == null || nb == null) // 8.8.6-osm.156
+            continue; // 8.8.6-osm.156
+          double x1 = XvonS(ab.SEndeA), x2 = XvonS(ab.SEndeB); // 8.8.6-osm.156
+          if (Math.Abs(x2 - x1) < 4) // im kleinen Massstab mindestens etwas schraeg // 8.8.6-osm.156
+          {
+            double m = (x1 + x2) / 2, h = x2 >= x1 ? 2 : -2; // 8.8.6-osm.156
+            x1 = m - h; x2 = m + h; // 8.8.6-osm.156
+          }
+          Linie(false, x1, Y(na.Spur), x2, Y(nb.Spur)); // 8.8.6-osm.156
+        }
+
+        // Gleise, die den Bereich verlassen (abzweigende Strecken, Anschluesse): kurzer Stummel nach aussen // 8.8.6-osm.156
+        foreach (var ab in weg.Abschnitte.Where(a => a.Spur >= 0)) // 8.8.6-osm.156
+          foreach (var (verl, sEnde) in new[] { (ab.VerlaesstA, ab.SEndeA), (ab.VerlaesstB, ab.SEndeB) }) // 8.8.6-osm.156
+          {
+            if (!verl || InBahnhof(sEnde)) // 8.8.6-osm.156
+              continue; // 8.8.6-osm.156
+            double x = XvonS(sEnde); // 8.8.6-osm.156
+            double richtung = sEnde >= (ab.S0 + ab.S1) / 2 ? 1 : -1; // 8.8.6-osm.156
+            double oben = ab.D >= 0 ? -1 : 1; // links (oben) bzw. rechts (unten) hinaus // 8.8.6-osm.156
+            Linie(false, x, Y(ab.Spur), x + richtung * 6, Y(ab.Spur) + oben * 6); // 8.8.6-osm.156
+          }
+      }
+      geoGleise.Freeze(); // 8.8.6-osm.156
+      geoWeg.Freeze(); // 8.8.6-osm.156
+      PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geoGleise, Stroke = farbe, StrokeThickness = 1, IsHitTestVisible = false }); // 8.8.6-osm.156
+      PlanCanvas.Children.Add(new System.Windows.Shapes.Path { Data = geoWeg, Stroke = farbe, StrokeThickness = Math.Max(2.5, E.Gleisschemalinie?.Breite ?? 2), // 8.8.6-osm.156
+        StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false }); // 8.8.6-osm.156
+
+      // grosse Bahnhoefe als Rechteck mit Klick in den Routegraph // 8.8.6-osm.156
+      System.Windows.Media.Color c = (farbe as SolidColorBrush)?.Color ?? Colors.Orange; // 8.8.6-osm.156
+      System.Windows.Media.Color hg = (BildfahrplanEinstellungen.ZuPinsel(E.Hintergrund, System.Windows.Media.Color.FromRgb(0x11, 0x11, 0x11)) as SolidColorBrush)?.Color ?? Colors.Black; // 8.8.6-osm.156
+      var fuellung = new SolidColorBrush(System.Windows.Media.Color.FromRgb((byte)((c.R * 35 + hg.R * 65) / 100), (byte)((c.G * 35 + hg.G * 65) / 100), (byte)((c.B * 35 + hg.B * 65) / 100))); // deckend (Export) // 8.8.6-osm.156
+      foreach (var bh in weg.Bahnhoefe) // 8.8.6-osm.156
+      {
+        double x1 = Clip(XvonS(bh.S0)), x2 = Clip(XvonS(bh.S1)); // 8.8.6-osm.156
+        if (x2 - x1 < 1) // 8.8.6-osm.156
+          continue; // 8.8.6-osm.156
+        var r = new System.Windows.Shapes.Rectangle { Width = x2 - x1, Height = hoehe - 4, Fill = fuellung, Stroke = farbe, StrokeThickness = 1, // 8.8.6-osm.156
+          Cursor = System.Windows.Input.Cursors.Hand, ToolTip = $"{bh.Name}: {bh.Gleise} Gleise\nKlick zeigt den Bahnhof im Routegraph" }; // 8.8.6-osm.156
+        var ziel = bh; // 8.8.6-osm.156
+        r.MouseLeftButtonUp += (s, e) => // 8.8.6-osm.156
+        {
+          e.Handled = true; // 8.8.6-osm.156
+          if (!double.IsNaN(ziel.WeKm) && ziel.Zone != 0) // 8.8.6-osm.156
+            (System.Windows.Application.Current?.MainWindow as MainWindow)?.RoutegraphAufBahnhof(ziel.WeKm, ziel.NsKm, ziel.Zone, ziel.Name); // 8.8.6-osm.156
+        };
+        Canvas.SetLeft(r, x1); // 8.8.6-osm.156
+        Canvas.SetTop(r, top + 2); // 8.8.6-osm.156
+        PlanCanvas.Children.Add(r); // 8.8.6-osm.156
+      }
     }
+
 
     // voller Pfad der .fpn eines Zuges: ueber den geladenen Fahrplan, sonst aus dem Zusi-Pfad // 8.8.6-osm.152
     private static string FahrplanDateiVon(Zug zug) // 8.8.6-osm.152

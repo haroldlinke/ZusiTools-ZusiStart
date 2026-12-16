@@ -1,4 +1,5 @@
-﻿// begradigung.cs - Version: 8.8.6-osm.155 (2026-12-16) - Spurplan: geglaettete Achse mit Bogenausgleich, Wegelemente mit seitlichem Abstand (ProjiziereGeglaettet)
+﻿// begradigung.cs - Version: 8.8.6-osm.156 (2026-12-16) - Spurplan aus der Topologie (Abschnitte Weiche zu Weiche, Spuren nach Ueberlappung), grosse Bahnhoefe als Rechteck, UTM der Signale
+// begradigung.cs - Version: 8.8.6-osm.155 (2026-12-16) - Spurplan: geglaettete Achse mit Bogenausgleich, Wegelemente mit seitlichem Abstand (ProjiziereGeglaettet)
 // begradigung.cs - Version: 8.8.6-osm.154 (2026-12-16) - Abzweig mit Richtung entlang des Weges (fuer den Stummel im Gleisbild)
 // begradigung.cs - Version: 8.8.6-osm.153 (2026-12-16) - alle Signale eines Fahrplaneintrags als Alternativen (keine Luecken mehr bei Gleis 2/3), Treffer und Streckenkm je Anker
 // begradigung.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Weg eines Zuges durch das Streckennetz bestimmen und die Gleise daneben "begradigen" (Lage entlang des Weges und seitlicher Abstand) fuer das Gleisbild-Band im Bildfahrplan
@@ -26,6 +27,10 @@ namespace ZusiCLIProject.Routegraph2
     public string Treffer { get; set; } = ""; // 8.8.6-osm.153
     /// <summary>Streckenkilometer des Signalelements. // 8.8.6-osm.153</summary>
     public double Km { get; set; } = double.NaN; // 8.8.6-osm.153
+    /// <summary>Lage des Signals in UTM (km) fuer den Routegraph. // 8.8.6-osm.156</summary>
+    public double WeKm { get; set; } = double.NaN; // 8.8.6-osm.156
+    public double NsKm { get; set; } = double.NaN; // 8.8.6-osm.156
+    public int Zone { get; set; } // 8.8.6-osm.156
   }
 
   public enum BegradigtArt { Weg, Nah } // 8.8.6-osm.151
@@ -50,6 +55,51 @@ namespace ZusiCLIProject.Routegraph2
     public int Richtung { get; set; } = 1; // +1 = fernes Ende in Wegrichtung, -1 = entgegen // 8.8.6-osm.154
   }
 
+  /// <summary>Gleisabschnitt von Weiche zu Weiche (bzw. Gleisende / Rand des Bereichs) fuer den Spurplan. // 8.8.6-osm.156</summary>
+  public class GleisAbschnitt // 8.8.6-osm.156
+  {
+    public int Nr { get; set; } // 8.8.6-osm.156
+    public List<BegradigtesElement> Elemente { get; } = new(); // 8.8.6-osm.156
+    public double S0 { get; set; } // 8.8.6-osm.156
+    public double S1 { get; set; } // 8.8.6-osm.156
+    /// <summary>mittlerer seitlicher Abstand (m), nur fuer die Reihenfolge links/rechts. // 8.8.6-osm.156</summary>
+    public double D { get; set; } // 8.8.6-osm.156
+    public bool Weg { get; set; } // 8.8.6-osm.156
+    /// <summary>kurzes Stueck zwischen zwei Weichen (Gleisverbindung): keine eigene Spur, wird als Schraege gezeichnet. // 8.8.6-osm.156</summary>
+    public bool Verbindung { get; set; } // 8.8.6-osm.156
+    /// <summary>Spur im Spurplan (0 = ganz rechts); -1 = keine (nur im Bahnhofsrechteck oder Verbindung). // 8.8.6-osm.156</summary>
+    public int Spur { get; set; } = -1; // 8.8.6-osm.156
+    /// <summary>Teile ausserhalb der Bahnhofsrechtecke (Lage entlang des Weges von/bis). // 8.8.6-osm.156</summary>
+    public List<(double Von, double Bis)> Sichtbar { get; } = new(); // 8.8.6-osm.156
+    /// <summary>Lage der beiden Enden und ob dort ein Gleis den Bereich verlaesst. // 8.8.6-osm.156</summary>
+    public double SEndeA { get; set; } // 8.8.6-osm.156
+    public double SEndeB { get; set; } // 8.8.6-osm.156
+    public bool VerlaesstA { get; set; } // 8.8.6-osm.156
+    public bool VerlaesstB { get; set; } // 8.8.6-osm.156
+    public List<int> NachbarnA { get; } = new(); // 8.8.6-osm.156
+    public List<int> NachbarnB { get; } = new(); // 8.8.6-osm.156
+  }
+
+  /// <summary>Weiche: zwei Abschnitte stossen bei S aneinander. // 8.8.6-osm.156</summary>
+  public class GleisVerbindung // 8.8.6-osm.156
+  {
+    public int A { get; set; } // 8.8.6-osm.156
+    public int B { get; set; } // 8.8.6-osm.156
+    public double S { get; set; } // 8.8.6-osm.156
+  }
+
+  /// <summary>grosser Bahnhof: im Spurplan nur als Rechteck. // 8.8.6-osm.156</summary>
+  public class BegradigterBahnhof // 8.8.6-osm.156
+  {
+    public string Name { get; set; } = ""; // 8.8.6-osm.156
+    public double S0 { get; set; } // 8.8.6-osm.156
+    public double S1 { get; set; } // 8.8.6-osm.156
+    public int Gleise { get; set; } // 8.8.6-osm.156
+    public double WeKm { get; set; } // 8.8.6-osm.156
+    public double NsKm { get; set; } // 8.8.6-osm.156
+    public int Zone { get; set; } // 8.8.6-osm.156
+  }
+
   public class BegradigterWeg // 8.8.6-osm.151
   {
     /// <summary>Elemente des Weges in Fahrtrichtung. // 8.8.6-osm.151</summary>
@@ -65,6 +115,11 @@ namespace ZusiCLIProject.Routegraph2
     public double Laenge => WegS.Count > 0 ? WegS[WegS.Count - 1] : 0; // 8.8.6-osm.151
     public long MsWeg { get; set; } // 8.8.6-osm.151
     public long MsProjektion { get; set; } // 8.8.6-osm.151
+    public List<GleisAbschnitt> Abschnitte { get; } = new(); // 8.8.6-osm.156
+    public List<GleisVerbindung> Verbindungen { get; } = new(); // 8.8.6-osm.156
+    public List<BegradigterBahnhof> Bahnhoefe { get; } = new(); // 8.8.6-osm.156
+    public int SpurAnzahl { get; set; } // 8.8.6-osm.156
+    public long MsSpurplan { get; set; } // 8.8.6-osm.156
   }
 
   public static class Begradigung // 8.8.6-osm.151
@@ -209,11 +264,13 @@ namespace ZusiCLIProject.Routegraph2
           offenerAnker.S = ergebnis.WegS[idx]; // 8.8.6-osm.153
           offenerAnker.Treffer = signalVon.TryGetValue(pfad[0], out var t0) ? t0 : ""; // 8.8.6-osm.153
           offenerAnker.Km = pfad[0].Km; // 8.8.6-osm.153
+          SetzeUtm(offenerAnker, pfad[0]); // 8.8.6-osm.156
           offenerAnker = null; // 8.8.6-osm.153
         }
         a.S = ergebnis.Laenge; // 8.8.6-osm.153
         a.Treffer = signalVon.TryGetValue(pfad[^1], out var t1) ? t1 : ""; // 8.8.6-osm.153
         a.Km = pfad[^1].Km; // 8.8.6-osm.153
+        SetzeUtm(a, pfad[^1]); // 8.8.6-osm.156
         letzte = new List<Strecke.ElementInfo> { pfad[^1] }; // 8.8.6-osm.153
         letzterAnker = a; // 8.8.6-osm.153
       }
@@ -522,6 +579,179 @@ namespace ZusiCLIProject.Routegraph2
           }
         }
       w.Abzweige.Sort((a, b) => a.S.CompareTo(b.S)); // 8.8.6-osm.155
+    }
+
+    private static void SetzeUtm(BegradigungAnker a, Strecke.ElementInfo ei) // 8.8.6-osm.156
+    {
+      var (x, y) = Ende(ei); // 8.8.6-osm.156
+      a.WeKm = x / 1000.0; // 8.8.6-osm.156
+      a.NsKm = y / 1000.0; // 8.8.6-osm.156
+      a.Zone = ei.ParentBuffer.Strecke?.UTMPoint.Zone ?? 0; // 8.8.6-osm.156
+    }
+
+    /// <summary>8.8.6-osm.156: Spurplan aus der Topologie. Die Gleise neben dem Weg werden an den Weichen in Abschnitte zerlegt, // 8.8.6-osm.156
+    /// sich ueberlappende Abschnitte bekommen verschiedene Spuren (Reihenfolge links/rechts wie in der Wirklichkeit). // 8.8.6-osm.156
+    /// Bahnhoefe mit mehr als maxGleise Gleisen werden nur als Rechteck gezeigt (ihre Gleise bekommen dort keine Spur). // 8.8.6-osm.156
+    /// </summary>
+    public static void BaueSpurplan(BegradigterWeg w, int maxGleise = 4) // 8.8.6-osm.156
+    {
+      var sw = System.Diagnostics.Stopwatch.StartNew(); // 8.8.6-osm.156
+      w.Abschnitte.Clear(); w.Verbindungen.Clear(); w.Bahnhoefe.Clear(); w.SpurAnzahl = 0; // 8.8.6-osm.156
+      var info = new Dictionary<Strecke.Element, BegradigtesElement>(); // 8.8.6-osm.156
+      foreach (var be in w.Elemente) // 8.8.6-osm.156
+        info[be.Element] = be; // 8.8.6-osm.156
+
+      // Nachbarn an einem Ende (amB = Ende b) innerhalb des Bereichs; verlaesst = es gibt einen Nachbarn ausserhalb // 8.8.6-osm.156
+      List<(Strecke.Element E, bool AmB)> Nachbarn(Strecke.Element e, bool amB, out bool verlaesst) // 8.8.6-osm.156
+      {
+        verlaesst = false; // 8.8.6-osm.156
+        var res = new List<(Strecke.Element, bool)>(); // 8.8.6-osm.156
+        var buf = amB ? e.BlueDirectionInfo.NachfolgerBuffer : e.GreenDirectionInfo.NachfolgerBuffer; // 8.8.6-osm.156
+        foreach (var n in buf) // 8.8.6-osm.156
+        {
+          if (n == null) // 8.8.6-osm.156
+            continue; // 8.8.6-osm.156
+          if (!info.ContainsKey(n.ParentBuffer)) // 8.8.6-osm.156
+          {
+            verlaesst = true; // 8.8.6-osm.156
+            continue; // 8.8.6-osm.156
+          }
+          var t = (n.ParentBuffer, !n.IstNorm); // Norm: Eintritt bei g, sonst bei b // 8.8.6-osm.156
+          if (!res.Contains(t)) // 8.8.6-osm.156
+            res.Add(t); // 8.8.6-osm.156
+        }
+        return res; // 8.8.6-osm.156
+      }
+      double SAm(Strecke.Element e, bool amB) => amB ? info[e].S2 : info[e].S1; // S1/D1 = Ende g, S2/D2 = Ende b // 8.8.6-osm.156
+
+      // 1. Abschnitte: Ketten ohne Verzweigung // 8.8.6-osm.156
+      var abschnittVon = new Dictionary<Strecke.Element, int>(); // 8.8.6-osm.156
+      var enden = new List<((Strecke.Element E, bool AmB) A, (Strecke.Element E, bool AmB) B)>(); // 8.8.6-osm.156
+      foreach (var start in w.Elemente.OrderByDescending(be => be.Art == BegradigtArt.Weg)) // 8.8.6-osm.156
+      {
+        if (abschnittVon.ContainsKey(start.Element)) // 8.8.6-osm.156
+          continue; // 8.8.6-osm.156
+        var ab = new GleisAbschnitt { Nr = w.Abschnitte.Count }; // 8.8.6-osm.156
+        w.Abschnitte.Add(ab); // 8.8.6-osm.156
+        ab.Elemente.Add(start); // 8.8.6-osm.156
+        abschnittVon[start.Element] = ab.Nr; // 8.8.6-osm.156
+        var endePaar = new (Strecke.Element E, bool AmB)[2]; // 8.8.6-osm.156
+        for (int r = 0; r < 2; r++) // r = 0: Richtung b, r = 1: Richtung g // 8.8.6-osm.156
+        {
+          var cur = start.Element; // 8.8.6-osm.156
+          bool amB = r == 0; // 8.8.6-osm.156
+          while (true) // 8.8.6-osm.156
+          {
+            var nb = Nachbarn(cur, amB, out _); // 8.8.6-osm.156
+            if (nb.Count != 1 || abschnittVon.ContainsKey(nb[0].E)) // 8.8.6-osm.156
+              break; // 8.8.6-osm.156
+            var (n, nAmB) = nb[0]; // 8.8.6-osm.156
+            if (Nachbarn(n, nAmB, out _).Count != 1) // am Nachbarn ist eine Weiche // 8.8.6-osm.156
+              break; // 8.8.6-osm.156
+            ab.Elemente.Add(info[n]); // 8.8.6-osm.156
+            abschnittVon[n] = ab.Nr; // 8.8.6-osm.156
+            cur = n; // 8.8.6-osm.156
+            amB = !nAmB; // weiter am anderen Ende // 8.8.6-osm.156
+          }
+          endePaar[r] = (cur, amB); // 8.8.6-osm.156
+        }
+        enden.Add((endePaar[0], endePaar[1])); // 8.8.6-osm.156
+      }
+
+      // 2. Eigenschaften und Verbindungen // 8.8.6-osm.156
+      var schonVerbunden = new HashSet<(int, int)>(); // 8.8.6-osm.156
+      foreach (var ab in w.Abschnitte) // 8.8.6-osm.156
+      {
+        double sMin = double.MaxValue, sMax = double.MinValue, dSumme = 0, gewicht = 0; // 8.8.6-osm.156
+        foreach (var be in ab.Elemente) // 8.8.6-osm.156
+        {
+          sMin = Math.Min(sMin, Math.Min(be.S1, be.S2)); // 8.8.6-osm.156
+          sMax = Math.Max(sMax, Math.Max(be.S1, be.S2)); // 8.8.6-osm.156
+          double g = Math.Abs(be.S2 - be.S1) + 0.1; // 8.8.6-osm.156
+          dSumme += g * (be.D1 + be.D2) / 2; // 8.8.6-osm.156
+          gewicht += g; // 8.8.6-osm.156
+          if (be.Art == BegradigtArt.Weg) // 8.8.6-osm.156
+            ab.Weg = true; // 8.8.6-osm.156
+        }
+        ab.S0 = sMin; ab.S1 = sMax; ab.D = dSumme / gewicht; // 8.8.6-osm.156
+        var (ea, eb) = enden[ab.Nr]; // 8.8.6-osm.156
+        ab.SEndeA = SAm(ea.E, ea.AmB); // 8.8.6-osm.156
+        ab.SEndeB = SAm(eb.E, eb.AmB); // 8.8.6-osm.156
+        foreach (var (ende, liste, istA) in new[] { (ea, ab.NachbarnA, true), (eb, ab.NachbarnB, false) }) // 8.8.6-osm.156
+        {
+          foreach (var (n, _) in Nachbarn(ende.E, ende.AmB, out bool verlaesst)) // 8.8.6-osm.156
+          {
+            int other = abschnittVon[n]; // 8.8.6-osm.156
+            if (other == ab.Nr) // 8.8.6-osm.156
+              continue; // 8.8.6-osm.156
+            if (!liste.Contains(other)) // 8.8.6-osm.156
+              liste.Add(other); // 8.8.6-osm.156
+            if (schonVerbunden.Add((Math.Min(ab.Nr, other), Math.Max(ab.Nr, other)))) // 8.8.6-osm.156
+              w.Verbindungen.Add(new GleisVerbindung { A = ab.Nr, B = other, S = SAm(ende.E, ende.AmB) }); // 8.8.6-osm.156
+          }
+          if (Nachbarn(ende.E, ende.AmB, out bool raus).Count >= 0 && raus) // 8.8.6-osm.156
+          {
+            if (istA) ab.VerlaesstA = true; else ab.VerlaesstB = true; // 8.8.6-osm.156
+          }
+        }
+        ab.Verbindung = ab.S1 - ab.S0 < 40 && ab.NachbarnA.Count > 0 && ab.NachbarnB.Count > 0 && !ab.Weg; // 8.8.6-osm.156
+      }
+      var spurAbschnitte = w.Abschnitte.Where(a => !a.Verbindung).ToList(); // 8.8.6-osm.156
+
+      // 3. grosse Bahnhoefe // 8.8.6-osm.156
+      int Gleise(double s) => spurAbschnitte.Count(a => a.S0 <= s && s <= a.S1); // 8.8.6-osm.156
+      foreach (var g in w.Anker.Where(a => !double.IsNaN(a.S)).GroupBy(a => a.Betriebsstelle)) // 8.8.6-osm.156
+      {
+        var letzter = g.Last(); // 8.8.6-osm.156
+        double mitte = letzter.S; // wie bei der Ausrichtung an der Stationsspalte // 8.8.6-osm.156
+        int anzahl = Math.Max(Gleise(mitte), g.Max(a => Gleise(a.S))); // 8.8.6-osm.156
+        if (anzahl <= maxGleise) // 8.8.6-osm.156
+          continue; // 8.8.6-osm.156
+        double s0 = g.Min(a => a.S), s1 = g.Max(a => a.S); // 8.8.6-osm.156
+        while (s0 > mitte - 2000 && Gleise(s0 - 20) > 2) s0 -= 20; // 8.8.6-osm.156
+        while (s1 < mitte + 2000 && Gleise(s1 + 20) > 2) s1 += 20; // 8.8.6-osm.156
+        var vorh = w.Bahnhoefe.FirstOrDefault(b => b.S0 <= s1 && s0 <= b.S1); // ueberlappende zusammenfassen // 8.8.6-osm.156
+        if (vorh != null) // 8.8.6-osm.156
+        {
+          vorh.S0 = Math.Min(vorh.S0, s0); vorh.S1 = Math.Max(vorh.S1, s1); vorh.Gleise = Math.Max(vorh.Gleise, anzahl); // 8.8.6-osm.156
+          continue; // 8.8.6-osm.156
+        }
+        w.Bahnhoefe.Add(new BegradigterBahnhof { Name = g.Key, S0 = s0, S1 = s1, Gleise = anzahl, WeKm = letzter.WeKm, NsKm = letzter.NsKm, Zone = letzter.Zone }); // 8.8.6-osm.156
+      }
+
+      // 4. sichtbare Teile (ausserhalb der Bahnhofsrechtecke) // 8.8.6-osm.156
+      foreach (var ab in spurAbschnitte) // 8.8.6-osm.156
+      {
+        var teile = new List<(double, double)> { (ab.S0, ab.S1) }; // 8.8.6-osm.156
+        foreach (var bh in w.Bahnhoefe) // 8.8.6-osm.156
+        {
+          var neu = new List<(double, double)>(); // 8.8.6-osm.156
+          foreach (var (v, b) in teile) // 8.8.6-osm.156
+          {
+            if (b <= bh.S0 || v >= bh.S1) { neu.Add((v, b)); continue; } // 8.8.6-osm.156
+            if (v < bh.S0) neu.Add((v, bh.S0)); // 8.8.6-osm.156
+            if (b > bh.S1) neu.Add((bh.S1, b)); // 8.8.6-osm.156
+          }
+          teile = neu; // 8.8.6-osm.156
+        }
+        ab.Sichtbar.AddRange(teile); // 8.8.6-osm.156
+      }
+
+      // 5. Spuren: von rechts nach links; ein Abschnitt liegt ueber allen ueberlappenden Abschnitten rechts von ihm // 8.8.6-osm.156
+      bool Ueberlappt(GleisAbschnitt a, GleisAbschnitt b) => // 8.8.6-osm.156
+        a.Sichtbar.Any(x => b.Sichtbar.Any(y => x.Von < y.Bis + 5 && y.Von < x.Bis + 5)); // 8.8.6-osm.156
+      var platziert = new List<GleisAbschnitt>(); // 8.8.6-osm.156
+      foreach (var ab in spurAbschnitte.Where(a => a.Sichtbar.Count > 0).OrderBy(a => a.D)) // 8.8.6-osm.156
+      {
+        int spur = 0; // 8.8.6-osm.156
+        foreach (var p in platziert) // 8.8.6-osm.156
+          if (p.Spur >= spur && Ueberlappt(ab, p)) // 8.8.6-osm.156
+            spur = p.Spur + 1; // 8.8.6-osm.156
+        ab.Spur = spur; // 8.8.6-osm.156
+        platziert.Add(ab); // 8.8.6-osm.156
+        w.SpurAnzahl = Math.Max(w.SpurAnzahl, spur + 1); // 8.8.6-osm.156
+      }
+      w.MsSpurplan = sw.ElapsedMilliseconds; // 8.8.6-osm.156
     }
 
     private static long Zellnr(double v) => (long)Math.Floor(v / Zelle); // 8.8.6-osm.151
