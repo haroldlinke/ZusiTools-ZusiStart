@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.157 (2026-12-16) - statt Spurplan Bahnhofskaesten auf der Gleisschemalinie (Klick zeigt den Bahnhof im Routegraph)
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.158 (2026-12-16) - Bahnhofskaesten gleich gross (20 px) an der Stationsspalte, Tooltip nur Name und Hinweis
+// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.157 (2026-12-16) - statt Spurplan Bahnhofskaesten auf der Gleisschemalinie (Klick zeigt den Bahnhof im Routegraph)
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.156 (2026-12-16) - Spurplan aus der Topologie, grosse Bahnhoefe als Rechteck mit Klick in den Routegraph
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.155 (2026-12-16) - Gleisbild als Spurplan: feste Spuren, Schraegen an Weichen, Hoehe nach Spuren, +-40 m
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.154 (2026-12-16) - Stufe 3: Gleisbild-Band zeichnen (Weg, Nachbargleise, Abzweige), neu zeichnen nach der Berechnung
@@ -493,6 +494,7 @@ namespace ZusiStart.Controls
     // 8.8.6-osm.157: statt Spurplan nur Bahnhofskaesten auf der Gleisschemalinie: je Bahnhof ein Kasten vom Einfahr- bis zum // 8.8.6-osm.157
     // Ausfahrsignal des Zuges mit der Gleiszahl im Tooltip; ein Klick zeigt den Bahnhof im Routegraph. // 8.8.6-osm.157
     private const double GbKastenZeile = 14; // eigene Zeile, wenn die Gleisschemalinie ausgeblendet ist // 8.8.6-osm.157
+    private const double GbKastenBreite = 20; // Pixel, fuer alle Bahnhoefe gleich // 8.8.6-osm.158
     private List<BegradigterBahnhof> _gbBahnhoefe; // 8.8.6-osm.157
 
     private void ZeichneGleisbild(List<StationPoint> stations) // 8.8.6-osm.157
@@ -522,15 +524,15 @@ namespace ZusiStart.Controls
         }
         return; // 8.8.6-osm.157
       }
-      double XvonS(double s) // stueckweise linear zwischen den Stationen // 8.8.6-osm.157
-      {
-        int i = 1; // 8.8.6-osm.157
-        while (i < stuetz.Count - 1 && s > stuetz[i].S) // 8.8.6-osm.157
-          i++; // 8.8.6-osm.157
-        var (s0, x0) = stuetz[i - 1]; // 8.8.6-osm.157
-        var (s1, x1) = stuetz[i]; // 8.8.6-osm.157
-        return x0 + (s - s0) * (x1 - x0) / (s1 - s0); // 8.8.6-osm.157
-      }
+    //  double XvonS(double s) // stueckweise linear zwischen den Stationen // 8.8.6-osm.157 // 8.8.6-osm.158
+    //  { // 8.8.6-osm.158
+    //    int i = 1; // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    while (i < stuetz.Count - 1 && s > stuetz[i].S) // 8.8.6-osm.157 // 8.8.6-osm.158
+    //      i++; // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    var (s0, x0) = stuetz[i - 1]; // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    var (s1, x1) = stuetz[i]; // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    return x0 + (s - s0) * (x1 - x0) / (s1 - s0); // 8.8.6-osm.157 // 8.8.6-osm.158
+    //  } // 8.8.6-osm.158
 
       var farbe = BildfahrplanEinstellungen.ZuPinsel(E.Gleisschemalinie?.Farbe ?? "#FF8040", Colors.Orange); // 8.8.6-osm.157
       System.Windows.Media.Color c = (farbe as SolidColorBrush)?.Color ?? Colors.Orange; // 8.8.6-osm.157
@@ -539,17 +541,22 @@ namespace ZusiStart.Controls
       double hoehe = 10; // 8.8.6-osm.157
       foreach (var bh in bahnhoefe) // 8.8.6-osm.157
       {
-        double x1 = XvonS(bh.S0), x2 = XvonS(bh.S1); // 8.8.6-osm.157
-        if (x2 - x1 < 8) // mindestens 8 Pixel breit, um die Mitte // 8.8.6-osm.157
-        {
-          double m = (x1 + x2) / 2; // 8.8.6-osm.157
-          x1 = m - 4; x2 = m + 4; // 8.8.6-osm.157
-        }
-        if (x2 < xMin - 4 || x1 > xMax + 4) // 8.8.6-osm.157
-          continue; // 8.8.6-osm.157
+    //    double x1 = XvonS(bh.S0), x2 = XvonS(bh.S1); // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    if (x2 - x1 < 8) // mindestens 8 Pixel breit, um die Mitte // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    { // 8.8.6-osm.158
+    //      double m = (x1 + x2) / 2; // 8.8.6-osm.157 // 8.8.6-osm.158
+    //      x1 = m - 4; x2 = m + 4; // 8.8.6-osm.157 // 8.8.6-osm.158
+    //    } // 8.8.6-osm.158
+    //    if (x2 < xMin - 4 || x1 > xMax + 4) // 8.8.6-osm.157 // 8.8.6-osm.158
+    //      continue; // 8.8.6-osm.157 // 8.8.6-osm.158
+        var spalte = stations.FirstOrDefault(st => st.Name == bh.Name); // alle Kaesten gleich breit, mittig an der Stationsspalte // 8.8.6-osm.158
+        if (spalte == null) // 8.8.6-osm.158
+          continue; // 8.8.6-osm.158
+        double x1 = spalte.X - GbKastenBreite / 2, x2 = spalte.X + GbKastenBreite / 2; // 8.8.6-osm.158
         var r = new System.Windows.Shapes.Rectangle { Width = x2 - x1, Height = hoehe, Fill = fuellung, Stroke = farbe, StrokeThickness = 1, // 8.8.6-osm.157
           Cursor = System.Windows.Input.Cursors.Hand, // 8.8.6-osm.157
-          ToolTip = $"{bh.Name}: {bh.Gleise} Gleise\nKasten = Einfahr- bis Ausfahrsignal des Zuges\nKlick zeigt den Bahnhof im Routegraph" }; // 8.8.6-osm.157
+    //      ToolTip = $"{bh.Name}: {bh.Gleise} Gleise\nKasten = Einfahr- bis Ausfahrsignal des Zuges\nKlick zeigt den Bahnhof im Routegraph" }; // 8.8.6-osm.157 // 8.8.6-osm.158
+          ToolTip = $"{bh.Name}\nKlick zeigt den Bahnhof im Routegraph" }; // 8.8.6-osm.158
         var ziel = bh; // 8.8.6-osm.157
         r.MouseLeftButtonUp += (s, e) => // 8.8.6-osm.157
         {
