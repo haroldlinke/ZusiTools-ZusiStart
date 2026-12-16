@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.144 (2026-12-16) - Bildfahrplan: Zoomleiste horizontal und vertikal
+﻿// BuildVersion.cs - Version: 8.8.6-osm.145 (2026-12-16) - Release 8.8.6.145
+// BuildVersion.cs - Version: 8.8.6-osm.144 (2026-12-16) - Bildfahrplan: Zoomleiste horizontal und vertikal
 // BuildVersion.cs - Version: 8.8.6-osm.143 (2026-12-16) - Bildfahrplan: Fahrtenschreiber-Aufzeichnungen von Zusi laden
 // BuildVersion.cs - Version: 8.8.6-osm.142 (2026-12-16) - Fahrtenschreiber: Zuglinie und Verspaetung fuer den gefahrenen Zug
 // BuildVersion.cs - Version: 8.8.6-osm.141 (2026-12-16) - Bildfahrplan: Fahrtenschreiber (Live-Daten aus Zusi)
@@ -117,7 +118,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.141"; // 8.8.6-osm.141 // 8.8.6-osm.142
     //public const string Text = "8.8.6.142"; // 8.8.6-osm.142 // 8.8.6-osm.143
     //public const string Text = "8.8.6.143"; // 8.8.6-osm.143 // 8.8.6-osm.144
-    public const string Text = "8.8.6.144"; // 8.8.6-osm.144
+    //public const string Text = "8.8.6.144"; // 8.8.6-osm.144 // 8.8.6-osm.145
+    public const string Text = "8.8.6.145"; // 8.8.6-osm.145
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -163,6 +165,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.141 // 8.8.6-osm.142
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.142 // 8.8.6-osm.143
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.143 // 8.8.6-osm.144
-    public const string Datum = "2026-12-16"; // 8.8.6-osm.144
+    //public const string Datum = "2026-12-16"; // 8.8.6-osm.144 // 8.8.6-osm.145
+    public const string Datum = "2026-12-16"; // 8.8.6-osm.145
   }
 }
