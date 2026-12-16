@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Tooltip Gleisbild-Band
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.157 (2026-12-16) - Option Bahnhofskaesten statt Gleisbild-Band
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Tooltip Gleisbild-Band
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Option Gleisbild-Band (Ansicht)
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (Ansicht), FplRglGgl (Experten)
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
@@ -62,7 +63,8 @@ namespace ZusiStart.Controls
 
       Zeile(g, r++, "Gleisbild", // 8.8.6-osm.151
         //T(Haken("Gleisbild-Band (begradigter Routegraph) anzeigen", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt unter den Stationsnamen ein vereinfachtes Gleisbild: die gefahrene Strecke als Gerade, Nachbargleise daneben, Abzweige angedeutet. In Arbeit: zurzeit wird nur der Weg bestimmt und ins Log geschrieben.")); // 8.8.6-osm.151 // 8.8.6-osm.154
-        T(Haken("Gleisbild-Band (begradigter Routegraph) anzeigen", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt unter den Stationsnamen ein vereinfachtes Gleisbild: die gefahrene Strecke als Gerade, Nachbargleise daneben, Abzweige angedeutet. Grundlage sind die Streckenmodule des Fahrplans (wie im Routegraph).")); // 8.8.6-osm.154
+        //T(Haken("Gleisbild-Band (begradigter Routegraph) anzeigen", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt unter den Stationsnamen ein vereinfachtes Gleisbild: die gefahrene Strecke als Gerade, Nachbargleise daneben, Abzweige angedeutet. Grundlage sind die Streckenmodule des Fahrplans (wie im Routegraph).")); // 8.8.6-osm.154 // 8.8.6-osm.157
+        T(Haken("Bahnhofskästen auf der Gleisschemalinie", () => _e.GleisbildZeigen, v => _e.GleisbildZeigen = v), "Zeigt je Bahnhof einen Kasten vom Einfahr- bis zum Ausfahrsignal des ausgewählten Zuges (aus den Streckenmodulen des Fahrplans). Ein Klick auf den Kasten zeigt den Bahnhof im Routegraph.")); // 8.8.6-osm.157
 
       Zeile(g, r++, "Stundenlinien", LinienFelder(_e.Stundenlinie), // 8.8.6-osm.136
         //Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136 // 8.8.6-osm.138
@@ -341,7 +343,8 @@ namespace ZusiStart.Controls
       ["Stundenlinien"] = "Einstellungen für die Stundenlinien", // 8.8.6-osm.138
       ["Minutenlinien"] = "Einstellungen für die Minutenlinien", // 8.8.6-osm.138
       ["Ank-Abf-Minuten"] = "Größe der Minuten-Beschriftung für Ankunft und Abfahrt", // 8.8.6-osm.138
-      ["Gleisbild"] = "Vereinfachtes Gleisbild der Strecke aus dem Routegraph (Streckenmodule des Fahrplans), begradigt entlang des Weges des ausgewählten Zuges", // 8.8.6-osm.151
+      //["Gleisbild"] = "Vereinfachtes Gleisbild der Strecke aus dem Routegraph (Streckenmodule des Fahrplans), begradigt entlang des Weges des ausgewählten Zuges", // 8.8.6-osm.151 // 8.8.6-osm.157
+      ["Gleisbild"] = "Bahnhofskästen auf der Gleisschemalinie; ein Klick auf einen Kasten zeigt den Bahnhof im Routegraph", // 8.8.6-osm.157
       ["Gleisschemalinie"] = "Einstellungen für die Gleisschemalinie: ein Strich je Abschnitt = eingleisig, zwei Striche = zweigleisig (aus den Buchfahrplänen aller Züge)", // 8.8.6-osm.150
       ["FplRglGgl"] = "Liste der FplRglGgl, die angezeigt werden sollen (1 = eingleisig, 2 = Regelgleis, 3 = Gegengleis)", // 8.8.6-osm.150
       ["Definition der Zugfolgestellen"] = "Liste von Bezeichnern für Zugfolgestellen, z. B. Abzw,Sbk. Stationen, deren Name so beginnt, gelten als Zugfolgestelle.", // 8.8.6-osm.138

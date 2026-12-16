@@ -1,4 +1,5 @@
-﻿// begradigung.cs - Version: 8.8.6-osm.156 (2026-12-16) - Spurplan aus der Topologie (Abschnitte Weiche zu Weiche, Spuren nach Ueberlappung), grosse Bahnhoefe als Rechteck, UTM der Signale
+﻿// begradigung.cs - Version: 8.8.6-osm.157 (2026-12-16) - Bahnhofsbereiche (Einfahr- bis Ausfahrsignal, Gleiszahl) fuer die Bahnhofskaesten
+// begradigung.cs - Version: 8.8.6-osm.156 (2026-12-16) - Spurplan aus der Topologie (Abschnitte Weiche zu Weiche, Spuren nach Ueberlappung), grosse Bahnhoefe als Rechteck, UTM der Signale
 // begradigung.cs - Version: 8.8.6-osm.155 (2026-12-16) - Spurplan: geglaettete Achse mit Bogenausgleich, Wegelemente mit seitlichem Abstand (ProjiziereGeglaettet)
 // begradigung.cs - Version: 8.8.6-osm.154 (2026-12-16) - Abzweig mit Richtung entlang des Weges (fuer den Stummel im Gleisbild)
 // begradigung.cs - Version: 8.8.6-osm.153 (2026-12-16) - alle Signale eines Fahrplaneintrags als Alternativen (keine Luecken mehr bei Gleis 2/3), Treffer und Streckenkm je Anker
@@ -752,6 +753,26 @@ namespace ZusiCLIProject.Routegraph2
         w.SpurAnzahl = Math.Max(w.SpurAnzahl, spur + 1); // 8.8.6-osm.156
       }
       w.MsSpurplan = sw.ElapsedMilliseconds; // 8.8.6-osm.156
+    }
+
+    /// <summary>8.8.6-osm.157: Bahnhofsbereiche fuer die Bahnhofskaesten im Bildfahrplan: je Betriebsstelle vom ersten bis zum letzten // 8.8.6-osm.157
+    /// Fahrplansignal des Zuges (Einfahr- bis Ausfahrsignal); Gleise = Gleisabschnitte am letzten Signal (BaueSpurplan vorher aufrufen). // 8.8.6-osm.157
+    /// Betriebsstellen mit nur einem Signal und hoechstens zwei Gleisen (Blockstellen) werden weggelassen. // 8.8.6-osm.157
+    /// </summary>
+    public static List<BegradigterBahnhof> Bahnhofsbereiche(BegradigterWeg w) // 8.8.6-osm.157
+    {
+      var liste = new List<BegradigterBahnhof>(); // 8.8.6-osm.157
+      var spur = w.Abschnitte.Where(a => !a.Verbindung).ToList(); // 8.8.6-osm.157
+      foreach (var g in w.Anker.Where(a => !double.IsNaN(a.S)).GroupBy(a => a.Betriebsstelle)) // 8.8.6-osm.157
+      {
+        var letzter = g.Last(); // 8.8.6-osm.157
+        double s0 = g.Min(a => a.S), s1 = g.Max(a => a.S); // 8.8.6-osm.157
+        int gleise = spur.Count(a => a.S0 <= letzter.S && letzter.S <= a.S1); // 8.8.6-osm.157
+        if (s1 - s0 < 50 && gleise <= 2) // 8.8.6-osm.157
+          continue; // 8.8.6-osm.157
+        liste.Add(new BegradigterBahnhof { Name = g.Key, S0 = s0, S1 = s1, Gleise = gleise, WeKm = letzter.WeKm, NsKm = letzter.NsKm, Zone = letzter.Zone }); // 8.8.6-osm.157
+      }
+      return liste; // 8.8.6-osm.157
     }
 
     private static long Zellnr(double v) => (long)Math.Floor(v / Zelle); // 8.8.6-osm.151
