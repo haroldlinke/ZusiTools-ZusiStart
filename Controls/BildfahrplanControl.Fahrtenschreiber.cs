@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile mit Verspaetung) nach Vorlage ZusiTimeTableGraph
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.142 (2026-12-16) - Position aus dem Streckenkilometer, Verspaetung nach dem Buchfahrplan des gefahrenen Zuges (nicht des Bezugszuges des Bildfahrplans)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile mit Verspaetung) nach Vorlage ZusiTimeTableGraph
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,9 +31,14 @@ namespace ZusiStart.Controls
     private List<StationPoint> _fsStationen; // Stationen mit X und Strecke (nur bei Strecke aus Buchfahrplan) // 8.8.6-osm.141
 
     private string _fsZug; // Zug, zu dem die Aufzeichnung gehoert // 8.8.6-osm.141
-    private readonly List<(DateTime Zeit, double Strecke)> _fsPunkte = new List<(DateTime, double)>(); // 8.8.6-osm.141
-    private double? _fsOffset; // Strecke = Weg/1000 + Offset // 8.8.6-osm.141
-    private double _fsLetzterWeg = double.NaN; // 8.8.6-osm.141
+    //private readonly List<(DateTime Zeit, double Strecke)> _fsPunkte = new List<(DateTime, double)>(); // 8.8.6-osm.141 // 8.8.6-osm.142
+    private readonly List<(DateTime Zeit, double Km)> _fsPunkte = new List<(DateTime, double)>(); // Streckenkilometer je Sekunde; unabhaengig vom Bezugszug des Bildfahrplans // 8.8.6-osm.142
+    //private double? _fsOffset; // Strecke = Weg/1000 + Offset // 8.8.6-osm.141 // 8.8.6-osm.142
+    private double _fsLetzterWeg = double.NaN; // nur noch zum Erkennen eines neuen Zuges in Zusi // 8.8.6-osm.141 // 8.8.6-osm.142
+    private List<FsProfilZeile> _fsZugProfil; // Buchfahrplan des in Zusi gefahrenen Zuges (fuer die Verspaetung) // 8.8.6-osm.142
+    private double _fsSZug = double.NaN; // letzte Position im Buchfahrplan des gefahrenen Zuges // 8.8.6-osm.142
+    private double _fsSPlan = double.NaN; // letzte Position auf der Strecke des Bildfahrplans (Infozeile, Mitlaufen) // 8.8.6-osm.142
+    private double _fsSZeichnen = double.NaN; // letzte gezeichnete Position (Zuordnung bei mehrdeutigen km) // 8.8.6-osm.142
     private TimeSpan _fsLetzteUhr = TimeSpan.MinValue; // 8.8.6-osm.141
     private bool _fsLetztVerbunden; // 8.8.6-osm.141
 
@@ -121,17 +127,46 @@ namespace ZusiStart.Controls
       return liste; // 8.8.6-osm.141
     }
 
-    // Streckenkilometer -> zurueckgelegte km im Buchfahrplan; NaN wenn nicht auf der Strecke // 8.8.6-osm.141
-    private double StreckeAusKm(double km) // 8.8.6-osm.141
+    //// Streckenkilometer -> zurueckgelegte km im Buchfahrplan; NaN wenn nicht auf der Strecke // 8.8.6-osm.141 // 8.8.6-osm.142
+    //private double StreckeAusKm(double km) // 8.8.6-osm.141 // 8.8.6-osm.142
+    //{ // 8.8.6-osm.142
+      //if (_fsProfil == null || _fsProfil.Count < 2 || double.IsNaN(km)) // 8.8.6-osm.141 // 8.8.6-osm.142
+        //return double.NaN; // 8.8.6-osm.141 // 8.8.6-osm.142
+      //for (int i = 0; i < _fsProfil.Count - 1; i++) // 8.8.6-osm.141 // 8.8.6-osm.142
+      //{ // 8.8.6-osm.142
+        //double a = _fsProfil[i].KmNach, b = _fsProfil[i + 1].Km; // 8.8.6-osm.141 // 8.8.6-osm.142
+        //if (km >= Math.Min(a, b) - 0.01 && km <= Math.Max(a, b) + 0.01) // 8.8.6-osm.141 // 8.8.6-osm.142
+          //return _fsProfil[i].Strecke + Math.Abs(km - a); // 8.8.6-osm.141 // 8.8.6-osm.142
+      //} // 8.8.6-osm.142
+
+    // Streckenkilometer -> zurueckgelegte km im Buchfahrplan; NaN wenn nicht auf der Strecke. // 8.8.6-osm.142
+    // Passen mehrere Abschnitte (km-Spruenge, Strecke kommt zweimal vor), den naechsten zu "vorher" nehmen // 8.8.6-osm.142
+    private static double StreckeAusKm(List<FsProfilZeile> profil, double km, double vorher) // 8.8.6-osm.142
     {
-      if (_fsProfil == null || _fsProfil.Count < 2 || double.IsNaN(km)) // 8.8.6-osm.141
-        return double.NaN; // 8.8.6-osm.141
-      for (int i = 0; i < _fsProfil.Count - 1; i++) // 8.8.6-osm.141
+      if (profil == null || profil.Count < 2 || double.IsNaN(km)) // 8.8.6-osm.142
+        return double.NaN; // 8.8.6-osm.142
+      double best = double.NaN; // 8.8.6-osm.142
+      for (int i = 0; i < profil.Count - 1; i++) // 8.8.6-osm.142
       {
-        double a = _fsProfil[i].KmNach, b = _fsProfil[i + 1].Km; // 8.8.6-osm.141
-        if (km >= Math.Min(a, b) - 0.01 && km <= Math.Max(a, b) + 0.01) // 8.8.6-osm.141
-          return _fsProfil[i].Strecke + Math.Abs(km - a); // 8.8.6-osm.141
+        double a = profil[i].KmNach, b = profil[i + 1].Km; // 8.8.6-osm.142
+        if (km < Math.Min(a, b) - 0.01 || km > Math.Max(a, b) + 0.01) // 8.8.6-osm.142
+          continue; // 8.8.6-osm.142
+        double kandidat = profil[i].Strecke + Math.Abs(km - a); // 8.8.6-osm.142
+        if (double.IsNaN(vorher)) // 8.8.6-osm.142
+          return kandidat; // 8.8.6-osm.142
+        if (double.IsNaN(best) || Math.Abs(kandidat - vorher) < Math.Abs(best - vorher)) // 8.8.6-osm.142
+          best = kandidat; // 8.8.6-osm.142
       }
+      return best; // 8.8.6-osm.142
+    }
+
+    // der in Zusi gefahrene Zug: beim Verbinden ausgewaehlt, sonst der ausgewaehlte Zug // 8.8.6-osm.142
+    private Zug GefahrenerZug() // 8.8.6-osm.142
+    {
+      Zug zug = ZusiLiveDaten.GefahrenerZug ?? DataManager.Instance.SelectedZug ?? SelectedZug; // 8.8.6-osm.142
+      var ausListe = Zugliste?.FirstOrDefault(z => IstGleicherZug(z, zug)); // Zug des Bildfahrplans bevorzugen // 8.8.6-osm.142
+      return ausListe ?? zug; // 8.8.6-osm.142
+    }
       return double.NaN; // 8.8.6-osm.141
     }
 
@@ -184,9 +219,11 @@ namespace ZusiStart.Controls
     }
 
     // Verspaetung in Minuten an der Position s (zurueckgelegte km) zur Uhrzeit jetzt; null = unbekannt // 8.8.6-osm.141
-    private double? Verspaetung(double s, TimeSpan jetzt) // 8.8.6-osm.141
+    //private double? Verspaetung(double s, TimeSpan jetzt) // 8.8.6-osm.141 // 8.8.6-osm.142
+    private static double? Verspaetung(List<FsProfilZeile> profil, double s, TimeSpan jetzt) // 8.8.6-osm.142
     {
-      var zeiten = _fsProfil?.Where(p => p.Ankunft != null || p.Abfahrt != null).ToList(); // 8.8.6-osm.141
+      //var zeiten = _fsProfil?.Where(p => p.Ankunft != null || p.Abfahrt != null).ToList(); // 8.8.6-osm.141 // 8.8.6-osm.142
+      var zeiten = profil?.Where(p => p.Ankunft != null || p.Abfahrt != null).ToList(); // 8.8.6-osm.141
       if (zeiten == null || zeiten.Count == 0 || double.IsNaN(s)) // 8.8.6-osm.141
         return null; // 8.8.6-osm.141
       const double halt = 0.15; // km: innerhalb davon steht der Zug am Halt // 8.8.6-osm.141
@@ -202,6 +239,8 @@ namespace ZusiStart.Controls
         if (nachAbfahrt > 0) return nachAbfahrt; // noch nicht abgefahren // 8.8.6-osm.141
         return 0; // 8.8.6-osm.141
       }
+      if (s < zeiten[0].Strecke - halt || s > zeiten[zeiten.Count - 1].Strecke + halt) // ausserhalb des Fahrplans keine Angabe // 8.8.6-osm.142
+        return null; // 8.8.6-osm.142
       if (s <= zeiten[0].Strecke) // 8.8.6-osm.141
         return MinutenDiff(jetzt, (zeiten[0].Abfahrt ?? zeiten[0].Ankunft).Value); // 8.8.6-osm.141
       for (int i = 0; i < zeiten.Count - 1; i++) // 8.8.6-osm.141
@@ -239,56 +278,92 @@ namespace ZusiStart.Controls
       _fsLetzteUhr = uhr; // 8.8.6-osm.141
       _fsLetztVerbunden = true; // 8.8.6-osm.141
 
-      // neuer Zug ausgewaehlt: Aufzeichnung verwerfen // 8.8.6-osm.141
-      string zug = ZugSchluessel(SelectedZug); // 8.8.6-osm.141
-      if (zug != _fsZug) // 8.8.6-osm.141
+      //// neuer Zug ausgewaehlt: Aufzeichnung verwerfen // 8.8.6-osm.141 // 8.8.6-osm.142
+      //string zug = ZugSchluessel(SelectedZug); // 8.8.6-osm.141 // 8.8.6-osm.142
+      //if (zug != _fsZug) // 8.8.6-osm.141 // 8.8.6-osm.142
+      //{ // 8.8.6-osm.142
+        //_fsZug = zug; // 8.8.6-osm.141 // 8.8.6-osm.142
+        //_fsPunkte.Clear(); // 8.8.6-osm.141 // 8.8.6-osm.142
+        //_fsOffset = null; // 8.8.6-osm.141 // 8.8.6-osm.142
+        //_fsLetzterWeg = double.NaN; // 8.8.6-osm.141 // 8.8.6-osm.142
+        //if (_fsZuglinie != null) _fsZuglinie.Points.Clear(); // 8.8.6-osm.141 // 8.8.6-osm.142
+      //} // 8.8.6-osm.142
+
+      //DateTime jetzt = ZeitImPlan(uhr); // 8.8.6-osm.141 // 8.8.6-osm.142
+
+      //// Position aus dem gefahrenen Weg; Bezug einmal ueber den Streckenkilometer herstellen // 8.8.6-osm.141 // 8.8.6-osm.142
+      //double s = double.NaN; // 8.8.6-osm.141 // 8.8.6-osm.142
+      //double weg = ZusiLiveDaten.WegM; // 8.8.6-osm.141 // 8.8.6-osm.142
+      //if (_fsProfil != null && _fsProfil.Count >= 2 && !double.IsNaN(weg)) // 8.8.6-osm.141 // 8.8.6-osm.142
+      //{ // 8.8.6-osm.142
+        //if (!double.IsNaN(_fsLetzterWeg) && weg < _fsLetzterWeg - 50) // Weg zurueckgesetzt (neuer Zug in Zusi) // 8.8.6-osm.141 // 8.8.6-osm.142
+        //{ // 8.8.6-osm.142
+          //_log.Info($"Fahrtenschreiber: Weg zurueckgesetzt ({_fsLetzterWeg:0} -> {weg:0} m), Aufzeichnung neu"); // 8.8.6-osm.141 // 8.8.6-osm.142
+          //_fsPunkte.Clear(); // 8.8.6-osm.141 // 8.8.6-osm.142
+          //_fsOffset = null; // 8.8.6-osm.141 // 8.8.6-osm.142
+          //if (_fsZuglinie != null) _fsZuglinie.Points.Clear(); // 8.8.6-osm.141 // 8.8.6-osm.142
+        //} // 8.8.6-osm.142
+        //_fsLetzterWeg = weg; // 8.8.6-osm.141 // 8.8.6-osm.142
+        //if (_fsOffset == null) // 8.8.6-osm.141 // 8.8.6-osm.142
+        //{ // 8.8.6-osm.142
+          //double sKm = StreckeAusKm(ZusiLiveDaten.StreckenKm); // 8.8.6-osm.141 // 8.8.6-osm.142
+          //if (!double.IsNaN(sKm)) // 8.8.6-osm.141 // 8.8.6-osm.142
+          //{ // 8.8.6-osm.142
+            //_fsOffset = sKm - weg / 1000.0; // 8.8.6-osm.141 // 8.8.6-osm.142
+            //_log.Info($"Fahrtenschreiber: Bezug hergestellt, km {ZusiLiveDaten.StreckenKm:0.000} = {sKm:0.000} km im Buchfahrplan, Weg {weg:0} m"); // 8.8.6-osm.141 // 8.8.6-osm.142
+          //} // 8.8.6-osm.142
+        //} // 8.8.6-osm.142
+        //if (_fsOffset != null) // 8.8.6-osm.141 // 8.8.6-osm.142
+          //s = weg / 1000.0 + _fsOffset.Value; // 8.8.6-osm.141 // 8.8.6-osm.142
+      //} // 8.8.6-osm.142
+
+      //if (!double.IsNaN(s) && (_fsPunkte.Count == 0 || _fsPunkte[_fsPunkte.Count - 1].Zeit != jetzt)) // 8.8.6-osm.141 // 8.8.6-osm.142
+        //_fsPunkte.Add((jetzt, s)); // 8.8.6-osm.141 // 8.8.6-osm.142
+
+      // gefahrener Zug gewechselt: Aufzeichnung verwerfen, Buchfahrplan des gefahrenen Zuges laden // 8.8.6-osm.142
+      Zug gefahren = GefahrenerZug(); // 8.8.6-osm.142
+      string zug = ZugSchluessel(gefahren); // 8.8.6-osm.142
+      if (zug != _fsZug) // 8.8.6-osm.142
       {
-        _fsZug = zug; // 8.8.6-osm.141
-        _fsPunkte.Clear(); // 8.8.6-osm.141
-        _fsOffset = null; // 8.8.6-osm.141
-        _fsLetzterWeg = double.NaN; // 8.8.6-osm.141
-        if (_fsZuglinie != null) _fsZuglinie.Points.Clear(); // 8.8.6-osm.141
+        _fsZug = zug; // 8.8.6-osm.142
+        _fsZugProfil = IstGleicherZug(gefahren, SelectedZug) && _fsProfil != null ? _fsProfil : BaueFsProfil(gefahren); // 8.8.6-osm.142
+        FsAufzeichnungNeu(); // 8.8.6-osm.142
       }
 
-      DateTime jetzt = ZeitImPlan(uhr); // 8.8.6-osm.141
+      DateTime jetzt = ZeitImPlan(uhr); // 8.8.6-osm.142
 
-      // Position aus dem gefahrenen Weg; Bezug einmal ueber den Streckenkilometer herstellen // 8.8.6-osm.141
-      double s = double.NaN; // 8.8.6-osm.141
-      double weg = ZusiLiveDaten.WegM; // 8.8.6-osm.141
-      if (_fsProfil != null && _fsProfil.Count >= 2 && !double.IsNaN(weg)) // 8.8.6-osm.141
+      double weg = ZusiLiveDaten.WegM; // 8.8.6-osm.142
+      if (!double.IsNaN(weg) && !double.IsNaN(_fsLetzterWeg) && weg < _fsLetzterWeg - 50) // Weg zurueckgesetzt (neuer Zug in Zusi) // 8.8.6-osm.142
       {
-        if (!double.IsNaN(_fsLetzterWeg) && weg < _fsLetzterWeg - 50) // Weg zurueckgesetzt (neuer Zug in Zusi) // 8.8.6-osm.141
-        {
-          _log.Info($"Fahrtenschreiber: Weg zurueckgesetzt ({_fsLetzterWeg:0} -> {weg:0} m), Aufzeichnung neu"); // 8.8.6-osm.141
-          _fsPunkte.Clear(); // 8.8.6-osm.141
-          _fsOffset = null; // 8.8.6-osm.141
-          if (_fsZuglinie != null) _fsZuglinie.Points.Clear(); // 8.8.6-osm.141
-        }
-        _fsLetzterWeg = weg; // 8.8.6-osm.141
-        if (_fsOffset == null) // 8.8.6-osm.141
-        {
-          double sKm = StreckeAusKm(ZusiLiveDaten.StreckenKm); // 8.8.6-osm.141
-          if (!double.IsNaN(sKm)) // 8.8.6-osm.141
-          {
-            _fsOffset = sKm - weg / 1000.0; // 8.8.6-osm.141
-            _log.Info($"Fahrtenschreiber: Bezug hergestellt, km {ZusiLiveDaten.StreckenKm:0.000} = {sKm:0.000} km im Buchfahrplan, Weg {weg:0} m"); // 8.8.6-osm.141
-          }
-        }
-        if (_fsOffset != null) // 8.8.6-osm.141
-          s = weg / 1000.0 + _fsOffset.Value; // 8.8.6-osm.141
+        _log.Info($"Fahrtenschreiber: Weg zurueckgesetzt ({_fsLetzterWeg:0} -> {weg:0} m), Aufzeichnung neu"); // 8.8.6-osm.142
+        FsAufzeichnungNeu(); // 8.8.6-osm.142
       }
+      _fsLetzterWeg = weg; // 8.8.6-osm.142
 
-      if (!double.IsNaN(s) && (_fsPunkte.Count == 0 || _fsPunkte[_fsPunkte.Count - 1].Zeit != jetzt)) // 8.8.6-osm.141
-        _fsPunkte.Add((jetzt, s)); // 8.8.6-osm.141
+      // Position aus dem Streckenkilometer: einmal auf der Strecke des Bildfahrplans, einmal im Buchfahrplan des gefahrenen Zuges // 8.8.6-osm.142
+      double km = ZusiLiveDaten.StreckenKm; // 8.8.6-osm.142
+      double s = StreckeAusKm(_fsProfil, km, _fsSPlan); // 8.8.6-osm.142
+      if (!double.IsNaN(s)) _fsSPlan = s; // 8.8.6-osm.142
+      double sZug = StreckeAusKm(_fsZugProfil, km, _fsSZug); // 8.8.6-osm.142
+      if (!double.IsNaN(sZug)) _fsSZug = sZug; // 8.8.6-osm.142
 
-      ZeichneFahrtenschreiber(jetzt, s); // 8.8.6-osm.141
+      bool neuerPunkt = !double.IsNaN(km) && km != 0 && (_fsPunkte.Count == 0 || _fsPunkte[_fsPunkte.Count - 1].Zeit != jetzt); // 8.8.6-osm.142
+      if (neuerPunkt) // 8.8.6-osm.142
+        _fsPunkte.Add((jetzt, km)); // 8.8.6-osm.142
+      if (neuerPunkt && _fsPunkte.Count == 1) // 8.8.6-osm.142
+        _log.Info($"Fahrtenschreiber: Aufzeichnung {zug} ab km {km:0.000}, Strecke im Bildfahrplan {s:0.000} km, im Buchfahrplan des Zuges {sZug:0.000} km ({_fsZugProfil?.Count ?? 0} km-Zeilen)"); // 8.8.6-osm.142
+
+      //ZeichneFahrtenschreiber(jetzt, s); // 8.8.6-osm.141 // 8.8.6-osm.142
+      ZeichneFahrtenschreiber(jetzt, s, neuerPunkt ? km : double.NaN); // 8.8.6-osm.142
 
       // Infozeile // 8.8.6-osm.141
-      string text = $"Zusi {uhr:hh\\:mm\\:ss}"; // 8.8.6-osm.141
+      //string text = $"Zusi {uhr:hh\\:mm\\:ss}"; // 8.8.6-osm.141 // 8.8.6-osm.142
+      string text = $"{(gefahren != null ? ZugAnzeigeName(gefahren) + ": " : "")}Zusi {uhr:hh\\:mm\\:ss}"; // 8.8.6-osm.142
       if (!double.IsNaN(ZusiLiveDaten.StreckenKm)) // 8.8.6-osm.141
         text += $"   km {ZusiLiveDaten.StreckenKm:0.000}"; // 8.8.6-osm.141
       text += $"   {ZusiLiveDaten.GeschwindigkeitKmh:0} km/h"; // 8.8.6-osm.141
-      double? versp = Verspaetung(s, uhr); // 8.8.6-osm.141
+      //double? versp = Verspaetung(s, uhr); // 8.8.6-osm.141 // 8.8.6-osm.142
+      double? versp = Verspaetung(_fsZugProfil, sZug, uhr); // Fahrplan des gefahrenen Zuges // 8.8.6-osm.142
       if (versp != null) // 8.8.6-osm.141
       {
         int min = (int)Math.Round(versp.Value); // 8.8.6-osm.141
@@ -304,7 +379,8 @@ namespace ZusiStart.Controls
       TxtLive.Text = text; // 8.8.6-osm.141
     }
 
-    private void ZeichneFahrtenschreiber(DateTime jetzt, double s) // 8.8.6-osm.141
+    //private void ZeichneFahrtenschreiber(DateTime jetzt, double s) // 8.8.6-osm.141 // 8.8.6-osm.142
+    private void ZeichneFahrtenschreiber(DateTime jetzt, double s, double neuerKm) // 8.8.6-osm.142
     {
       double y = TopOffset + TimeToY(jetzt - _displayStartTime); // 8.8.6-osm.141
       bool imPlan = jetzt >= _displayStartTime && jetzt <= _displayEndTime; // 8.8.6-osm.141
@@ -343,11 +419,15 @@ namespace ZusiStart.Controls
           Gestalte(_fsZuglinie, E.FsZuglinie, Colors.DeepPink); // 8.8.6-osm.141
           Panel.SetZIndex(_fsZuglinie, 15); // 8.8.6-osm.141
           PlanCanvas.Children.Add(_fsZuglinie); // 8.8.6-osm.141
+          _fsSZeichnen = double.NaN; // 8.8.6-osm.142
           foreach (var p in _fsPunkte) // alle bisher aufgezeichneten Punkte // 8.8.6-osm.141
-            FsPunktHinzu(p.Zeit, p.Strecke); // 8.8.6-osm.141
+            //FsPunktHinzu(p.Zeit, p.Strecke); // 8.8.6-osm.141 // 8.8.6-osm.142
+            FsPunktHinzu(p.Zeit, p.Km); // 8.8.6-osm.142
         }
-        else if (!double.IsNaN(s)) // 8.8.6-osm.141
-          FsPunktHinzu(jetzt, s); // 8.8.6-osm.141
+        //else if (!double.IsNaN(s)) // 8.8.6-osm.141 // 8.8.6-osm.142
+        //  FsPunktHinzu(jetzt, s); // 8.8.6-osm.141 // 8.8.6-osm.142
+        else if (!double.IsNaN(neuerKm)) // 8.8.6-osm.142
+          FsPunktHinzu(jetzt, neuerKm); // 8.8.6-osm.142
       }
 
       // Plan laeuft mit // 8.8.6-osm.141
@@ -361,8 +441,20 @@ namespace ZusiStart.Controls
       }
     }
 
-    private void FsPunktHinzu(DateTime zeit, double s) // 8.8.6-osm.141
+    private void FsAufzeichnungNeu() // 8.8.6-osm.142
     {
+      _fsPunkte.Clear(); // 8.8.6-osm.142
+      _fsSZug = double.NaN; // 8.8.6-osm.142
+      _fsSPlan = double.NaN; // 8.8.6-osm.142
+      _fsSZeichnen = double.NaN; // 8.8.6-osm.142
+      if (_fsZuglinie != null) _fsZuglinie.Points.Clear(); // 8.8.6-osm.142
+    }
+
+    //private void FsPunktHinzu(DateTime zeit, double s) // 8.8.6-osm.141 // 8.8.6-osm.142
+    private void FsPunktHinzu(DateTime zeit, double km) // 8.8.6-osm.142
+    {
+      double s = StreckeAusKm(_fsProfil, km, _fsSZeichnen); // 8.8.6-osm.142
+      if (!double.IsNaN(s)) _fsSZeichnen = s; // 8.8.6-osm.142
       double x = XAusStrecke(s); // 8.8.6-osm.141
       if (double.IsNaN(x) || zeit < _displayStartTime || zeit > _displayEndTime) // 8.8.6-osm.141
         return; // 8.8.6-osm.141
