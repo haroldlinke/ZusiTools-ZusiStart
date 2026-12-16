@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.158 (2026-12-16) - Bahnhofskaesten gleich gross (20 px) an der Stationsspalte, Tooltip nur Name und Hinweis
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.159 (2026-12-16) - Bahnhofskasten mit Gleisbelegung so breit wie vom ersten bis zum letzten Gleis
+// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.158 (2026-12-16) - Bahnhofskaesten gleich gross (20 px) an der Stationsspalte, Tooltip nur Name und Hinweis
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.157 (2026-12-16) - statt Spurplan Bahnhofskaesten auf der Gleisschemalinie (Klick zeigt den Bahnhof im Routegraph)
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.156 (2026-12-16) - Spurplan aus der Topologie, grosse Bahnhoefe als Rechteck mit Klick in den Routegraph
 // BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.155 (2026-12-16) - Gleisbild als Spurplan: feste Spuren, Schraegen an Weichen, Hoehe nach Spuren, +-40 m
@@ -552,7 +553,10 @@ namespace ZusiStart.Controls
         var spalte = stations.FirstOrDefault(st => st.Name == bh.Name); // alle Kaesten gleich breit, mittig an der Stationsspalte // 8.8.6-osm.158
         if (spalte == null) // 8.8.6-osm.158
           continue; // 8.8.6-osm.158
-        double x1 = spalte.X - GbKastenBreite / 2, x2 = spalte.X + GbKastenBreite / 2; // 8.8.6-osm.158
+    //    double x1 = spalte.X - GbKastenBreite / 2, x2 = spalte.X + GbKastenBreite / 2; // 8.8.6-osm.158 // 8.8.6-osm.159
+        double halb = HalbeGleisBreite(bh.Name); // mit Gleisbelegung: vom ersten bis zum letzten Gleis (plus 2 Pixel Rand) // 8.8.6-osm.159
+        double breite = halb > 0 ? Math.Max(GbKastenBreite, 2 * halb - GleisAbstand + 4) : GbKastenBreite; // 8.8.6-osm.159
+        double x1 = spalte.X - breite / 2, x2 = spalte.X + breite / 2; // 8.8.6-osm.159
         var r = new System.Windows.Shapes.Rectangle { Width = x2 - x1, Height = hoehe, Fill = fuellung, Stroke = farbe, StrokeThickness = 1, // 8.8.6-osm.157
           Cursor = System.Windows.Input.Cursors.Hand, // 8.8.6-osm.157
     //      ToolTip = $"{bh.Name}: {bh.Gleise} Gleise\nKasten = Einfahr- bis Ausfahrsignal des Zuges\nKlick zeigt den Bahnhof im Routegraph" }; // 8.8.6-osm.157 // 8.8.6-osm.158
