@@ -1,5 +1,5 @@
 ﻿
-8.8.6.142 - 16.12.2026
+8.8.6.143 - 16.12.2026
 Neu:
 - Bildfahrplan:
   - Neue Schaltfläche "Einstellungen ..." öffnet die Ansicht-Einstellungen des Bildfahrplans (nach dem Vorbild von ZusiTimeTableGraph). "Übernehmen" zeichnet den Bildfahrplan sofort neu. Zu allen Einstellungen gibt es Hinweistexte (Tooltips).
@@ -20,6 +20,7 @@ Neu:
   - Fahrtenschreiber: Während der Zugfahrt zeigt eine Zeitlinie die aktuelle Uhrzeit in Zusi, und die tatsächlich gefahrene Linie des Zuges wird mitgezeichnet, auch wenn der Bildfahrplan für einen anderen Zug derselben Strecke erstellt wurde (dafür ist ein Buchfahrplan nötig).
   - Über dem Bildfahrplan stehen während der Fahrt Uhrzeit, Streckenkilometer, Geschwindigkeit und die aktuelle Verspätung.
   - Farbe, Breite und Linientyp von Fahrtenschreiber-Zuglinie und Zeitlinie sind einstellbar; der Fahrtenschreiber lässt sich abschalten, und der Bildfahrplan kann mit der aktuellen Position mitlaufen.
+  - Mit "Aufzeichnung ..." lassen sich die Fahrtenschreiber-Aufzeichnungen von Zusi in den Bildfahrplan laden: die neueste Aufzeichnung des ausgewählten Zuges, alle Züge des letzten Zusi-Laufs oder einzelne Dateien. Halte zeigen im Tooltip die Ist-Zeit und die Abweichung vom Fahrplan.
 
 Korrekturen:
 - ZusiMeter: Ein Layout ohne Rahmen wird beim Ende der Zugfahrt jetzt ebenfalls geschlossen.
