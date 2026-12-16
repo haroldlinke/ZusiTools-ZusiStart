@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Gleisbild-Band zeichnen (Platz ueber Gleisschemalinie und km)
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.160 (2026-12-16) - Stations- und Zeitleiste beim Scrollen fixiert (BildfahrplanControl.Leisten.cs)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Gleisbild-Band zeichnen (Platz ueber Gleisschemalinie und km)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Gleisbild-Band Stufe 1+2 anstossen (BildfahrplanControl.Gleisbild.cs)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (BildfahrplanControl.Gleisschema.cs), Gegengleis-Zeilen aus der km-Strecke gefiltert
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.149 (2026-12-16) - Zoomleiste einrichten (ZoomLeisteEinrichten)
@@ -939,6 +940,7 @@ namespace ZusiStart.Controls
       }
 
       FahrtenschreiberNachZeichnen(stations); // Live-Zuglinie und Zeitlinie wieder einzeichnen // 8.8.6-osm.141
+      LeistenFixieren(); // Stationsleiste oben und Zeitleiste links bleiben beim Scrollen sichtbar // 8.8.6-osm.160
     }
 
 
@@ -984,6 +986,7 @@ namespace ZusiStart.Controls
     {
       var e = E; // 8.8.6-osm.136
       int abstand = Math.Max(1, e.MinutenAbstand); // 8.8.6-osm.136
+      _zeitTexte.Clear(); // 8.8.6-osm.160
       DateTime t = new DateTime(_displayStartTime.Year, _displayStartTime.Month, _displayStartTime.Day, _displayStartTime.Hour, 0, 0); // 8.8.6-osm.136
 
       while (t <= _displayEndTime) // 8.8.6-osm.136
@@ -1023,6 +1026,7 @@ namespace ZusiStart.Controls
             Canvas.SetLeft(tb, 5); // 8.8.6-osm.136
             Canvas.SetTop(tb, y - groesse * 0.7); // 8.8.6-osm.136
             PlanCanvas.Children.Add(tb); // 8.8.6-osm.136
+            _zeitTexte.Add(tb); // fuer die fixierte Zeitleiste // 8.8.6-osm.160
           }
         }
         t = t.AddMinutes(abstand); // 8.8.6-osm.136

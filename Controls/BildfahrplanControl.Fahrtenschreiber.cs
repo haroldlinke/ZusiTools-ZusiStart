@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gegengleis-Zeilen (FplRglGgl) im km-Profil gefiltert
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.160 (2026-12-16) - Live-Uhrzeit gehoert zur fixierten Zeitleiste
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gegengleis-Zeilen (FplRglGgl) im km-Profil gefiltert
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.143 (2026-12-16) - geladene Zusi-Aufzeichnungen mit einzeichnen
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.142 (2026-12-16) - Position aus dem Streckenkilometer, Verspaetung nach dem Buchfahrplan des gefahrenen Zuges (nicht des Bezugszuges des Bildfahrplans)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile mit Verspaetung) nach Vorlage ZusiTimeTableGraph
@@ -403,6 +404,7 @@ namespace ZusiStart.Controls
           _fsZeitText.Foreground = _fsZeitlinie.Stroke; // 8.8.6-osm.141
           Panel.SetZIndex(_fsZeitText, 20); // 8.8.6-osm.141
           PlanCanvas.Children.Add(_fsZeitText); // 8.8.6-osm.141
+          AnZeitleisteHaengen(_fsZeitText); // Uhrzeit bleibt mit der Zeitleiste sichtbar // 8.8.6-osm.160
         }
         _fsZeitlinie.X1 = LeftOffset / 2; // 8.8.6-osm.141
         _fsZeitlinie.X2 = Math.Max(PlanCanvas.Width - 50, LeftOffset); // 8.8.6-osm.141
