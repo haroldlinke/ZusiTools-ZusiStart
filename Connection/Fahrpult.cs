@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// Fahrpult.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten fuer den Fahrtenschreiber (Uhrzeit, Geschwindigkeit, Weg, km) anfordern
+// Fahrpult.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Sovoma;
 using Sovoma.WPF.Converter;
@@ -204,11 +205,18 @@ namespace ZusiStart.Connection
       _fahrpult.Disconnected += DataManager.Instance.main_window.Fahrpult_Disconnected;
       _fahrpult.FtdDataReceived += DataManager.Instance.main_window.Fahrpult_FtdDataReceived;
       _fahrpult.ProgDataReceived += DataManager.Instance.main_window.Fahrpult_ProgDataReceived;
+      var ftdIds = new List<ZFtdID>(); // 8.8.6-osm.141
       if (FeatureManager.feature_enabled(FeatureManager.Features.Tracking))
       {
-        _fahrpult.SetNeededData([ZFtdID.UTM_RefX, ZFtdID.UTM_RefY, ZFtdID.UTM_Zone, ZFtdID.UTM_Zone2, ZFtdID.xKoordinate, ZFtdID.yKoordinate, ZFtdID.Drehwinkel_z_Achse]);
+        //_fahrpult.SetNeededData([ZFtdID.UTM_RefX, ZFtdID.UTM_RefY, ZFtdID.UTM_Zone, ZFtdID.UTM_Zone2, ZFtdID.xKoordinate, ZFtdID.yKoordinate, ZFtdID.Drehwinkel_z_Achse]); // 8.8.6-osm.141
+        ftdIds.AddRange([ZFtdID.UTM_RefX, ZFtdID.UTM_RefY, ZFtdID.UTM_Zone, ZFtdID.UTM_Zone2, ZFtdID.xKoordinate, ZFtdID.yKoordinate, ZFtdID.Drehwinkel_z_Achse]); // 8.8.6-osm.141
         _fahrpult.SetNeededData([ZProgID.Zugdatei]);
       }
+      // Fahrtenschreiber im Bildfahrplan: Uhrzeit, Geschwindigkeit, Weg, Streckenkilometer // 8.8.6-osm.141
+      foreach (var id in ZusiLiveDaten.BenoetigteDaten) // 8.8.6-osm.141
+        if (!ftdIds.Contains(id)) // 8.8.6-osm.141
+          ftdIds.Add(id); // 8.8.6-osm.141
+      _fahrpult.SetNeededData(ftdIds); // 8.8.6-osm.141
 #if DEBUG
       _fahrpult.LogSocketExceptions = true;
 #endif

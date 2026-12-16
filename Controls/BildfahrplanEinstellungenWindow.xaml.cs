@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Experten: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber-Linien und -Optionen
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Experten: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.138 (2026-12-15) - Tooltips wie im Python-Programm ZusiTimeTableGraph
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Reiter Experten, Zugfolgestellen-Linie
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph)
@@ -64,6 +65,9 @@ namespace ZusiStart.Controls
       Zeile(g, r++, "Ank-Abf-Minuten", // 8.8.6-osm.136
         //Beschriftet("Schriftgröße", ZahlFeld(() => _e.MinutenSchriftgroesse, v => _e.MinutenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136 // 8.8.6-osm.138
         T(Beschriftet("Schriftgröße", ZahlFeld(() => _e.MinutenSchriftgroesse, v => _e.MinutenSchriftgroesse = v, 4, 40)), "Größe der Minuten-Beschriftung für Ankunft und Abfahrt in Punkt")); // 8.8.6-osm.136 // 8.8.6-osm.138
+
+      Zeile(g, r++, "Fahrtenschreiber Zuglinie", LinienFelder(_e.FsZuglinie)); // 8.8.6-osm.141
+      Zeile(g, r++, "Fahrtenschreiber Zeitlinie", LinienFelder(_e.FsZeitlinie)); // 8.8.6-osm.141
     }
 
     // Farbe, Linienbreite und Linientyp einer Linie in drei Spalten // 8.8.6-osm.136
@@ -122,6 +126,10 @@ namespace ZusiStart.Controls
         T(Haken("Nicht in Endstation", () => _e.PfeileNichtEnde, v => _e.PfeileNichtEnde = v), "Keine ein- und ausbrechenden Züge in der Endstation der Strecke anzeigen")); // 8.8.6-osm.139
 
       Zeile(g, r++, "Stationsauswahl", BaueStationsauswahl()); // 8.8.6-osm.139
+
+      Zeile(g, r++, "Fahrtenschreiber", // 8.8.6-osm.141
+        T(Haken("Live-Daten aus Zusi anzeigen", () => _e.FahrtenschreiberAktiv, v => _e.FahrtenschreiberAktiv = v), "Während der Zugfahrt die gefahrene Linie, die aktuelle Uhrzeit und die Verspätung im Bildfahrplan zeigen"), // 8.8.6-osm.141
+        T(Haken("Plan läuft mit", () => _e.FahrtenschreiberMitlaufen, v => _e.FahrtenschreiberMitlaufen = v), "Den Bildfahrplan verschieben, sobald die aktuelle Position den sichtbaren Bereich verlässt")); // 8.8.6-osm.141
     }
 
     // Liste der Stationen des zuletzt gezeichneten Bildfahrplans zum Anhaken // 8.8.6-osm.139
@@ -326,6 +334,9 @@ namespace ZusiStart.Controls
       ["Streckendefinition"] = "Stationen und ihre Abstände (Streckenkilometer) aus dem Buchfahrplan (timetable.xml) des ausgewählten Zuges bestimmen. Ohne Buchfahrplan werden die Abstände wie bisher aus den Fahrzeiten berechnet.", // 8.8.6-osm.139
       ["Zeige alle ZFS"] = "Alle ZFS (auch ohne Abfahrtszeiten) anzeigen. Nur möglich, wenn die Strecke aus dem Buchfahrplan bestimmt wird.", // 8.8.6-osm.139
       ["Ein-/ausbrechende Züge"] = "Einstellungen für die Anzeige von ein- und ausbrechenden Zügen mit Pfeil; der Tooltip am Pfeil zeigt, woher der Zug kommt bzw. wohin er fährt", // 8.8.6-osm.139
+      ["Fahrtenschreiber Zuglinie"] = "Einstellungen für die Fahrtenschreiber-Zuglinie (tatsächlich gefahrene Linie aus den Live-Daten von Zusi)", // 8.8.6-osm.141
+      ["Fahrtenschreiber Zeitlinie"] = "Einstellungen für die Fahrtenschreiber-Zeitlinie (aktuelle Uhrzeit in Zusi)", // 8.8.6-osm.141
+      ["Fahrtenschreiber"] = "Live-Daten aus Zusi: Uhrzeit, Weg, Streckenkilometer und Geschwindigkeit des gefahrenen Zuges. Die Verbindung besteht, wenn der Zug aus ZusiStart über die TCP-Schnittstelle gestartet wurde.", // 8.8.6-osm.141
       ["Stationsauswahl"] = "Nur die ausgewählten Stationen werden angezeigt. Wenn weniger als 2 Stationen ausgewählt sind, werden alle angezeigt.", // 8.8.6-osm.139
     };
 

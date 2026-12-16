@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
+// MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
 // MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
 // MainWindow.xaml.cs - Version: 8.8.6-osm.124 (2026-12-10) - Startoption "ZusiMeter starten" oeffnet das eingebaute ZusiMeter in einem eigenen Fenster statt ZusiMeter.exe
@@ -2521,6 +2522,11 @@ namespace ZusiStart
 
     public void Fahrpult_FtdDataReceived(object sender, FtdDataReceivedEventArgs e)
     {
+      if (!FeatureManager.feature_enabled(FeatureManager.Features.Tracking)) // ohne Tracking laeuft Fahrpult_DataProcessor nicht: nur der Fahrtenschreiber braucht die Daten // 8.8.6-osm.141
+      { // 8.8.6-osm.141
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => ZusiLiveDaten.Verarbeite(e)); // 8.8.6-osm.141
+        return; // 8.8.6-osm.141
+      } // 8.8.6-osm.141
       _dataQueue.Enqueue((EventArgs)e);
       _dataWakeUp.Set();
     }
@@ -2534,12 +2540,14 @@ namespace ZusiStart
     public void Fahrpult_Disconnected(object sender, EventArgs e)
     {
       _log.Debug("Fahrpult disconnected - showing MainWindow");
+      System.Windows.Application.Current.Dispatcher.Invoke(() => ZusiLiveDaten.Verbindung(false)); // 8.8.6-osm.141
       System.Windows.Application.Current.Dispatcher.Invoke(() => ShowWindow());
     }
 
     public void Fahrpult_Connected(object sender, EventArgs e)
     {
       _log.Debug("Fahrpult connected - hiding MainWindow");
+      System.Windows.Application.Current.Dispatcher.Invoke(() => ZusiLiveDaten.Verbindung(true)); // 8.8.6-osm.141
       System.Windows.Application.Current.Dispatcher.Invoke(() => HideWindow(nohide: true));
     }
 
@@ -2621,6 +2629,7 @@ namespace ZusiStart
             FtdDataReceivedEventArgs f = result as FtdDataReceivedEventArgs;
             if (f != null)
             {
+              ZusiLiveDaten.Verarbeite(f); // Fahrtenschreiber im Bildfahrplan // 8.8.6-osm.141
               //this._gauges.ForEach((Action<IGauge>)(g => g.SetFtdData(f)));
               foreach (FtdIdValuePair p in f.Values)
               {

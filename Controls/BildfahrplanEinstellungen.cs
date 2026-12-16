@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus Buchfahrplan, alle ZFS, Pfeile ein-/ausbrechende Zuege, Stationsauswahl
+﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber: Zuglinie, Zeitlinie, ein/aus, Plan laeuft mit
+// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus Buchfahrplan, alle ZFS, Pfeile ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen, Zugrichtung
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.136 (2026-12-15) - neu: Ansicht-Einstellungen des Bildfahrplans (nach ZusiTimeTableGraph), gespeichert in BildfahrplanEinstellungen.json
 using log4net;
@@ -147,6 +148,10 @@ namespace ZusiStart.Controls
     public bool PfeileNichtKreuzend { get; set; } = false; // keine Pfeile fuer Zuege mit nur einer gemeinsamen Station // 8.8.6-osm.139
     public bool PfeileNichtStart { get; set; } = false; // keine Pfeile in der Startstation der Strecke // 8.8.6-osm.139
     public bool PfeileNichtEnde { get; set; } = false; // keine Pfeile in der Endstation der Strecke // 8.8.6-osm.139
+    public BfpLinie FsZuglinie { get; set; } = new BfpLinie("#FF0080", 4, BfpLinientyp.Durchgezogen); // Fahrtenschreiber Zuglinie // 8.8.6-osm.141
+    public BfpLinie FsZeitlinie { get; set; } = new BfpLinie("#FF8000", 2, BfpLinientyp.Gepunktet); // Fahrtenschreiber Zeitlinie // 8.8.6-osm.141
+    public bool FahrtenschreiberAktiv { get; set; } = true; // Live-Daten aus Zusi im Bildfahrplan zeigen // 8.8.6-osm.141
+    public bool FahrtenschreiberMitlaufen { get; set; } = true; // Plan scrollt mit, wenn die Zeitlinie den sichtbaren Bereich verlaesst // 8.8.6-osm.141
     public List<string> Stationsauswahl { get; set; } = new List<string>(); // leer = alle Stationen // 8.8.6-osm.139
 
     public BfpZuggattung AlleGattungen { get; set; } = new BfpZuggattung(); // 8.8.6-osm.136
@@ -238,6 +243,8 @@ namespace ZusiStart.Controls
       Zugfolgestellenlinie ??= std.Zugfolgestellenlinie; // 8.8.6-osm.137
       ZfsKennungen ??= ""; // 8.8.6-osm.137
       Stationsauswahl ??= new List<string>(); // 8.8.6-osm.139
+      FsZuglinie ??= std.FsZuglinie; // 8.8.6-osm.141
+      FsZeitlinie ??= std.FsZeitlinie; // 8.8.6-osm.141
       if (Array.IndexOf(BfpZugrichtung.Alle, ZugRichtung) < 0) ZugRichtung = BfpZugrichtung.Beide; // 8.8.6-osm.137
       if (GleisAbstand < 2 || GleisAbstand > 100) GleisAbstand = std.GleisAbstand; // 8.8.6-osm.137
       AlleGattungen ??= std.AlleGattungen; // 8.8.6-osm.136
