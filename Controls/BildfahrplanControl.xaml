@@ -1,4 +1,5 @@
-﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.146 (2026-12-16) - Schaltflaeche "Exportieren ..." (PDF, PNG, JPG) -->
+﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.148 (2026-12-16) - Tooltip Exportieren mit SVG -->
+<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.146 (2026-12-16) - Schaltflaeche "Exportieren ..." (PDF, PNG, JPG) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.144 (2026-12-16) - Zoomleiste getrennt horizontal und vertikal -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.143 (2026-12-16) - Schaltflaeche "Aufzeichnung ..." (Zusi-Fahrtenschreiber laden) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.141 (2026-12-16) - Infozeile Fahrtenschreiber (Live-Daten aus Zusi) -->
@@ -56,7 +57,7 @@
       <Button Content="Exportieren ..."
                 Padding="10,5"
                 Margin="10,0,0,0"
-                ToolTip="Ganzen Bildfahrplan als PDF (A4 oder A3 quer, Originalgröße), PNG- oder JPG-Bild speichern"
+                ToolTip="Ganzen Bildfahrplan als PDF (A4 oder A3 quer, Originalgröße) oder SVG-Vektorgrafik, als PNG- oder JPG-Bild speichern"
                 Click="OnExportieren"/>
       <!-- 8.8.6-osm.141 -->
       <TextBlock x:Name="TxtLive"

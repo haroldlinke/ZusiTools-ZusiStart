@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.147 (2026-12-16) - ganzer Inhalt (auch ueberstehende Stationsnamen), keine doppelte Vergroesserung, A4/A3 quer auf mehrere Seiten mit Stationskopf und Seitenzahl
+﻿// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.148 (2026-12-16) - PDF als Vektorgrafik (BildfahrplanControl.Vektor.cs), neuer Dateityp SVG
+// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.147 (2026-12-16) - ganzer Inhalt (auch ueberstehende Stationsnamen), keine doppelte Vergroesserung, A4/A3 quer auf mehrere Seiten mit Stationskopf und Seitenzahl
 // BildfahrplanControl.Export.cs - Version: 8.8.6-osm.146 (2026-12-16) - neu: Bildfahrplan als PDF (A4/A3 quer, Originalgroesse), PNG oder JPG exportieren
 using System;
 using System.Collections.Generic; // 8.8.6-osm.147
@@ -30,7 +31,8 @@ namespace ZusiStart.Controls
       {
         Title = "Bildfahrplan exportieren", // 8.8.6-osm.146
         FileName = $"Bildfahrplan_{string.Join("_", zug.Split(System.IO.Path.GetInvalidFileNameChars()))}_{DateTime.Now:yyyy-MM-dd}", // 8.8.6-osm.146
-        Filter = "PDF, A4 quer (*.pdf)|*.pdf|PDF, A3 quer (*.pdf)|*.pdf|PDF, Originalgröße (*.pdf)|*.pdf|PNG-Bild (*.png)|*.png|JPG-Bild (*.jpg)|*.jpg", // 8.8.6-osm.146
+        //Filter = "PDF, A4 quer (*.pdf)|*.pdf|PDF, A3 quer (*.pdf)|*.pdf|PDF, Originalgröße (*.pdf)|*.pdf|PNG-Bild (*.png)|*.png|JPG-Bild (*.jpg)|*.jpg", // 8.8.6-osm.146 // 8.8.6-osm.148
+        Filter = "PDF, A4 quer (*.pdf)|*.pdf|PDF, A3 quer (*.pdf)|*.pdf|PDF, Originalgröße (*.pdf)|*.pdf|SVG-Vektorgrafik (*.svg)|*.svg|PNG-Bild (*.png)|*.png|JPG-Bild (*.jpg)|*.jpg", // 8.8.6-osm.148
         FilterIndex = 1, // 8.8.6-osm.146
         AddExtension = true, // 8.8.6-osm.146
       };
@@ -42,10 +44,15 @@ namespace ZusiStart.Controls
         string datei = dlg.FileName; // 8.8.6-osm.146
         switch (dlg.FilterIndex) // 8.8.6-osm.146
         {
-          case 1: SpeicherePdf(datei, 842, 595); break; // A4 quer in Punkt // 8.8.6-osm.146
-          case 2: SpeicherePdf(datei, 1191, 842); break; // A3 quer // 8.8.6-osm.146
-          case 3: SpeicherePdf(datei, 0, 0); break; // Seite so gross wie der Plan // 8.8.6-osm.146
-          case 4: SpeichereBild(datei, new PngBitmapEncoder(), 1.0); break; // 8.8.6-osm.146
+          //case 1: SpeicherePdf(datei, 842, 595); break; // A4 quer in Punkt // 8.8.6-osm.146 // 8.8.6-osm.148
+          //case 2: SpeicherePdf(datei, 1191, 842); break; // A3 quer // 8.8.6-osm.146 // 8.8.6-osm.148
+          //case 3: SpeicherePdf(datei, 0, 0); break; // Seite so gross wie der Plan // 8.8.6-osm.146 // 8.8.6-osm.148
+          //case 4: SpeichereBild(datei, new PngBitmapEncoder(), 1.0); break; // 8.8.6-osm.146 // 8.8.6-osm.148
+          case 1: SpeichereVektorPdf(datei, 842, 595); break; // A4 quer in Punkt, als Vektorgrafik (Bild-PDF SpeicherePdf bleibt als Reserve) // 8.8.6-osm.148
+          case 2: SpeichereVektorPdf(datei, 1191, 842); break; // A3 quer // 8.8.6-osm.148
+          case 3: SpeichereVektorPdf(datei, 0, 0); break; // Seite so gross wie der Plan // 8.8.6-osm.148
+          case 4: SpeichereSvg(datei); break; // 8.8.6-osm.148
+          case 5: SpeichereBild(datei, new PngBitmapEncoder(), 1.0); break; // 8.8.6-osm.148
           default: SpeichereBild(datei, new JpegBitmapEncoder { QualityLevel = 92 }, 1.0); break; // 8.8.6-osm.146
         }
         _log.Info($"Bildfahrplan exportiert: {datei} ({new FileInfo(datei).Length / 1024} KB, {sw.ElapsedMilliseconds} ms)"); // 8.8.6-osm.146
