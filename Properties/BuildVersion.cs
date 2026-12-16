@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.148 (2026-12-16) - Bildfahrplan: Export als Vektorgrafik (SVG, PDF)
+﻿// BuildVersion.cs - Version: 8.8.6-osm.149 (2026-12-16) - Bildfahrplan: Zoomregler hervorgehoben, Mausrad, lesbare Checkboxen
+// BuildVersion.cs - Version: 8.8.6-osm.148 (2026-12-16) - Bildfahrplan: Export als Vektorgrafik (SVG, PDF)
 // BuildVersion.cs - Version: 8.8.6-osm.147 (2026-12-16) - Bildfahrplan-Export: ganzer Inhalt, PDF auf mehrere Seiten
 // BuildVersion.cs - Version: 8.8.6-osm.146 (2026-12-16) - Bildfahrplan: Export als PDF, PNG, JPG
 // BuildVersion.cs - Version: 8.8.6-osm.145 (2026-12-16) - Release 8.8.6.145
@@ -125,7 +126,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.145"; // 8.8.6-osm.145 // 8.8.6-osm.146
     //public const string Text = "8.8.6.146"; // 8.8.6-osm.146 // 8.8.6-osm.147
     //public const string Text = "8.8.6.147"; // 8.8.6-osm.147 // 8.8.6-osm.148
-    public const string Text = "8.8.6.148"; // 8.8.6-osm.148
+    //public const string Text = "8.8.6.148"; // 8.8.6-osm.148 // 8.8.6-osm.149
+    public const string Text = "8.8.6.149"; // 8.8.6-osm.149
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -175,6 +177,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.145 // 8.8.6-osm.146
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.146 // 8.8.6-osm.147
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.147 // 8.8.6-osm.148
-    public const string Datum = "2026-12-16"; // 8.8.6-osm.148
+    //public const string Datum = "2026-12-16"; // 8.8.6-osm.148 // 8.8.6-osm.149
+    public const string Datum = "2026-12-16"; // 8.8.6-osm.149
   }
 }

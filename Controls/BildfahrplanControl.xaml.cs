@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.144 (2026-12-16) - getrennter Zoom horizontal (_ppmX) und vertikal (_ppm), Zoomleiste in BildfahrplanControl.Zoom.cs
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.149 (2026-12-16) - Zoomleiste einrichten (ZoomLeisteEinrichten)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.144 (2026-12-16) - getrennter Zoom horizontal (_ppmX) und vertikal (_ppm), Zoomleiste in BildfahrplanControl.Zoom.cs
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile) in BildfahrplanControl.Fahrtenschreiber.cs angebunden
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus dem Buchfahrplan (km), alle Zugfolgestellen, Pfeile fuer ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen-Linie, Zuege nach Richtung
@@ -43,6 +44,7 @@ namespace ZusiStart.Controls
       _setzeCheckbox = false; // 8.8.5-osm.99
       SetzeHintergrund(); // 8.8.6-osm.136
       ZoomLeisteAktualisieren(); // 8.8.6-osm.144
+      ZoomLeisteEinrichten(); // Mausrad am Regler, Hervorhebung, helle Schrift der Checkboxen // 8.8.6-osm.149
     }
 
     // --------------------------------------------------------- // 8.8.5-osm.99
@@ -1817,6 +1819,8 @@ namespace ZusiStart.Controls
 
     protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
     {
+      if (!(Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl)) && ZoomReglerMausrad(e)) // Zoomregler aktiv oder unter der Maus // 8.8.6-osm.149
+        return; // 8.8.6-osm.149
       if (Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl))
       {
         e.Handled = true;

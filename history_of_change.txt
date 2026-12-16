@@ -1,7 +1,8 @@
 ﻿
-8.8.6.148 - 16.12.2026
+8.8.6.149 - 16.12.2026
 Neu:
 - Bildfahrplan: Die neue Schaltfläche "Exportieren ..." speichert den ganzen Bildfahrplan als PDF (A4 quer oder A3 quer, auf mehrere Seiten verteilt mit den Stationsnamen auf jeder Seite, oder in Originalgröße auf einer Seite), als SVG oder als PNG- bzw. JPG-Bild. PDF und SVG sind Vektorgrafiken und lassen sich beliebig vergrößern.
+- Bildfahrplan: Der aktive Zoomregler ist farbig hervorgehoben und lässt sich mit dem Mausrad bewegen; die Beschriftung der Auswahlkästchen ist besser lesbar.
 
 8.8.6.145 - 16.12.2026
 Neu:
