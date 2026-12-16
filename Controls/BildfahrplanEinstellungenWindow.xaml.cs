@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
+﻿// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (Ansicht), FplRglGgl (Experten)
+// BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber-Linien und -Optionen
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Experten: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanEinstellungenWindow.xaml.cs - Version: 8.8.6-osm.138 (2026-12-15) - Tooltips wie im Python-Programm ZusiTimeTableGraph
@@ -54,6 +55,8 @@ namespace ZusiStart.Controls
       Zeile(g, r++, "Station-Gleisbelegungs-Linie", LinienFelder(_e.Gleislinie)); // 8.8.6-osm.136
 
       Zeile(g, r++, "Zugfolgestelle Linie", LinienFelder(_e.Zugfolgestellenlinie)); // Kennungen im Reiter Experten // 8.8.6-osm.137
+
+      Zeile(g, r++, "Gleisschemalinie", LinienFelder(_e.Gleisschemalinie)); // 8.8.6-osm.150
 
       Zeile(g, r++, "Stundenlinien", LinienFelder(_e.Stundenlinie), // 8.8.6-osm.136
         //Beschriftet("Beschriftung Schriftgröße", ZahlFeld(() => _e.StundenSchriftgroesse, v => _e.StundenSchriftgroesse = v, 4, 40))); // 8.8.6-osm.136 // 8.8.6-osm.138
@@ -117,6 +120,9 @@ namespace ZusiStart.Controls
 
       Zeile(g, r++, "Streckendefinition", // 8.8.6-osm.139
         T(Haken("Buchfahrplan (timetable.xml) für Streckendefinition", () => _e.StreckeAusBuchfahrplan, v => _e.StreckeAusBuchfahrplan = v), "Abstände aus den Streckenkilometern des Buchfahrplans; ohne Buchfahrplan aus den Fahrzeiten")); // 8.8.6-osm.139
+
+      Zeile(g, r++, "FplRglGgl", // 8.8.6-osm.150
+        T(Beschriftet("Liste, mit Komma getrennt", TextFeld(() => _e.FplRglGgl, v => _e.FplRglGgl = v, 120)), "Liste der FplRglGgl, die angezeigt werden sollen (1 = eingleisig, 2 = Regelgleis, 3 = Gegengleis). Zeilen des Buchfahrplans mit anderen Werten werden für die Strecke nicht verwendet.")); // 8.8.6-osm.150
 
       Zeile(g, r++, "Zeige alle ZFS", // 8.8.6-osm.139
         T(Haken("Alle Zugfolgestellen anzeigen (auch ohne Abfahrtszeiten)", () => _e.AlleZfsZeigen, v => _e.AlleZfsZeigen = v), "Alle ZFS (auch ohne Abfahrtszeiten) anzeigen")); // 8.8.6-osm.139
@@ -329,6 +335,8 @@ namespace ZusiStart.Controls
       ["Stundenlinien"] = "Einstellungen für die Stundenlinien", // 8.8.6-osm.138
       ["Minutenlinien"] = "Einstellungen für die Minutenlinien", // 8.8.6-osm.138
       ["Ank-Abf-Minuten"] = "Größe der Minuten-Beschriftung für Ankunft und Abfahrt", // 8.8.6-osm.138
+      ["Gleisschemalinie"] = "Einstellungen für die Gleisschemalinie: ein Strich je Abschnitt = eingleisig, zwei Striche = zweigleisig (aus den Buchfahrplänen aller Züge)", // 8.8.6-osm.150
+      ["FplRglGgl"] = "Liste der FplRglGgl, die angezeigt werden sollen (1 = eingleisig, 2 = Regelgleis, 3 = Gegengleis)", // 8.8.6-osm.150
       ["Definition der Zugfolgestellen"] = "Liste von Bezeichnern für Zugfolgestellen, z. B. Abzw,Sbk. Stationen, deren Name so beginnt, gelten als Zugfolgestelle.", // 8.8.6-osm.138
       ["Zugnummer Spezialoptionen"] = "Spezielle Optionen für die Darstellung der Zugnummer im Bildfahrplan", // 8.8.6-osm.138
       ["Abstand der Gleislinien (Gleisbelegung)"] = "Um die Gleisbelegung haltender Züge sichtbar zu machen, werden die Gleise eines Bahnhofs mit diesem Abstand nebeneinander gezeichnet", // 8.8.6-osm.138

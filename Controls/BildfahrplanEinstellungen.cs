@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
+﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie, FplRglGgl-Liste
+// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber: Zuglinie, Zeitlinie, ein/aus, Plan laeuft mit
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus Buchfahrplan, alle ZFS, Pfeile ein-/ausbrechende Zuege, Stationsauswahl
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen, Zugrichtung
@@ -136,11 +137,13 @@ namespace ZusiStart.Controls
     public double MinutenSchriftgroesse { get; set; } = 12; // Ankunfts-/Abfahrtsminuten // 8.8.6-osm.136
 
     public BfpLinie Zugfolgestellenlinie { get; set; } = new BfpLinie("#808080", 1, BfpLinientyp.Gepunktet); // 8.8.6-osm.137
+    public BfpLinie Gleisschemalinie { get; set; } = new BfpLinie("#FF8040", 2, BfpLinientyp.Durchgezogen); // ein/zwei Striche je Abschnitt (ein-/zweigleisig) // 8.8.6-osm.150
 
     // Experten-Einstellungen // 8.8.6-osm.137
     public double GleisAbstand { get; set; } = 12; // Pixel zwischen den Gleislinien eines Bahnhofs (Gleisbelegung) // 8.8.6-osm.137
     public bool ZugnummerOhneNullen { get; set; } = false; // fuehrende Nullen der Zugnummer weglassen // 8.8.6-osm.137
     public bool ZugnummerLeerzeichen { get; set; } = false; // Leerzeichen zwischen Gattung und Nummer // 8.8.6-osm.137
+    public string FplRglGgl { get; set; } = "1,2"; // Buchfahrplanzeilen mit diesen FplRglGgl fuer die Strecke verwenden (1 = eingleisig, 2 = Regelgleis, 3 = Gegengleis) // 8.8.6-osm.150
     public string ZfsKennungen { get; set; } = ""; // Anfaenge von Stationsnamen, die Zugfolgestellen sind, z. B. "Sbk,Abzw,Bk" // 8.8.6-osm.137
     public string ZugRichtung { get; set; } = BfpZugrichtung.Beide; // 8.8.6-osm.137
     public bool StreckeAusBuchfahrplan { get; set; } = true; // Stationen und Abstaende (km) aus dem Buchfahrplan (timetable.xml) des ausgewaehlten Zuges // 8.8.6-osm.139
@@ -244,6 +247,8 @@ namespace ZusiStart.Controls
       Minutenlinie ??= std.Minutenlinie; // 8.8.6-osm.136
       Zugfolgestellenlinie ??= std.Zugfolgestellenlinie; // 8.8.6-osm.137
       ZfsKennungen ??= ""; // 8.8.6-osm.137
+      Gleisschemalinie ??= std.Gleisschemalinie; // 8.8.6-osm.150
+      FplRglGgl ??= std.FplRglGgl; // 8.8.6-osm.150
       Stationsauswahl ??= new List<string>(); // 8.8.6-osm.139
       FsZuglinie ??= std.FsZuglinie; // 8.8.6-osm.141
       FsZeitlinie ??= std.FsZeitlinie; // 8.8.6-osm.141
