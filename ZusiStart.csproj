@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.133 (2026-12-15) - ZusiMeterLib 8.1.15, ZusiMeterGaugesLib 8.0.8 -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.140 (2026-12-16) - ZusiMeterLib 8.1.16 -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.133 (2026-12-15) - ZusiMeterLib 8.1.15, ZusiMeterGaugesLib 8.0.8 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.130 (2026-12-13) - ZusiMeterLib 8.1.13, ZusiMeterGaugesLib 8.0.7 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.125 (2026-12-10) - ZusiMeterLib 8.1.8 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.124 (2026-12-10) - ZusiMeterLib 8.1.7 -->
@@ -89,7 +90,8 @@
     <!--<PackageReference Include="ZusiMeterLib" Version="8.1.7" />--> <!-- 8.8.6-osm.124 --> <!-- 8.8.6-osm.125 -->
     <!--<PackageReference Include="ZusiMeterLib" Version="8.1.8" />--> <!-- 8.8.6-osm.125 --> <!-- 8.8.6-osm.130 -->
     <!--<PackageReference Include="ZusiMeterLib" Version="8.1.13" />--> <!-- 8.8.6-osm.130 --> <!-- 8.8.6-osm.133 -->
-    <PackageReference Include="ZusiMeterLib" Version="8.1.15" /> <!-- 8.8.6-osm.133 -->
+    <!--<PackageReference Include="ZusiMeterLib" Version="8.1.15" />--> <!-- 8.8.6-osm.133 --> <!-- 8.8.6-osm.140 -->
+    <PackageReference Include="ZusiMeterLib" Version="8.1.16" /> <!-- 8.8.6-osm.140 -->
     <PackageReference Include="ZusiPicLib" Version="8.0.1" />
   </ItemGroup>
 

@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.139 (2026-12-15) - Bildfahrplan: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
+﻿// BuildVersion.cs - Version: 8.8.6-osm.140 (2026-12-16) - ZusiMeterLib 8.1.16: Layout ohne Rand schliesst bei Zugende mit
+// BuildVersion.cs - Version: 8.8.6-osm.139 (2026-12-15) - Bildfahrplan: Strecke aus Buchfahrplan, alle ZFS, ein-/ausbrechende Zuege, Stationsauswahl
 // BuildVersion.cs - Version: 8.8.6-osm.138 (2026-12-15) - Bildfahrplan-Einstellungen: Tooltips
 // BuildVersion.cs - Version: 8.8.6-osm.137 (2026-12-15) - Bildfahrplan: Experten-Einstellungen
 // BuildVersion.cs - Version: 8.8.6-osm.136 (2026-12-15) - Bildfahrplan: Ansicht-Einstellungen
@@ -107,7 +108,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.136"; // 8.8.6-osm.136 // 8.8.6-osm.137
     //public const string Text = "8.8.6.137"; // 8.8.6-osm.137 // 8.8.6-osm.138
     //public const string Text = "8.8.6.138"; // 8.8.6-osm.138 // 8.8.6-osm.139
-    public const string Text = "8.8.6.139"; // 8.8.6-osm.139
+    //public const string Text = "8.8.6.139"; // 8.8.6-osm.139 // 8.8.6-osm.140
+    public const string Text = "8.8.6.140"; // 8.8.6-osm.140
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -148,6 +150,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-15"; // 8.8.6-osm.136 // 8.8.6-osm.137
     //public const string Datum = "2026-12-15"; // 8.8.6-osm.137 // 8.8.6-osm.138
     //public const string Datum = "2026-12-15"; // 8.8.6-osm.138 // 8.8.6-osm.139
-    public const string Datum = "2026-12-15"; // 8.8.6-osm.139
+    //public const string Datum = "2026-12-15"; // 8.8.6-osm.139 // 8.8.6-osm.140
+    public const string Datum = "2026-12-16"; // 8.8.6-osm.140
   }
 }
