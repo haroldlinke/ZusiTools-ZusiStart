@@ -1,5 +1,5 @@
 ﻿
-8.8.6.138 - 15.12.2026
+8.8.6.140 - 16.12.2026
 Neu:
 - Bildfahrplan:
   - Neue Schaltfläche "Einstellungen ..." öffnet die Ansicht-Einstellungen des Bildfahrplans (nach dem Vorbild von ZusiTimeTableGraph). "Übernehmen" zeichnet den Bildfahrplan sofort neu. Zu allen Einstellungen gibt es Hinweistexte (Tooltips).
@@ -13,6 +13,13 @@ Neu:
   - Zugnummern können ohne führende Nullen und mit Leerzeichen zwischen Gattung und Nummer angezeigt werden.
   - Der Abstand der Gleislinien bei eingezeichneter Gleisbelegung ist einstellbar.
   - Es lassen sich nur Züge in Fahrtrichtung des ausgewählten Zuges oder nur Züge in Gegenrichtung anzeigen.
+  - Hat der ausgewählte Zug einen Buchfahrplan, ergeben sich Stationen und Abstände aus den Streckenkilometern (auch bei km-Sprüngen); der Kilometer steht über jeder Station. Ohne Buchfahrplan bleibt es bei den Abständen nach Fahrzeit. Umschaltbar im Reiter "Experten".
+  - Mit "Zeige alle ZFS" erscheinen auch Zugfolgestellen ohne Abfahrtszeit.
+  - Züge, die von einer anderen Strecke kommen oder auf eine andere Strecke wechseln, bekommen einen Pfeil; der Tooltip zeigt, woher der Zug kommt bzw. wohin er fährt. Nur kreuzende Züge und Pfeile in Start- oder Endstation lassen sich ausblenden.
+  - Über die Stationsauswahl lassen sich einzelne Stationen ausblenden.
+
+Korrekturen:
+- ZusiMeter: Ein Layout ohne Rahmen wird beim Ende der Zugfahrt jetzt ebenfalls geschlossen.
 
 8.8.6.135 - 15.12.2026
 Hinweise:

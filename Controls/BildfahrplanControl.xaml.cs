@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen-Linie, Zuege nach Richtung
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus dem Buchfahrplan (km), alle Zugfolgestellen, Pfeile fuer ein-/ausbrechende Zuege, Stationsauswahl
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.137 (2026-12-15) - Experten-Einstellungen: Gleislinienabstand, Zugnummer-Optionen, Zugfolgestellen-Linie, Zuege nach Richtung
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.136 (2026-12-15) - Ansicht-Einstellungen (Farben, Linien, Schriftgroessen, Zuggattungen, Zugnummer-Position, Richtung der Stationsnamen)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // BildfahrplanControl.xaml.cs - Version: 8.8.5-osm.100 (2026-12-05) - Gleisbelegung: kleine Gleisnummern an den Gleislinien entfallen
@@ -305,6 +306,7 @@ namespace ZusiStart.Controls
       public List<TextBlock> Namen = new List<TextBlock>(); // Zugnummern, je nach Einstellung mehrere // 8.8.6-osm.136
       public Brush Farbe = Brushes.Red; // Farbe der Zuggattung // 8.8.6-osm.136
       public double Breite = StrichNormal; // Linienbreite der Zuggattung // 8.8.6-osm.136
+      public List<Shape> Pfeile = new List<Shape>(); // Pfeile fuer ein-/ausbrechende Zuege // 8.8.6-osm.139
     }
     private readonly List<ZugLinie> _zugLinien = new List<ZugLinie>(); // 8.8.5-osm.90
 
@@ -373,6 +375,12 @@ namespace ZusiStart.Controls
       {
         name.Foreground = farbe; // 8.8.6-osm.136
         Panel.SetZIndex(name, z + 1); // 8.8.6-osm.136
+      }
+      foreach (var pf in zl.Pfeile) // 8.8.6-osm.139
+      {
+        pf.Stroke = farbe; // 8.8.6-osm.139
+        pf.Fill = farbe; // 8.8.6-osm.139
+        Panel.SetZIndex(pf, z); // 8.8.6-osm.139
       }
     }
 
@@ -607,6 +615,8 @@ namespace ZusiStart.Controls
       public bool IsArrival;
       public bool IsDeparture;
       public int? Gleis; // Gleis im Bahnhof (nur bei "Gleisbelegung einzeichnen") // 8.8.5-osm.99
+      public double? Km; // Streckenkilometer aus dem Buchfahrplan (nur bei Strecke aus Buchfahrplan) // 8.8.6-osm.139
+      public double Strecke; // zurueckgelegte km seit der ersten Station (km-Spruenge beruecksichtigt) // 8.8.6-osm.139
     }
 
     private List<StationPoint> BuildStations(List<(string Name, DateTime Time)> raw)
@@ -841,6 +851,15 @@ namespace ZusiStart.Controls
       if (stations.Count < 2)
         return;
 
+      // Strecke: aus dem Buchfahrplan (km) oder wie bisher aus den Fahrzeiten des ausgewaehlten Zuges // 8.8.6-osm.139
+      var zeitStationen = stations; // 8.8.6-osm.139
+      var kmStrecke = E.StreckeAusBuchfahrplan ? BaueStreckeAusBuchfahrplan(SelectedZug, zeitStationen) : null; // 8.8.6-osm.139
+      _kmModus = kmStrecke != null; // 8.8.6-osm.139
+      if (_kmModus) // 8.8.6-osm.139
+        stations = kmStrecke; // 8.8.6-osm.139
+      LetzteStationen = stations.Select(st => st.Name).Distinct().ToList(); // fuer die Stationsauswahl im Einstellungsfenster // 8.8.6-osm.139
+      stations = WendeStationsauswahlAn(stations); // 8.8.6-osm.139
+
       // Fahrplanpunkte aller Zuege vorab bestimmen (inkl. Gleis), damit die Gleise je Bahnhof vor dem Positionieren bekannt sind // 8.8.5-osm.99
       _zuordnungen.Clear(); // 8.8.5-osm.99
       _gleiseJeStation.Clear(); // 8.8.5-osm.99
@@ -851,7 +870,14 @@ namespace ZusiStart.Controls
       if (GleiseEinzeichnen) // 8.8.5-osm.99
         SammleGleise(stations, zugPunkte); // 8.8.5-osm.99
 
-      ComputeStationPositions(stations);
+      //ComputeStationPositions(stations); // 8.8.6-osm.139
+      if (_kmModus) // 8.8.6-osm.139
+      {
+        ComputeStationPositions(zeitStationen); // nur fuer die Gesamtbreite wie bisher // 8.8.6-osm.139
+        PositioniereNachKm(stations, zeitStationen.Max(st => st.X)); // 8.8.6-osm.139
+      }
+      else // 8.8.6-osm.139
+        ComputeStationPositions(stations); // 8.8.6-osm.139
       TopOffset = BerechneTopOffset(stations); // 8.8.6-osm.136
 
       double _maxX = stations.Max(s => s.X);
@@ -894,6 +920,8 @@ namespace ZusiStart.Controls
         if (stil.Linientyp == BfpLinientyp.Keine && !IstGleicherZug(zug, DataManager.Instance.SelectedZug)) // Gattung ausgeblendet // 8.8.6-osm.136
           continue; // 8.8.6-osm.136
         DrawTrainLine(pts, BildfahrplanEinstellungen.ZuPinsel(stil.Farbe, Colors.Red), zugName, zug, stil); // 8.8.6-osm.136
+        if (_zugLinien.Count > 0 && !IstGleicherZug(zug, SelectedZug)) // 8.8.6-osm.139
+          ZeichneEinAusPfeile(_zugLinien[_zugLinien.Count - 1], zug, pts, stations); // 8.8.6-osm.139
       }
     }
 
@@ -1006,12 +1034,14 @@ namespace ZusiStart.Controls
         {
           case BfpRichtung.Waagerecht: // 8.8.6-osm.136
             Canvas.SetLeft(tb, p.X - gr.Width / 2.0); // 8.8.6-osm.136
-            Canvas.SetTop(tb, TopOffset - 8 - gr.Height * (nr % 2 == 0 ? 1 : 2)); // 8.8.6-osm.136
+            //Canvas.SetTop(tb, TopOffset - 8 - gr.Height * (nr % 2 == 0 ? 1 : 2)); // 8.8.6-osm.136 // 8.8.6-osm.139
+            Canvas.SetTop(tb, TopOffset - 8 - KmPlatz - gr.Height * (nr % 2 == 0 ? 1 : 2)); // 8.8.6-osm.139
             break; // 8.8.6-osm.136
           case BfpRichtung.Senkrecht: // 8.8.6-osm.136
             tb.LayoutTransform = new RotateTransform(-90); // 8.8.6-osm.136
             Canvas.SetLeft(tb, p.X - gr.Height / 2.0); // 8.8.6-osm.136
-            Canvas.SetTop(tb, TopOffset - 8 - gr.Width); // 8.8.6-osm.136
+            //Canvas.SetTop(tb, TopOffset - 8 - gr.Width); // 8.8.6-osm.136 // 8.8.6-osm.139
+            Canvas.SetTop(tb, TopOffset - 8 - KmPlatz - gr.Width); // 8.8.6-osm.139
             break; // 8.8.6-osm.136
           default: // diagonal wie bisher // 8.8.6-osm.136
             tb.RenderTransformOrigin = new Point(0.5, 0.5); // 8.8.6-osm.136
@@ -1022,7 +1052,187 @@ namespace ZusiStart.Controls
         }
         nr++; // 8.8.6-osm.136
         PlanCanvas.Children.Add(tb); // 8.8.6-osm.136
+        if (p.Km.HasValue) // Streckenkilometer direkt ueber dem Plan // 8.8.6-osm.139
+          ZeichneKm(p); // 8.8.6-osm.139
       }
+    }
+
+    // ---------------------------------------------------------
+    // Strecke aus dem Buchfahrplan, Stationsauswahl, Pfeile // 8.8.6-osm.139
+    // ---------------------------------------------------------
+
+    private bool _kmModus = false; // Stationen und Abstaende aus dem Buchfahrplan // 8.8.6-osm.139
+    private const double KmZeile = 18; // Hoehe der Zeile mit den km-Angaben // 8.8.6-osm.139
+    private double KmPlatz => _kmModus ? KmZeile : 0; // 8.8.6-osm.139
+
+    // Stationen des zuletzt gezeichneten Bildfahrplans (vor der Stationsauswahl) // 8.8.6-osm.139
+    public static List<string> LetzteStationen { get; private set; } = new List<string>(); // 8.8.6-osm.139
+
+    // Stationen aus dem Buchfahrplan (timetable.xml) des ausgewaehlten Zuges; null = nicht moeglich, dann wie bisher nach Fahrzeit // 8.8.6-osm.139
+    private List<StationPoint> BaueStreckeAusBuchfahrplan(Zug zug, List<StationPoint> zeitStationen) // 8.8.6-osm.139
+    {
+      ZusiKlassenLib.Buchfahrplan.Buchfahrplan bfp = null; // 8.8.6-osm.139
+      try // 8.8.6-osm.139
+      {
+        bfp = zug?.Buchfahrplan; // 8.8.6-osm.139
+      }
+      catch (Exception ex) // 8.8.6-osm.139
+      {
+        _log.Error($"Bildfahrplan: Buchfahrplan von {zug?.Gattung}{zug?.Nummer} nicht lesbar: {ex.Message}"); // 8.8.6-osm.139
+      }
+      if (bfp?.FplZeilen == null || bfp.FplZeilen.Count == 0) // 8.8.6-osm.139
+      {
+        _log.Info($"Bildfahrplan: kein Buchfahrplan fuer {zug?.Gattung}{zug?.Nummer}, Abstaende aus den Fahrzeiten"); // 8.8.6-osm.139
+        return null; // 8.8.6-osm.139
+      }
+
+      bool alleZfs = E.AlleZfsZeigen; // 8.8.6-osm.139
+      var liste = new List<StationPoint>(); // 8.8.6-osm.139
+      double? letzterKm = null; // 8.8.6-osm.139
+      double strecke = 0; // 8.8.6-osm.139
+      foreach (var z in bfp.FplZeilen) // 8.8.6-osm.139
+      {
+        if (z.Km == null || z.Km.Km == 0) // ohne km-Angabe nicht verwendbar (wie im Python-Programm) // 8.8.6-osm.139
+          continue; // 8.8.6-osm.139
+        double km = z.Km.Km; // 8.8.6-osm.139
+        letzterKm ??= km; // 8.8.6-osm.139
+        strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.139
+        letzterKm = z.Km.Sprung && z.Km.KmNeu != 0 ? z.Km.KmNeu : km; // km-Sprung: ab hier mit dem neuen km weiterrechnen // 8.8.6-osm.139
+
+        string name = z.Name?.Text; // 8.8.6-osm.139
+        if (string.IsNullOrWhiteSpace(name)) // 8.8.6-osm.139
+          continue; // 8.8.6-osm.139
+        bool hatZeit = z.Ankunft?.Time != null || z.Abfahrt?.Time != null; // 8.8.6-osm.139
+        if (!hatZeit && !alleZfs) // Zugfolgestellen ohne Zeit nur mit "Zeige alle ZFS" // 8.8.6-osm.139
+          continue; // 8.8.6-osm.139
+        if (liste.Count > 0 && liste[liste.Count - 1].Name == name) // 8.8.6-osm.139
+          continue; // 8.8.6-osm.139
+        var zs = zeitStationen.FirstOrDefault(st => st.Name == name); // 8.8.6-osm.139
+        liste.Add(new StationPoint { Name = name, Km = km, Strecke = strecke, Time = zs?.Time ?? TimeSpan.Zero }); // 8.8.6-osm.139
+      }
+
+      int treffer = liste.Count(st => zeitStationen.Any(zs => zs.Name == st.Name)); // 8.8.6-osm.139
+      if (liste.Count < 2 || treffer < 2 || liste[liste.Count - 1].Strecke <= 0) // 8.8.6-osm.139
+      {
+        _log.Info($"Bildfahrplan: Buchfahrplan von {zug.Gattung}{zug.Nummer} nicht verwendbar ({liste.Count} Stationen, {treffer} passend zum Fahrplan), Abstaende aus den Fahrzeiten"); // 8.8.6-osm.139
+        return null; // 8.8.6-osm.139
+      }
+      _log.Info($"Bildfahrplan: Strecke aus Buchfahrplan, {liste.Count} Stationen, {liste[liste.Count - 1].Strecke:0.0} km"); // 8.8.6-osm.139
+      return liste; // 8.8.6-osm.139
+    }
+
+    // X-Positionen nach Kilometern; Gesamtbreite wie bei der Berechnung nach Fahrzeit // 8.8.6-osm.139
+    private void PositioniereNachKm(List<StationPoint> st, double breiteNachZeit) // 8.8.6-osm.139
+    {
+      double laenge = st[st.Count - 1].Strecke - st[0].Strecke; // 8.8.6-osm.139
+      double verfuegbar = Math.Max(breiteNachZeit - LeftOffset, 300); // 8.8.6-osm.139
+      double proKm = laenge > 0 ? verfuegbar / laenge : 1; // 8.8.6-osm.139
+      double gleise = 0; // Platz fuer die Gleisgruppen (Gleisbelegung) wie bisher zusaetzlich // 8.8.6-osm.139
+      for (int i = 0; i < st.Count; i++) // 8.8.6-osm.139
+      {
+        if (i > 0) // 8.8.6-osm.139
+          gleise += HalbeGleisBreite(st[i - 1].Name) + HalbeGleisBreite(st[i].Name); // 8.8.6-osm.139
+        st[i].X = LeftOffset + HalbeGleisBreite(st[0].Name) + (st[i].Strecke - st[0].Strecke) * proKm + gleise; // 8.8.6-osm.139
+      }
+    }
+
+    // Stationsauswahl: nur die angehakten Stationen; weniger als 2 angehakt = alle // 8.8.6-osm.139
+    private List<StationPoint> WendeStationsauswahlAn(List<StationPoint> st) // 8.8.6-osm.139
+    {
+      var auswahl = E.Stationsauswahl; // 8.8.6-osm.139
+      if (auswahl == null || auswahl.Count == 0) // 8.8.6-osm.139
+        return st; // 8.8.6-osm.139
+      var gefiltert = st.Where(p => auswahl.Contains(p.Name)).ToList(); // 8.8.6-osm.139
+      return gefiltert.Count >= 2 ? gefiltert : st; // 8.8.6-osm.139
+    }
+
+    private void ZeichneKm(StationPoint p) // 8.8.6-osm.139
+    {
+      var tb = new TextBlock // 8.8.6-osm.139
+      {
+        Text = p.Km.Value.ToString("0.0"), // 8.8.6-osm.139
+        Foreground = Textfarbe, // 8.8.6-osm.139
+        FontSize = Math.Max(8, E.StationSchriftgroesse - 3), // 8.8.6-osm.139
+        ToolTip = $"{p.Name}\nkm {p.Km.Value:0.000}" // 8.8.6-osm.139
+      };
+      tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); // 8.8.6-osm.139
+      Canvas.SetLeft(tb, p.X - tb.DesiredSize.Width / 2.0); // 8.8.6-osm.139
+      Canvas.SetTop(tb, TopOffset - tb.DesiredSize.Height - 2); // 8.8.6-osm.139
+      PlanCanvas.Children.Add(tb); // 8.8.6-osm.139
+    }
+
+    // Pfeile fuer Zuege, die von ausserhalb auf die Strecke kommen oder sie verlassen (wie im Python-Programm) // 8.8.6-osm.139
+    private void ZeichneEinAusPfeile(ZugLinie zl, Zug zug, List<StationPoint> pts, List<StationPoint> strecke) // 8.8.6-osm.139
+    {
+      var e = E; // 8.8.6-osm.139
+      if (!e.PfeileZeigen || zl.Linie.Points.Count < 2) // 8.8.6-osm.139
+        return; // 8.8.6-osm.139
+      var streckenNamen = new HashSet<string>(strecke.Select(st => st.Name)); // 8.8.6-osm.139
+
+      // Stationsfolge des Zuges (aufeinanderfolgende gleiche Namen zusammengefasst) // 8.8.6-osm.139
+      var namen = new List<string>(); // 8.8.6-osm.139
+      foreach (var fe in zug.FahrplanEintraege.OrderBy(x => x.Arrival ?? x.Departure ?? DateTime.MaxValue)) // 8.8.6-osm.139
+      {
+        if (string.IsNullOrWhiteSpace(fe.Bestrst) || fe.FplEintrag == TimeTableItemType.Helper) // 8.8.6-osm.139
+          continue; // 8.8.6-osm.139
+        if (namen.Count == 0 || namen[namen.Count - 1] != fe.Bestrst) // 8.8.6-osm.139
+          namen.Add(fe.Bestrst); // 8.8.6-osm.139
+      }
+      int erster = namen.FindIndex(n => streckenNamen.Contains(n)); // 8.8.6-osm.139
+      int letzter = namen.FindLastIndex(n => streckenNamen.Contains(n)); // 8.8.6-osm.139
+      if (erster < 0) // 8.8.6-osm.139
+        return; // 8.8.6-osm.139
+      bool nurKreuzend = namen.Where(n => streckenNamen.Contains(n)).Distinct().Count() < 2; // 8.8.6-osm.139
+      if (nurKreuzend && e.PfeileNichtKreuzend) // 8.8.6-osm.139
+        return; // 8.8.6-osm.139
+      string start = strecke[0].Name, ende = strecke[strecke.Count - 1].Name; // 8.8.6-osm.139
+      string name = ZugAnzeigeName(zug); // 8.8.6-osm.139
+
+      var punkte = zl.Linie.Points; // 8.8.6-osm.139
+      if (erster > 0 && !Ausgeschlossen(namen[erster], start, ende)) // 8.8.6-osm.139
+      {
+        var pf = ErzeugePfeil(punkte[0], punkte[1], ein: true, zl.Farbe, zl.Breite); // 8.8.6-osm.139
+        pf.ToolTip = $"Zug: {name}\n{zug.Zuglauf}\nVon {namen[erster - 1]}"; // 8.8.6-osm.139
+        PlanCanvas.Children.Add(pf); // 8.8.6-osm.139
+        zl.Pfeile.Add(pf); // 8.8.6-osm.139
+      }
+      if (letzter >= 0 && letzter < namen.Count - 1 && !Ausgeschlossen(namen[letzter], start, ende)) // 8.8.6-osm.139
+      {
+        var pf = ErzeugePfeil(punkte[punkte.Count - 1], punkte[punkte.Count - 2], ein: false, zl.Farbe, zl.Breite); // 8.8.6-osm.139
+        pf.ToolTip = $"Zug: {name}\n{zug.Zuglauf}\nNach {namen[letzter + 1]}"; // 8.8.6-osm.139
+        PlanCanvas.Children.Add(pf); // 8.8.6-osm.139
+        zl.Pfeile.Add(pf); // 8.8.6-osm.139
+      }
+    }
+
+    // "Nicht in Startstation"/"Nicht in Endstation": kein Pfeil, wenn der Zug dort auf die Strecke kommt bzw. sie verlaesst // 8.8.6-osm.139
+    private bool Ausgeschlossen(string station, string start, string ende) // 8.8.6-osm.139
+    {
+      return (station == start && E.PfeileNichtStart) || (station == ende && E.PfeileNichtEnde); // 8.8.6-osm.139
+    }
+
+    // Pfeil an einem Linienende: ein = Pfeil zeigt auf den Punkt (Zug kommt herein), sonst vom Punkt weg // 8.8.6-osm.139
+    private static Shape ErzeugePfeil(Point endpunkt, Point nachbar, bool ein, Brush farbe, double breite) // 8.8.6-osm.139
+    {
+      Vector d = ein ? nachbar - endpunkt : endpunkt - nachbar; // Fahrtrichtung // 8.8.6-osm.139
+      if (Math.Abs(d.X) < 0.5) // senkrecht (Halt): waagerecht zeichnen // 8.8.6-osm.139
+        d = new Vector(1, 0); // 8.8.6-osm.139
+      d = new Vector(Math.Sign(d.X), 0); // Pfeil waagerecht wie im Python-Programm // 8.8.6-osm.139
+      const double laenge = 22, kopf = 8; // 8.8.6-osm.139
+      Point a = ein ? endpunkt - d * laenge : endpunkt; // 8.8.6-osm.139
+      Point b = ein ? endpunkt : endpunkt + d * laenge; // Spitze // 8.8.6-osm.139
+      Vector n = new Vector(-d.Y, d.X); // 8.8.6-osm.139
+      var geo = new StreamGeometry(); // 8.8.6-osm.139
+      using (var ctx = geo.Open()) // 8.8.6-osm.139
+      {
+        ctx.BeginFigure(a, false, false); // 8.8.6-osm.139
+        ctx.LineTo(b - d * kopf, true, false); // 8.8.6-osm.139
+        ctx.BeginFigure(b, true, true); // 8.8.6-osm.139
+        ctx.LineTo(b - d * kopf + n * kopf / 2, true, false); // 8.8.6-osm.139
+        ctx.LineTo(b - d * kopf - n * kopf / 2, true, false); // 8.8.6-osm.139
+      }
+      geo.Freeze(); // 8.8.6-osm.139
+      return new System.Windows.Shapes.Path { Data = geo, Stroke = farbe, Fill = farbe, StrokeThickness = Math.Max(1, breite), Cursor = Cursors.Hand }; // 8.8.6-osm.139
     }
 
     private TextBlock ErzeugeStationsName(string name) // 8.8.6-osm.136
@@ -1053,6 +1263,8 @@ namespace ZusiStart.Controls
       {
         noetig = Math.Max(noetig, ErzeugeStationsName("Xg").DesiredSize.Height * 2 + 20); // 8.8.6-osm.136
       }
+      if (_kmModus) // Platz fuer die km-Angaben // 8.8.6-osm.139
+        noetig += KmZeile; // 8.8.6-osm.139
       return noetig; // 8.8.6-osm.136
     }
 
