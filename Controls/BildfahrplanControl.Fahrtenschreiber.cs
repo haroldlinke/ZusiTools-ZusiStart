@@ -138,6 +138,8 @@ namespace ZusiStart.Controls
         //if (km >= Math.Min(a, b) - 0.01 && km <= Math.Max(a, b) + 0.01) // 8.8.6-osm.141 // 8.8.6-osm.142
           //return _fsProfil[i].Strecke + Math.Abs(km - a); // 8.8.6-osm.141 // 8.8.6-osm.142
       //} // 8.8.6-osm.142
+      //return double.NaN; // 8.8.6-osm.141 // 8.8.6-osm.142
+    //} // 8.8.6-osm.142
 
     // Streckenkilometer -> zurueckgelegte km im Buchfahrplan; NaN wenn nicht auf der Strecke. // 8.8.6-osm.142
     // Passen mehrere Abschnitte (km-Spruenge, Strecke kommt zweimal vor), den naechsten zu "vorher" nehmen // 8.8.6-osm.142
@@ -166,8 +168,6 @@ namespace ZusiStart.Controls
       Zug zug = ZusiLiveDaten.GefahrenerZug ?? DataManager.Instance.SelectedZug ?? SelectedZug; // 8.8.6-osm.142
       var ausListe = Zugliste?.FirstOrDefault(z => IstGleicherZug(z, zug)); // Zug des Bildfahrplans bevorzugen // 8.8.6-osm.142
       return ausListe ?? zug; // 8.8.6-osm.142
-    }
-      return double.NaN; // 8.8.6-osm.141
     }
 
     // zurueckgelegte km -> X auf der Zeichenflaeche (zwischen den Stationen linear); NaN ausserhalb // 8.8.6-osm.141
