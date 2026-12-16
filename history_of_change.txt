@@ -1,8 +1,11 @@
 ﻿
-8.8.6.149 - 16.12.2026
+8.8.6.150 - 16.12.2026
 Neu:
+- Bildfahrplan: Eine neue Gleisschemalinie über den Kilometerangaben zeigt, ob ein Abschnitt eingleisig (ein Strich) oder zweigleisig (zwei Striche) ist; ausgewertet werden die Buchfahrpläne aller Züge. Ein Tooltip nennt die Grundlage. Farbe, Breite und Linientyp sind in den Einstellungen wählbar.
 - Bildfahrplan: Die neue Schaltfläche "Exportieren ..." speichert den ganzen Bildfahrplan als PDF (A4 quer oder A3 quer, auf mehrere Seiten verteilt mit den Stationsnamen auf jeder Seite, oder in Originalgröße auf einer Seite), als SVG oder als PNG- bzw. JPG-Bild. PDF und SVG sind Vektorgrafiken und lassen sich beliebig vergrößern.
 - Bildfahrplan: Der aktive Zoomregler ist farbig hervorgehoben und lässt sich mit dem Mausrad bewegen; die Beschriftung der Auswahlkästchen ist besser lesbar.
+Korrekturen:
+- Bildfahrplan: Fahrten auf dem Gegengleis verfälschen die Stationsabstände und die Fahrtenschreiber-Linie nicht mehr (welche Buchfahrplanzeilen verwendet werden, ist im Reiter "Experten" einstellbar).
 
 8.8.6.145 - 16.12.2026
 Neu:

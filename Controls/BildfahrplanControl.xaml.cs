@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.149 (2026-12-16) - Zoomleiste einrichten (ZoomLeisteEinrichten)
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (BildfahrplanControl.Gleisschema.cs), Gegengleis-Zeilen aus der km-Strecke gefiltert
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.149 (2026-12-16) - Zoomleiste einrichten (ZoomLeisteEinrichten)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.144 (2026-12-16) - getrennter Zoom horizontal (_ppmX) und vertikal (_ppm), Zoomleiste in BildfahrplanControl.Zoom.cs
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile) in BildfahrplanControl.Fahrtenschreiber.cs angebunden
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus dem Buchfahrplan (km), alle Zugfolgestellen, Pfeile fuer ein-/ausbrechende Zuege, Stationsauswahl
@@ -885,6 +886,7 @@ namespace ZusiStart.Controls
       }
       else // 8.8.6-osm.139
         ComputeStationPositions(stations); // 8.8.6-osm.139
+      GleisschemaVorbereiten(); // 8.8.6-osm.150
       TopOffset = BerechneTopOffset(stations); // 8.8.6-osm.136
 
       double _maxX = stations.Max(s => s.X);
@@ -897,6 +899,7 @@ namespace ZusiStart.Controls
 
       DrawStationLines(stations);
       DrawStationLabels(stations);
+      ZeichneGleisschema(stations); // ein-/zweigleisige Abschnitte // 8.8.6-osm.150
       DrawTimeGrid();
 
       string selName = $"{SelectedZug.Gattung}{SelectedZug.Nummer}";
@@ -1072,7 +1075,8 @@ namespace ZusiStart.Controls
 
     private bool _kmModus = false; // Stationen und Abstaende aus dem Buchfahrplan // 8.8.6-osm.139
     private const double KmZeile = 18; // Hoehe der Zeile mit den km-Angaben // 8.8.6-osm.139
-    private double KmPlatz => _kmModus ? KmZeile : 0; // 8.8.6-osm.139
+    //private double KmPlatz => _kmModus ? KmZeile : 0; // 8.8.6-osm.139 // 8.8.6-osm.150
+    private double KmPlatz => (_kmModus ? KmZeile : 0) + GsPlatz; // km-Angaben und Gleisschemalinie // 8.8.6-osm.150
 
     // Stationen des zuletzt gezeichneten Bildfahrplans (vor der Stationsauswahl) // 8.8.6-osm.139
     public static List<string> LetzteStationen { get; private set; } = new List<string>(); // 8.8.6-osm.139
@@ -1101,6 +1105,8 @@ namespace ZusiStart.Controls
       double strecke = 0; // 8.8.6-osm.139
       foreach (var z in bfp.FplZeilen) // 8.8.6-osm.139
       {
+        if (!RglGglErlaubt(z.RglGgl)) // Gegengleis-Zeilen (FplRglGgl 3) haben eigene, teils rueckwaerts laufende km (wie im Python-Programm) // 8.8.6-osm.150
+          continue; // 8.8.6-osm.150
         if (z.Km == null || z.Km.Km == 0) // ohne km-Angabe nicht verwendbar (wie im Python-Programm) // 8.8.6-osm.139
           continue; // 8.8.6-osm.139
         double km = z.Km.Km; // 8.8.6-osm.139
@@ -1274,6 +1280,7 @@ namespace ZusiStart.Controls
       }
       if (_kmModus) // Platz fuer die km-Angaben // 8.8.6-osm.139
         noetig += KmZeile; // 8.8.6-osm.139
+      noetig += GsPlatz; // Platz fuer die Gleisschemalinie // 8.8.6-osm.150
       return noetig; // 8.8.6-osm.136
     }
 

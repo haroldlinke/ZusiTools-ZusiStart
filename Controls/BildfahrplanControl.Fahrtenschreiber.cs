@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.143 (2026-12-16) - geladene Zusi-Aufzeichnungen mit einzeichnen
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gegengleis-Zeilen (FplRglGgl) im km-Profil gefiltert
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.143 (2026-12-16) - geladene Zusi-Aufzeichnungen mit einzeichnen
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.142 (2026-12-16) - Position aus dem Streckenkilometer, Verspaetung nach dem Buchfahrplan des gefahrenen Zuges (nicht des Bezugszuges des Bildfahrplans)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Fahrtenschreiber (Live-Zuglinie, Zeitlinie, Infozeile mit Verspaetung) nach Vorlage ZusiTimeTableGraph
 using System;
@@ -104,6 +105,8 @@ namespace ZusiStart.Controls
         double strecke = 0; // 8.8.6-osm.141
         foreach (var z in bfp.FplZeilen) // 8.8.6-osm.141
         {
+          if (!RglGglErlaubt(z.RglGgl)) // Gegengleis-Zeilen mit eigenen km auslassen // 8.8.6-osm.150
+            continue; // 8.8.6-osm.150
           if (z.Km == null || z.Km.Km == 0) // 8.8.6-osm.141
             continue; // 8.8.6-osm.141
           double km = z.Km.Km; // 8.8.6-osm.141
