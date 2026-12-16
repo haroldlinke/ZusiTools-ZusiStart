@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Gleisbild-Band Stufe 1+2: Weg des Bezugszugs im Streckennetz bestimmen und Gleise begradigen (zunaechst nur Auswertung im Log)
+﻿// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.152 (2026-12-16) - Fahrplandatei ueber den geladenen Fahrplan bestimmen (FullPath war leer)
+// BildfahrplanControl.Gleisbild.cs - Version: 8.8.6-osm.151 (2026-12-16) - neu: Gleisbild-Band Stufe 1+2: Weg des Bezugszugs im Streckennetz bestimmen und Gleise begradigen (zunaechst nur Auswertung im Log)
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,8 +27,9 @@ namespace ZusiStart.Controls
     {
       if (!E.GleisbildZeigen || zug == null) // 8.8.6-osm.151
         return; // 8.8.6-osm.151
-      string fpn = null; // 8.8.6-osm.151
-      try { fpn = zug.FahrplanDatei?.FullPath; } catch { } // 8.8.6-osm.151
+      //string fpn = null; // 8.8.6-osm.151 // 8.8.6-osm.152
+      //try { fpn = zug.FahrplanDatei?.FullPath; } catch { } // 8.8.6-osm.151 // 8.8.6-osm.152
+      string fpn = FahrplanDateiVon(zug); // FullPath ist bei geladenen Zuegen leer // 8.8.6-osm.152
       if (string.IsNullOrEmpty(fpn) || !System.IO.File.Exists(fpn)) // 8.8.6-osm.151
       {
         _log.Info($"Bildfahrplan Gleisbild: Fahrplandatei von {ZugAnzeigeName(zug)} nicht gefunden ({fpn})"); // 8.8.6-osm.151
@@ -74,6 +76,29 @@ namespace ZusiStart.Controls
           _log.Error($"Bildfahrplan Gleisbild: {ex}"); // 8.8.6-osm.151
         }
       });
+    }
+
+    // voller Pfad der .fpn eines Zuges: ueber den geladenen Fahrplan, sonst aus dem Zusi-Pfad // 8.8.6-osm.152
+    private static string FahrplanDateiVon(Zug zug) // 8.8.6-osm.152
+    {
+      try // 8.8.6-osm.152
+      {
+        var tt = ZusiStart.Data.DataManager.Instance.GetTimeTableOfTrain(zug); // 8.8.6-osm.152
+        string f = tt?.FindParent<ZusiKlassenLib.TimeTable.TimeTableFile>()?.Filename; // 8.8.6-osm.152
+        if (!string.IsNullOrEmpty(f) && System.IO.File.Exists(f)) // 8.8.6-osm.152
+          return f; // 8.8.6-osm.152
+      }
+      catch (Exception ex) // 8.8.6-osm.152
+      {
+        _log.Info($"Bildfahrplan Gleisbild: Fahrplan von {zug?.Gattung}{zug?.Nummer} nicht ermittelt: {ex.Message}"); // 8.8.6-osm.152
+      }
+      string voll = null; // 8.8.6-osm.152
+      try { voll = zug?.FahrplanDatei?.FullPath; } catch { } // 8.8.6-osm.152
+      if (!string.IsNullOrEmpty(voll) && System.IO.File.Exists(voll)) // 8.8.6-osm.152
+        return voll; // 8.8.6-osm.152
+      string rel = null; // 8.8.6-osm.152
+      try { rel = zug?.FahrplanDatei?.Dateiname; } catch { } // 8.8.6-osm.152
+      return string.IsNullOrEmpty(rel) ? null : ZusiCLIProject.Routegraph2.Modell.ZusiDaten.Aufloesen(rel); // 8.8.6-osm.152
     }
 
     // Streckennetz des Fahrplans (Module aus dem Routegraph-Cache), das zuletzt geladene wird behalten // 8.8.6-osm.151
