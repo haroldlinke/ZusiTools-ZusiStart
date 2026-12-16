@@ -1,6 +1,10 @@
-﻿// BildfahrplanControl.Zoom.cs - Version: 8.8.6-osm.144 (2026-12-16) - neu: Zoomleiste mit getrennten Reglern fuer Strecke (horizontal) und Zeit (vertikal)
+﻿// BildfahrplanControl.Zoom.cs - Version: 8.8.6-osm.149 (2026-12-16) - aktiver Regler hervorgehoben, Mausrad bewegt den Regler, helle Schrift der Checkboxen
+// BildfahrplanControl.Zoom.cs - Version: 8.8.6-osm.144 (2026-12-16) - neu: Zoomleiste mit getrennten Reglern fuer Strecke (horizontal) und Zeit (vertikal)
 using System;
 using System.Windows;
+using System.Windows.Controls; // 8.8.6-osm.149
+using System.Windows.Input; // 8.8.6-osm.149
+using System.Windows.Media; // 8.8.6-osm.149
 using System.Windows.Threading;
 
 namespace ZusiStart.Controls
@@ -17,6 +21,57 @@ namespace ZusiStart.Controls
     private bool _zoomReglerSetzen; // Regler wird aus dem Code gesetzt: kein Neuzeichnen // 8.8.6-osm.144
     private DispatcherTimer _zoomTimer; // beim Ziehen nicht bei jedem Schritt neu zeichnen // 8.8.6-osm.144
     private double _zoomAltX = double.NaN, _zoomAltY = double.NaN; // Zoom vor dem Ziehen (fuer den Bildausschnitt) // 8.8.6-osm.144
+
+    private Slider _aktiverRegler; // Regler mit Fokus: Mausrad bewegt ihn // 8.8.6-osm.149
+    private static readonly Brush AktivHintergrund = new SolidColorBrush(Color.FromRgb(0xFF, 0xD8, 0x60)); // 8.8.6-osm.149
+    private static readonly Brush AktivRahmen = new SolidColorBrush(Color.FromRgb(0xFF, 0x8C, 0x00)); // 8.8.6-osm.149
+
+    // einmal im Konstruktor: Mausrad und Hervorhebung der Zoomregler, helle Schrift an den Checkboxen // 8.8.6-osm.149
+    private void ZoomLeisteEinrichten() // 8.8.6-osm.149
+    {
+      foreach (var cb in new[] { ChkFullPlan, ChkAutoErzeugen, ChkGleise }) // auf dem dunklen Kopf schlecht lesbar // 8.8.6-osm.149
+        cb.Foreground = Brushes.White; // 8.8.6-osm.149
+      foreach (var regler in new[] { ZoomReglerX, ZoomReglerY }) // 8.8.6-osm.149
+      {
+        regler.Focusable = true; // 8.8.6-osm.149
+        regler.Padding = new Thickness(2, 0, 2, 0); // 8.8.6-osm.149
+        regler.GotKeyboardFocus += (s, e) => { _aktiverRegler = regler; ReglerHervorheben(); }; // 8.8.6-osm.149
+        regler.LostKeyboardFocus += (s, e) => { if (_aktiverRegler == regler) _aktiverRegler = null; ReglerHervorheben(); }; // 8.8.6-osm.149
+        regler.MouseEnter += (s, e) => ReglerHervorheben(); // 8.8.6-osm.149
+        regler.MouseLeave += (s, e) => ReglerHervorheben(); // 8.8.6-osm.149
+        regler.PreviewMouseDown += (s, e) => regler.Focus(); // Klick auf den Regler macht ihn aktiv // 8.8.6-osm.149
+      }
+      Scroll.PreviewMouseDown += (s, e) => // Klick in den Plan: Regler nicht mehr aktiv // 8.8.6-osm.149
+      {
+        if (_aktiverRegler != null) // 8.8.6-osm.149
+          Scroll.Focus(); // 8.8.6-osm.149
+      };
+      ReglerHervorheben(); // 8.8.6-osm.149
+    }
+
+    // aktiven Regler (Fokus) kraeftig, Regler unter der Maus leicht hervorheben // 8.8.6-osm.149
+    private void ReglerHervorheben() // 8.8.6-osm.149
+    {
+      foreach (var (regler, prozent) in new[] { (ZoomReglerX, ZoomProzentX), (ZoomReglerY, ZoomProzentY) }) // 8.8.6-osm.149
+      {
+        bool aktiv = regler == _aktiverRegler; // 8.8.6-osm.149
+        regler.Background = aktiv ? AktivHintergrund : regler.IsMouseOver ? new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xD8, 0x60)) : Brushes.Transparent; // 8.8.6-osm.149
+        prozent.FontWeight = aktiv ? FontWeights.Bold : FontWeights.Normal; // 8.8.6-osm.149
+      }
+      ZoomLeiste.BorderBrush = _aktiverRegler != null ? AktivRahmen : Brushes.LightGray; // 8.8.6-osm.149
+      ZoomLeiste.BorderThickness = new Thickness(_aktiverRegler != null ? 2 : 1); // 8.8.6-osm.149
+    }
+
+    // Mausrad: ueber einem Regler oder bei aktivem Regler bewegt es den Regler (ohne Strg) // 8.8.6-osm.149
+    private bool ZoomReglerMausrad(MouseWheelEventArgs e) // 8.8.6-osm.149
+    {
+      Slider regler = ZoomReglerX.IsMouseOver ? ZoomReglerX : ZoomReglerY.IsMouseOver ? ZoomReglerY : _aktiverRegler; // 8.8.6-osm.149
+      if (regler == null) // 8.8.6-osm.149
+        return false; // 8.8.6-osm.149
+      regler.Value = Math.Clamp(regler.Value + (e.Delta > 0 ? 2 : -2), regler.Minimum, regler.Maximum); // 8.8.6-osm.149
+      e.Handled = true; // 8.8.6-osm.149
+      return true; // 8.8.6-osm.149
+    }
 
     // Regler 0..100 logarithmisch auf PpmMin..PpmMax // 8.8.6-osm.144
     private static double ReglerZuPpm(double wert) => PpmMin * Math.Pow(PpmMax / PpmMin, wert / 100.0); // 8.8.6-osm.144
