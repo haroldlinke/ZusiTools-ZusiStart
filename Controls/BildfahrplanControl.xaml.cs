@@ -1,4 +1,7 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.160 (2026-12-16) - Stations- und Zeitleiste beim Scrollen fixiert (BildfahrplanControl.Leisten.cs)
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.166 (2026-12-17) - Strecke aus dem Buchfahrplan: unplausible km-Wechsel nicht mitzaehlen
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke aus dem Buchfahrplan nur bis zum Wendebahnhof
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.160 (2026-12-16) - Stations- und Zeitleiste beim Scrollen fixiert (BildfahrplanControl.Leisten.cs)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Gleisbild-Band zeichnen (Platz ueber Gleisschemalinie und km)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Gleisbild-Band Stufe 1+2 anstossen (BildfahrplanControl.Gleisbild.cs)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie (BildfahrplanControl.Gleisschema.cs), Gegengleis-Zeilen aus der km-Strecke gefiltert
@@ -1112,15 +1115,22 @@ namespace ZusiStart.Controls
       var liste = new List<StationPoint>(); // 8.8.6-osm.139
       double? letzterKm = null; // 8.8.6-osm.139
       double strecke = 0; // 8.8.6-osm.139
-      foreach (var z in bfp.FplZeilen) // 8.8.6-osm.139
+      int ende = WendeEnde(bfp); // Wendezug: Strecke nur bis zum Wendebahnhof, die Rueckfahrt liegt auf denselben Stationen // 8.8.6-osm.161
+      int nr = -1; // 8.8.6-osm.161
+      //foreach (var z in bfp.FplZeilen) // 8.8.6-osm.139 // 8.8.6-osm.167
+      foreach (var z in bfp.AlleFplZeilen) // alle Buchfahrplan-Teile der Datei // 8.8.6-osm.167
       {
+        if (++nr >= ende) // 8.8.6-osm.161
+          break; // 8.8.6-osm.161
         if (!RglGglErlaubt(z.RglGgl)) // Gegengleis-Zeilen (FplRglGgl 3) haben eigene, teils rueckwaerts laufende km (wie im Python-Programm) // 8.8.6-osm.150
           continue; // 8.8.6-osm.150
         if (z.Km == null || z.Km.Km == 0) // ohne km-Angabe nicht verwendbar (wie im Python-Programm) // 8.8.6-osm.139
           continue; // 8.8.6-osm.139
         double km = z.Km.Km; // 8.8.6-osm.139
         letzterKm ??= km; // 8.8.6-osm.139
-        strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.139
+        //strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.139 // 8.8.6-osm.166
+        if (Math.Abs(km - letzterKm.Value) <= KmLuecke) // unplausible km-Wechsel (z. B. erste Zeile km -0,013) nicht mitzaehlen // 8.8.6-osm.166
+          strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.166
         letzterKm = z.Km.Sprung && z.Km.KmNeu != 0 ? z.Km.KmNeu : km; // km-Sprung: ab hier mit dem neuen km weiterrechnen // 8.8.6-osm.139
 
         string name = z.Name?.Text; // 8.8.6-osm.139
@@ -1141,7 +1151,8 @@ namespace ZusiStart.Controls
         _log.Info($"Bildfahrplan: Buchfahrplan von {zug.Gattung}{zug.Nummer} nicht verwendbar ({liste.Count} Stationen, {treffer} passend zum Fahrplan), Abstaende aus den Fahrzeiten"); // 8.8.6-osm.139
         return null; // 8.8.6-osm.139
       }
-      _log.Info($"Bildfahrplan: Strecke aus Buchfahrplan, {liste.Count} Stationen, {liste[liste.Count - 1].Strecke:0.0} km"); // 8.8.6-osm.139
+      //_log.Info($"Bildfahrplan: Strecke aus Buchfahrplan, {liste.Count} Stationen, {liste[liste.Count - 1].Strecke:0.0} km"); // 8.8.6-osm.139 // 8.8.6-osm.161
+      _log.Info($"Bildfahrplan: Strecke aus Buchfahrplan, {liste.Count} Stationen, {liste[liste.Count - 1].Strecke:0.0} km" + (ende < int.MaxValue ? $", Wendezug: Strecke endet in {liste[liste.Count - 1].Name}" : "")); // 8.8.6-osm.161
       return liste; // 8.8.6-osm.139
     }
 

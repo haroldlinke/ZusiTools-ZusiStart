@@ -1,4 +1,11 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.160 (2026-12-16) - Bildfahrplan: Stations- und Zeitleiste fixiert
+﻿// BuildVersion.cs - Version: 8.8.6-osm.167 (2026-12-17) - Buchfahrplan: alle Teile einer Datei (ZusiKlassenLib 8.1.1)
+// BuildVersion.cs - Version: 8.8.6-osm.166 (2026-12-17) - Fahrtenschreiber: km-Luecken, Halt-Toleranz
+// BuildVersion.cs - Version: 8.8.6-osm.165 (2026-12-17) - Fahrtenschreiber: Diagnose Verspaetung
+// BuildVersion.cs - Version: 8.8.6-osm.164 (2026-12-17) - Fahrtenschreiber: Wendezug nach Luecke
+// BuildVersion.cs - Version: 8.8.6-osm.163 (2026-12-17) - Fahrtenschreiber: Verspaetung bei Wendezuegen
+// BuildVersion.cs - Version: 8.8.6-osm.162 (2026-12-17) - Bildfahrplan: Wendeerkennung korrigiert
+// BuildVersion.cs - Version: 8.8.6-osm.161 (2026-12-17) - Bildfahrplan: Wendezuege
+// BuildVersion.cs - Version: 8.8.6-osm.160 (2026-12-16) - Bildfahrplan: Stations- und Zeitleiste fixiert
 // BuildVersion.cs - Version: 8.8.6-osm.159 (2026-12-16) - Bildfahrplan: Bahnhofskasten so breit wie die Gleisbelegung
 // BuildVersion.cs - Version: 8.8.6-osm.158 (2026-12-16) - Bildfahrplan: Bahnhofskaesten gleich gross
 // BuildVersion.cs - Version: 8.8.6-osm.157 (2026-12-16) - Bildfahrplan: Bahnhofskaesten statt Spurplan
@@ -149,7 +156,14 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.157"; // 8.8.6-osm.157 // 8.8.6-osm.158
     //public const string Text = "8.8.6.158"; // 8.8.6-osm.158 // 8.8.6-osm.159
     //public const string Text = "8.8.6.159"; // 8.8.6-osm.159 // 8.8.6-osm.160
-    public const string Text = "8.8.6.160"; // 8.8.6-osm.160
+    //public const string Text = "8.8.6.160"; // 8.8.6-osm.160 // 8.8.6-osm.161
+    //public const string Text = "8.8.6.161"; // 8.8.6-osm.161 // 8.8.6-osm.162
+    //public const string Text = "8.8.6.162"; // 8.8.6-osm.162 // 8.8.6-osm.163
+    //public const string Text = "8.8.6.163"; // 8.8.6-osm.163 // 8.8.6-osm.164
+    //public const string Text = "8.8.6.164"; // 8.8.6-osm.164 // 8.8.6-osm.165
+    //public const string Text = "8.8.6.165"; // 8.8.6-osm.165 // 8.8.6-osm.166
+    //public const string Text = "8.8.6.166"; // 8.8.6-osm.166 // 8.8.6-osm.167
+    public const string Text = "8.8.6.167"; // 8.8.6-osm.167
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -211,6 +225,13 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.157 // 8.8.6-osm.158
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.158 // 8.8.6-osm.159
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.159 // 8.8.6-osm.160
-    public const string Datum = "2026-12-16"; // 8.8.6-osm.160
+    //public const string Datum = "2026-12-16"; // 8.8.6-osm.160 // 8.8.6-osm.161
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.161 // 8.8.6-osm.162
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.162 // 8.8.6-osm.163
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.163 // 8.8.6-osm.164
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.164 // 8.8.6-osm.165
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.165 // 8.8.6-osm.166
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.166 // 8.8.6-osm.167
+    public const string Datum = "2026-12-17"; // 8.8.6-osm.167
   }
 }

@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Gleisschema.cs - Version: 8.8.6-osm.150 (2026-12-16) - neu: Gleisschemalinie (ein-/zweigleisig) aus den Buchfahrplaenen aller Zuege, Filter FplRglGgl
+﻿// BildfahrplanControl.Gleisschema.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
+// BildfahrplanControl.Gleisschema.cs - Version: 8.8.6-osm.150 (2026-12-16) - neu: Gleisschemalinie (ein-/zweigleisig) aus den Buchfahrplaenen aller Zuege, Filter FplRglGgl
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -74,7 +75,8 @@ namespace ZusiStart.Controls
         string zugName = ZugAnzeigeName(zug); // 8.8.6-osm.150
         string letzteStation = null; // 8.8.6-osm.150
         int ein = 0, regel = 0, gegen = 0; // Zeilen seit der letzten Station // 8.8.6-osm.150
-        foreach (var z in bfp.FplZeilen) // 8.8.6-osm.150
+        //foreach (var z in bfp.FplZeilen) // 8.8.6-osm.150 // 8.8.6-osm.167
+        foreach (var z in bfp.AlleFplZeilen) // alle Buchfahrplan-Teile der Datei // 8.8.6-osm.167
         {
           switch (RglGglWert(z.RglGgl)) // 8.8.6-osm.150
           {
