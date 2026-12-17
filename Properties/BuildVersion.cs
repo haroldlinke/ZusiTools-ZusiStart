@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.166 (2026-12-17) - Fahrtenschreiber: km-Luecken, Halt-Toleranz
+﻿// BuildVersion.cs - Version: 8.8.6-osm.167 (2026-12-17) - Buchfahrplan: alle Teile einer Datei (ZusiKlassenLib 8.1.1)
+// BuildVersion.cs - Version: 8.8.6-osm.166 (2026-12-17) - Fahrtenschreiber: km-Luecken, Halt-Toleranz
 // BuildVersion.cs - Version: 8.8.6-osm.165 (2026-12-17) - Fahrtenschreiber: Diagnose Verspaetung
 // BuildVersion.cs - Version: 8.8.6-osm.164 (2026-12-17) - Fahrtenschreiber: Wendezug nach Luecke
 // BuildVersion.cs - Version: 8.8.6-osm.163 (2026-12-17) - Fahrtenschreiber: Verspaetung bei Wendezuegen
@@ -161,7 +162,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.163"; // 8.8.6-osm.163 // 8.8.6-osm.164
     //public const string Text = "8.8.6.164"; // 8.8.6-osm.164 // 8.8.6-osm.165
     //public const string Text = "8.8.6.165"; // 8.8.6-osm.165 // 8.8.6-osm.166
-    public const string Text = "8.8.6.166"; // 8.8.6-osm.166
+    //public const string Text = "8.8.6.166"; // 8.8.6-osm.166 // 8.8.6-osm.167
+    public const string Text = "8.8.6.167"; // 8.8.6-osm.167
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -229,6 +231,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-17"; // 8.8.6-osm.163 // 8.8.6-osm.164
     //public const string Datum = "2026-12-17"; // 8.8.6-osm.164 // 8.8.6-osm.165
     //public const string Datum = "2026-12-17"; // 8.8.6-osm.165 // 8.8.6-osm.166
-    public const string Datum = "2026-12-17"; // 8.8.6-osm.166
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.166 // 8.8.6-osm.167
+    public const string Datum = "2026-12-17"; // 8.8.6-osm.167
   }
 }

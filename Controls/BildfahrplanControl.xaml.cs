@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.166 (2026-12-17) - Strecke aus dem Buchfahrplan: unplausible km-Wechsel nicht mitzaehlen
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.166 (2026-12-17) - Strecke aus dem Buchfahrplan: unplausible km-Wechsel nicht mitzaehlen
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke aus dem Buchfahrplan nur bis zum Wendebahnhof
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.160 (2026-12-16) - Stations- und Zeitleiste beim Scrollen fixiert (BildfahrplanControl.Leisten.cs)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Gleisbild-Band zeichnen (Platz ueber Gleisschemalinie und km)
@@ -1116,7 +1117,8 @@ namespace ZusiStart.Controls
       double strecke = 0; // 8.8.6-osm.139
       int ende = WendeEnde(bfp); // Wendezug: Strecke nur bis zum Wendebahnhof, die Rueckfahrt liegt auf denselben Stationen // 8.8.6-osm.161
       int nr = -1; // 8.8.6-osm.161
-      foreach (var z in bfp.FplZeilen) // 8.8.6-osm.139
+      //foreach (var z in bfp.FplZeilen) // 8.8.6-osm.139 // 8.8.6-osm.167
+      foreach (var z in bfp.AlleFplZeilen) // alle Buchfahrplan-Teile der Datei // 8.8.6-osm.167
       {
         if (++nr >= ende) // 8.8.6-osm.161
           break; // 8.8.6-osm.161

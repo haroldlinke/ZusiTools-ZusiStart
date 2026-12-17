@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.166 (2026-12-17) - unplausible km-Wechsel (erste Zeile km -0,013) nicht als Strecke, Halt-Toleranz 400 m
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.166 (2026-12-17) - unplausible km-Wechsel (erste Zeile km -0,013) nicht als Strecke, Halt-Toleranz 400 m
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.165 (2026-12-17) - Diagnose: Profil (Zeilen mit Zeit) und Spruenge der Verspaetung im Log
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.164 (2026-12-17) - Wendezug: bei mehreren Kandidaten nach vorn entscheidet die kleinste Abweichung vom Fahrplan
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.163 (2026-12-17) - Verspaetung bei Wendezuegen: Position im Zugfahrplan nur vorwaerts
@@ -114,7 +115,8 @@ namespace ZusiStart.Controls
       string letzter = null; // 8.8.6-osm.161
       int letzteZeile = -1; // 8.8.6-osm.161
       int nr = -1; // 8.8.6-osm.161
-      foreach (var z in bfp.FplZeilen) // 8.8.6-osm.161
+      //foreach (var z in bfp.FplZeilen) // 8.8.6-osm.161 // 8.8.6-osm.167
+      foreach (var z in bfp.AlleFplZeilen) // auch der Folgeteil (Rueckfahrt mit anderer Zugnummer) // 8.8.6-osm.167
       {
         nr++; // 8.8.6-osm.161
         string name = z.Name?.Text?.Trim(); // 8.8.6-osm.161
@@ -147,7 +149,8 @@ namespace ZusiStart.Controls
         int nr = -1; // 8.8.6-osm.161
         int ohneRgl = 0, ohneKm = 0; // Diagnose // 8.8.6-osm.165
         var zeitZeilen = new List<string>(); // Diagnose // 8.8.6-osm.165
-        foreach (var z in bfp.FplZeilen) // 8.8.6-osm.141
+        //foreach (var z in bfp.FplZeilen) // 8.8.6-osm.141 // 8.8.6-osm.167
+        foreach (var z in bfp.AlleFplZeilen) // Hin- und Rueckfahrt (zwei Buchfahrplaene in einer Datei) // 8.8.6-osm.167
         {
           if (++nr >= ende) // nach dem Wenden faehrt der Zug dieselbe Strecke zurueck // 8.8.6-osm.161
             break; // 8.8.6-osm.161
@@ -181,7 +184,7 @@ namespace ZusiStart.Controls
           if (z.Ankunft?.Time != null || z.Abfahrt?.Time != null) // 8.8.6-osm.165
             zeitZeilen.Add($"{nr}:{z.Name?.Text} km {km:0.000} s {strecke:0.000} {z.Ankunft?.Time:HH:mm}/{z.Abfahrt?.Time:HH:mm}"); // 8.8.6-osm.165
         }
-        _log.Info($"Fahrtenschreiber: Profil {zug.Gattung}{zug.Nummer} bisWende={bisWende} Ende={(ende == int.MaxValue ? "-" : ende.ToString())}, {bfp.FplZeilen.Count} Zeilen, ohne Rgl {ohneRgl}, ohne km {ohneKm}; Zeiten: {string.Join(" | ", zeitZeilen)}"); // Diagnose Wendezug // 8.8.6-osm.165
+        _log.Info($"Fahrtenschreiber: Profil {zug.Gattung}{zug.Nummer} bisWende={bisWende} Ende={(ende == int.MaxValue ? "-" : ende.ToString())}, {bfp.AlleFplZeilen.Count} Zeilen ({1 + bfp.Folgeteile.Count} Teile), ohne Rgl {ohneRgl}, ohne km {ohneKm}; Zeiten: {string.Join(" | ", zeitZeilen)}"); // Diagnose Wendezug // 8.8.6-osm.165
         _log.Info($"Fahrtenschreiber: Buchfahrplan von {zug.Gattung}{zug.Nummer} mit {liste.Count} km-Zeilen, {liste.Count(p => p.Ankunft != null || p.Abfahrt != null)} mit Zeiten"); // 8.8.6-osm.141
       }
       catch (Exception ex) // 8.8.6-osm.141
