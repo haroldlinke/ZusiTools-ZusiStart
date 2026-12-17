@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.164 (2026-12-17) - Wendezug: bei mehreren Kandidaten nach vorn entscheidet die kleinste Abweichung vom Fahrplan
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.165 (2026-12-17) - Diagnose: Profil (Zeilen mit Zeit) und Spruenge der Verspaetung im Log
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.164 (2026-12-17) - Wendezug: bei mehreren Kandidaten nach vorn entscheidet die kleinste Abweichung vom Fahrplan
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.163 (2026-12-17) - Verspaetung bei Wendezuegen: Position im Zugfahrplan nur vorwaerts
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.162 (2026-12-17) - Wendeerkennung nur ueber Betriebsstellen mit Zeit
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke des Bildfahrplans endet am Wendebahnhof, Verspaetung aus dem ganzen Buchfahrplan
@@ -44,6 +45,7 @@ namespace ZusiStart.Controls
     private double _fsLetzterWeg = double.NaN; // nur noch zum Erkennen eines neuen Zuges in Zusi // 8.8.6-osm.141 // 8.8.6-osm.142
     private List<FsProfilZeile> _fsZugProfil; // Buchfahrplan des in Zusi gefahrenen Zuges (fuer die Verspaetung) // 8.8.6-osm.142
     private double _fsSZug = double.NaN; // letzte Position im Buchfahrplan des gefahrenen Zuges // 8.8.6-osm.142
+    private double? _fsDiagVersp; // zuletzt protokollierte Verspaetung // 8.8.6-osm.165
     private double _fsSPlan = double.NaN; // letzte Position auf der Strecke des Bildfahrplans (Infozeile, Mitlaufen) // 8.8.6-osm.142
     private double _fsSZeichnen = double.NaN; // letzte gezeichnete Position (Zuordnung bei mehrdeutigen km) // 8.8.6-osm.142
     private TimeSpan _fsLetzteUhr = TimeSpan.MinValue; // 8.8.6-osm.141
@@ -139,14 +141,22 @@ namespace ZusiStart.Controls
         double strecke = 0; // 8.8.6-osm.141
         int ende = bisWende ? WendeEnde(bfp) : int.MaxValue; // 8.8.6-osm.161
         int nr = -1; // 8.8.6-osm.161
+        int ohneRgl = 0, ohneKm = 0; // Diagnose // 8.8.6-osm.165
+        var zeitZeilen = new List<string>(); // Diagnose // 8.8.6-osm.165
         foreach (var z in bfp.FplZeilen) // 8.8.6-osm.141
         {
           if (++nr >= ende) // nach dem Wenden faehrt der Zug dieselbe Strecke zurueck // 8.8.6-osm.161
             break; // 8.8.6-osm.161
           if (!RglGglErlaubt(z.RglGgl)) // Gegengleis-Zeilen mit eigenen km auslassen // 8.8.6-osm.150
+          {
+            ohneRgl++; // 8.8.6-osm.165
             continue; // 8.8.6-osm.150
+          }
           if (z.Km == null || z.Km.Km == 0) // 8.8.6-osm.141
+          {
+            ohneKm++; // 8.8.6-osm.165
             continue; // 8.8.6-osm.141
+          }
           double km = z.Km.Km; // 8.8.6-osm.141
           letzterKm ??= km; // 8.8.6-osm.141
           strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.141
@@ -160,7 +170,10 @@ namespace ZusiStart.Controls
             Ankunft = z.Ankunft?.Time?.TimeOfDay, // 8.8.6-osm.141
             Abfahrt = z.Abfahrt?.Time?.TimeOfDay, // 8.8.6-osm.141
           });
+          if (z.Ankunft?.Time != null || z.Abfahrt?.Time != null) // 8.8.6-osm.165
+            zeitZeilen.Add($"{nr}:{z.Name?.Text} km {km:0.000} s {strecke:0.000} {z.Ankunft?.Time:HH:mm}/{z.Abfahrt?.Time:HH:mm}"); // 8.8.6-osm.165
         }
+        _log.Info($"Fahrtenschreiber: Profil {zug.Gattung}{zug.Nummer} bisWende={bisWende} Ende={(ende == int.MaxValue ? "-" : ende.ToString())}, {bfp.FplZeilen.Count} Zeilen, ohne Rgl {ohneRgl}, ohne km {ohneKm}; Zeiten: {string.Join(" | ", zeitZeilen)}"); // Diagnose Wendezug // 8.8.6-osm.165
         _log.Info($"Fahrtenschreiber: Buchfahrplan von {zug.Gattung}{zug.Nummer} mit {liste.Count} km-Zeilen, {liste.Count(p => p.Ankunft != null || p.Abfahrt != null)} mit Zeiten"); // 8.8.6-osm.141
       }
       catch (Exception ex) // 8.8.6-osm.141
@@ -440,6 +453,11 @@ namespace ZusiStart.Controls
       text += $"   {ZusiLiveDaten.GeschwindigkeitKmh:0} km/h"; // 8.8.6-osm.141
       //double? versp = Verspaetung(s, uhr); // 8.8.6-osm.141 // 8.8.6-osm.142
       double? versp = Verspaetung(_fsZugProfil, sZug, uhr); // Fahrplan des gefahrenen Zuges // 8.8.6-osm.142
+      if (versp.HasValue && (_fsDiagVersp == null || Math.Abs(versp.Value - _fsDiagVersp.Value) >= 3)) // Diagnose: Spruenge der Verspaetung // 8.8.6-osm.165
+      {
+        _log.Info($"Fahrtenschreiber: Verspaetung {versp.Value:+0.0;-0.0} min bei {uhr:hh\\:mm\\:ss}, km {km:0.000}, s im Zugfahrplan {sZug:0.000} km"); // 8.8.6-osm.165
+        _fsDiagVersp = versp; // 8.8.6-osm.165
+      }
       if (versp != null) // 8.8.6-osm.141
       {
         int min = (int)Math.Round(versp.Value); // 8.8.6-osm.141
