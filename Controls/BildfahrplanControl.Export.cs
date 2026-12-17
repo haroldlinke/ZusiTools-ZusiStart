@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.148 (2026-12-16) - PDF als Vektorgrafik (BildfahrplanControl.Vektor.cs), neuer Dateityp SVG
+﻿// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.160 (2026-12-16) - fixierte Leisten beim Export an ihren eigentlichen Platz
+// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.148 (2026-12-16) - PDF als Vektorgrafik (BildfahrplanControl.Vektor.cs), neuer Dateityp SVG
 // BildfahrplanControl.Export.cs - Version: 8.8.6-osm.147 (2026-12-16) - ganzer Inhalt (auch ueberstehende Stationsnamen), keine doppelte Vergroesserung, A4/A3 quer auf mehrere Seiten mit Stationskopf und Seitenzahl
 // BildfahrplanControl.Export.cs - Version: 8.8.6-osm.146 (2026-12-16) - neu: Bildfahrplan als PDF (A4/A3 quer, Originalgroesse), PNG oder JPG exportieren
 using System;
@@ -40,6 +41,7 @@ namespace ZusiStart.Controls
         return; // 8.8.6-osm.146
       try // 8.8.6-osm.146
       {
+        using var leisten = LeistenFuerExport(); // fixierte Leisten fuer den Export an ihren Platz // 8.8.6-osm.160
         var sw = System.Diagnostics.Stopwatch.StartNew(); // 8.8.6-osm.146
         string datei = dlg.FileName; // 8.8.6-osm.146
         switch (dlg.FilterIndex) // 8.8.6-osm.146
@@ -55,6 +57,7 @@ namespace ZusiStart.Controls
           case 5: SpeichereBild(datei, new PngBitmapEncoder(), 1.0); break; // 8.8.6-osm.148
           default: SpeichereBild(datei, new JpegBitmapEncoder { QualityLevel = 92 }, 1.0); break; // 8.8.6-osm.146
         }
+        leisten.Dispose(); // Leisten vor der Rueckfrage wieder fixieren // 8.8.6-osm.160
         _log.Info($"Bildfahrplan exportiert: {datei} ({new FileInfo(datei).Length / 1024} KB, {sw.ElapsedMilliseconds} ms)"); // 8.8.6-osm.146
         if (MessageBox.Show($"Der Bildfahrplan wurde gespeichert:\n{datei}\n\nDatei jetzt öffnen?", "Bildfahrplan", MessageBoxButton.YesNo) == MessageBoxResult.Yes) // 8.8.6-osm.146
           System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(datei) { UseShellExecute = true }); // 8.8.6-osm.146

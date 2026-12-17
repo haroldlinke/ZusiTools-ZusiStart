@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie, FplRglGgl-Liste
+﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.151 (2026-12-16) - Option Gleisbild-Band
+// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie, FplRglGgl-Liste
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber: Zuglinie, Zeitlinie, ein/aus, Plan laeuft mit
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.139 (2026-12-15) - Strecke aus Buchfahrplan, alle ZFS, Pfeile ein-/ausbrechende Zuege, Stationsauswahl
@@ -137,6 +138,7 @@ namespace ZusiStart.Controls
     public double MinutenSchriftgroesse { get; set; } = 12; // Ankunfts-/Abfahrtsminuten // 8.8.6-osm.136
 
     public BfpLinie Zugfolgestellenlinie { get; set; } = new BfpLinie("#808080", 1, BfpLinientyp.Gepunktet); // 8.8.6-osm.137
+    public bool GleisbildZeigen { get; set; } = false; // Gleisbild-Band (begradigter Routegraph) unter den Stationsnamen // 8.8.6-osm.151
     public BfpLinie Gleisschemalinie { get; set; } = new BfpLinie("#FF8040", 2, BfpLinientyp.Durchgezogen); // ein/zwei Striche je Abschnitt (ein-/zweigleisig) // 8.8.6-osm.150
 
     // Experten-Einstellungen // 8.8.6-osm.137
