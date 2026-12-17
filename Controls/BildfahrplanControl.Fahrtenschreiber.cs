@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.163 (2026-12-17) - Verspaetung bei Wendezuegen: Position im Zugfahrplan nur vorwaerts
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.164 (2026-12-17) - Wendezug: bei mehreren Kandidaten nach vorn entscheidet die kleinste Abweichung vom Fahrplan
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.163 (2026-12-17) - Verspaetung bei Wendezuegen: Position im Zugfahrplan nur vorwaerts
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.162 (2026-12-17) - Wendeerkennung nur ueber Betriebsstellen mit Zeit
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke des Bildfahrplans endet am Wendebahnhof, Verspaetung aus dem ganzen Buchfahrplan
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.160 (2026-12-16) - Live-Uhrzeit gehoert zur fixierten Zeitleiste
@@ -207,7 +208,8 @@ namespace ZusiStart.Controls
       {
         var vorwaerts = kandidaten.Where(k => k >= _fsSZug - 0.05).ToList(); // 8.8.6-osm.163
         if (vorwaerts.Count > 0) // 8.8.6-osm.163
-          return vorwaerts.OrderBy(k => k - _fsSZug).First(); // 8.8.6-osm.163
+          //return vorwaerts.OrderBy(k => k - _fsSZug).First(); // 8.8.6-osm.163 // 8.8.6-osm.164
+          return vorwaerts.Count == 1 ? vorwaerts[0] : vorwaerts.OrderBy(k => Math.Abs(Verspaetung(profil, k, uhr) ?? 1e6)).ThenBy(k => k - _fsSZug).First(); // nach einer Luecke (Wendebahnhof ohne passende km) zaehlt die Zeit // 8.8.6-osm.164
         return kandidaten.OrderBy(k => Math.Abs(k - _fsSZug)).First(); // 8.8.6-osm.163
       }
       if (kandidaten.Count == 1) // 8.8.6-osm.163

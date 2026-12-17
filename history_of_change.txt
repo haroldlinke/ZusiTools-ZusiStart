@@ -1,5 +1,5 @@
 ﻿
-8.8.6.163 - 17.12.2026
+8.8.6.164 - 17.12.2026
 Neu:
 - Bildfahrplan: Die Stationsleiste oben und die Zeitleiste links bleiben beim Scrollen immer sichtbar und passen sich beim Zoomen an.
 - Bildfahrplan: Auf Wunsch (Einstellungen, Reiter Ansicht) zeigt ein Kasten auf der Gleisschemalinie jeden Bahnhof (bei eingezeichneter Gleisbelegung so breit wie die Gleise des Bahnhofs); ein Klick darauf zeigt den Bahnhof im Routegraph.
