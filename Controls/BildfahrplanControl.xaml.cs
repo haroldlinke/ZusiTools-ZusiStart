@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke aus dem Buchfahrplan nur bis zum Wendebahnhof
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.166 (2026-12-17) - Strecke aus dem Buchfahrplan: unplausible km-Wechsel nicht mitzaehlen
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke aus dem Buchfahrplan nur bis zum Wendebahnhof
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.160 (2026-12-16) - Stations- und Zeitleiste beim Scrollen fixiert (BildfahrplanControl.Leisten.cs)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.154 (2026-12-16) - Gleisbild-Band zeichnen (Platz ueber Gleisschemalinie und km)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.151 (2026-12-16) - Gleisbild-Band Stufe 1+2 anstossen (BildfahrplanControl.Gleisbild.cs)
@@ -1125,7 +1126,9 @@ namespace ZusiStart.Controls
           continue; // 8.8.6-osm.139
         double km = z.Km.Km; // 8.8.6-osm.139
         letzterKm ??= km; // 8.8.6-osm.139
-        strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.139
+        //strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.139 // 8.8.6-osm.166
+        if (Math.Abs(km - letzterKm.Value) <= KmLuecke) // unplausible km-Wechsel (z. B. erste Zeile km -0,013) nicht mitzaehlen // 8.8.6-osm.166
+          strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.166
         letzterKm = z.Km.Sprung && z.Km.KmNeu != 0 ? z.Km.KmNeu : km; // km-Sprung: ab hier mit dem neuen km weiterrechnen // 8.8.6-osm.139
 
         string name = z.Name?.Text; // 8.8.6-osm.139

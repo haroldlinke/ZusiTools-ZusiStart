@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.165 (2026-12-17) - Diagnose: Profil (Zeilen mit Zeit) und Spruenge der Verspaetung im Log
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.166 (2026-12-17) - unplausible km-Wechsel (erste Zeile km -0,013) nicht als Strecke, Halt-Toleranz 400 m
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.165 (2026-12-17) - Diagnose: Profil (Zeilen mit Zeit) und Spruenge der Verspaetung im Log
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.164 (2026-12-17) - Wendezug: bei mehreren Kandidaten nach vorn entscheidet die kleinste Abweichung vom Fahrplan
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.163 (2026-12-17) - Verspaetung bei Wendezuegen: Position im Zugfahrplan nur vorwaerts
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.162 (2026-12-17) - Wendeerkennung nur ueber Betriebsstellen mit Zeit
@@ -24,12 +25,15 @@ namespace ZusiStart.Controls
   // gefahrene Linie des ausgewaehlten Zuges (Zuglinie aus Weg und Streckenkilometer) in den Bildfahrplan zeichnen // 8.8.6-osm.141
   public partial class BildfahrplanControl // 8.8.6-osm.141
   {
+    private const double KmLuecke = 15; // groesserer km-Wechsel ohne km-Sprung zwischen zwei Zeilen ist keine Fahrt // 8.8.6-osm.166
+
     // eine Zeile des Buchfahrplans mit km-Angabe // 8.8.6-osm.141
     private class FsProfilZeile // 8.8.6-osm.141
     {
       public double Km; // km am Anfang der Zeile // 8.8.6-osm.141
       public double KmNach; // km nach einem km-Sprung (sonst = Km) // 8.8.6-osm.141
       public double Strecke; // zurueckgelegte km seit der ersten Zeile mit km (wie BaueStreckeAusBuchfahrplan) // 8.8.6-osm.141
+      public bool Luecke; // unplausibler km-Wechsel zur Zeile davor (z. B. erste Zeile km -0,013, dann 173): Abschnitt nicht verwenden // 8.8.6-osm.166
       public TimeSpan? Ankunft; // Tageszeit // 8.8.6-osm.141
       public TimeSpan? Abfahrt; // Tageszeit // 8.8.6-osm.141
     }
@@ -159,7 +163,10 @@ namespace ZusiStart.Controls
           }
           double km = z.Km.Km; // 8.8.6-osm.141
           letzterKm ??= km; // 8.8.6-osm.141
-          strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.141
+          //strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.141 // 8.8.6-osm.166
+          bool luecke = Math.Abs(km - letzterKm.Value) > KmLuecke; // 8.8.6-osm.166
+          if (!luecke) // 8.8.6-osm.166
+            strecke += Math.Abs(km - letzterKm.Value); // 8.8.6-osm.166
           double kmNach = z.Km.Sprung && z.Km.KmNeu != 0 ? z.Km.KmNeu : km; // 8.8.6-osm.141
           letzterKm = kmNach; // 8.8.6-osm.141
           liste.Add(new FsProfilZeile // 8.8.6-osm.141
@@ -167,6 +174,7 @@ namespace ZusiStart.Controls
             Km = km, // 8.8.6-osm.141
             KmNach = kmNach, // 8.8.6-osm.141
             Strecke = strecke, // 8.8.6-osm.141
+            Luecke = luecke, // 8.8.6-osm.166
             Ankunft = z.Ankunft?.Time?.TimeOfDay, // 8.8.6-osm.141
             Abfahrt = z.Abfahrt?.Time?.TimeOfDay, // 8.8.6-osm.141
           });
@@ -210,6 +218,8 @@ namespace ZusiStart.Controls
       var kandidaten = new List<double>(); // 8.8.6-osm.163
       for (int i = 0; i < profil.Count - 1; i++) // 8.8.6-osm.163
       {
+        if (profil[i + 1].Luecke) // 8.8.6-osm.166
+          continue; // 8.8.6-osm.166
         double a = profil[i].KmNach, b = profil[i + 1].Km; // 8.8.6-osm.163
         if (km < Math.Min(a, b) - 0.01 || km > Math.Max(a, b) + 0.01) // 8.8.6-osm.163
           continue; // 8.8.6-osm.163
@@ -237,6 +247,8 @@ namespace ZusiStart.Controls
       double best = double.NaN; // 8.8.6-osm.142
       for (int i = 0; i < profil.Count - 1; i++) // 8.8.6-osm.142
       {
+        if (profil[i + 1].Luecke) // 8.8.6-osm.166
+          continue; // 8.8.6-osm.166
         double a = profil[i].KmNach, b = profil[i + 1].Km; // 8.8.6-osm.142
         if (km < Math.Min(a, b) - 0.01 || km > Math.Max(a, b) + 0.01) // 8.8.6-osm.142
           continue; // 8.8.6-osm.142
@@ -313,7 +325,8 @@ namespace ZusiStart.Controls
       var zeiten = profil?.Where(p => p.Ankunft != null || p.Abfahrt != null).ToList(); // 8.8.6-osm.141
       if (zeiten == null || zeiten.Count == 0 || double.IsNaN(s)) // 8.8.6-osm.141
         return null; // 8.8.6-osm.141
-      const double halt = 0.15; // km: innerhalb davon steht der Zug am Halt // 8.8.6-osm.141
+      //const double halt = 0.15; // km: innerhalb davon steht der Zug am Halt // 8.8.6-osm.141 // 8.8.6-osm.166
+      const double halt = 0.4; // km: innerhalb davon steht der Zug am Halt (lange Bahnsteige, Halt vor dem Fahrplanpunkt) // 8.8.6-osm.166
       foreach (var p in zeiten) // 8.8.6-osm.141
       {
         if (Math.Abs(s - p.Strecke) > halt) // 8.8.6-osm.141
