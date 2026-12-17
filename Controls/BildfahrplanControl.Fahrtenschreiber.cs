@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke des Bildfahrplans endet am Wendebahnhof, Verspaetung aus dem ganzen Buchfahrplan
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.162 (2026-12-17) - Wendeerkennung nur ueber Betriebsstellen mit Zeit
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke des Bildfahrplans endet am Wendebahnhof, Verspaetung aus dem ganzen Buchfahrplan
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.160 (2026-12-16) - Live-Uhrzeit gehoert zur fixierten Zeitleiste
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gegengleis-Zeilen (FplRglGgl) im km-Profil gefiltert
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.143 (2026-12-16) - geladene Zusi-Aufzeichnungen mit einzeichnen
@@ -97,6 +98,7 @@ namespace ZusiStart.Controls
 
     // Wendezug: Index der ersten Buchfahrplanzeile nach dem Wendebahnhof, sonst int.MaxValue. // 8.8.6-osm.161
     // Gewendet hat der Zug, wenn ein schon befahrener Betriebsstellenname wieder auftaucht (nicht direkt hintereinander); // 8.8.6-osm.161
+    // gewertet werden nur Zeilen mit Ankunfts- oder Abfahrtszeit (FplRichtungswechsel allein reicht nicht: D875 wendet in Kassel Hbf und faehrt anders weiter) // 8.8.6-osm.162
     // die Strecke endet dann mit der letzten Zeile der Betriebsstelle davor (Wendebahnhof). // 8.8.6-osm.161
     private static int WendeEnde(ZusiKlassenLib.Buchfahrplan.Buchfahrplan bfp) // 8.8.6-osm.161
     {
@@ -110,6 +112,8 @@ namespace ZusiStart.Controls
         string name = z.Name?.Text?.Trim(); // 8.8.6-osm.161
         if (string.IsNullOrEmpty(name)) // 8.8.6-osm.161
           continue; // 8.8.6-osm.161
+        if (z.Ankunft?.Time == null && z.Abfahrt?.Time == null) // nur Betriebsstellen mit Zeit zaehlen; Namen wie "- ZBF A 73 -", "E 50", "Asig" wiederholen sich ohne Wende // 8.8.6-osm.162
+          continue; // 8.8.6-osm.162
         if (name != letzter && gesehen.Contains(name)) // 8.8.6-osm.161
           return letzteZeile + 1; // 8.8.6-osm.161
         gesehen.Add(name); // 8.8.6-osm.161

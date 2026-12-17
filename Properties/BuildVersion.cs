@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.161 (2026-12-17) - Bildfahrplan: Wendezuege
+﻿// BuildVersion.cs - Version: 8.8.6-osm.162 (2026-12-17) - Bildfahrplan: Wendeerkennung korrigiert
+// BuildVersion.cs - Version: 8.8.6-osm.161 (2026-12-17) - Bildfahrplan: Wendezuege
 // BuildVersion.cs - Version: 8.8.6-osm.160 (2026-12-16) - Bildfahrplan: Stations- und Zeitleiste fixiert
 // BuildVersion.cs - Version: 8.8.6-osm.159 (2026-12-16) - Bildfahrplan: Bahnhofskasten so breit wie die Gleisbelegung
 // BuildVersion.cs - Version: 8.8.6-osm.158 (2026-12-16) - Bildfahrplan: Bahnhofskaesten gleich gross
@@ -151,7 +152,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.158"; // 8.8.6-osm.158 // 8.8.6-osm.159
     //public const string Text = "8.8.6.159"; // 8.8.6-osm.159 // 8.8.6-osm.160
     //public const string Text = "8.8.6.160"; // 8.8.6-osm.160 // 8.8.6-osm.161
-    public const string Text = "8.8.6.161"; // 8.8.6-osm.161
+    //public const string Text = "8.8.6.161"; // 8.8.6-osm.161 // 8.8.6-osm.162
+    public const string Text = "8.8.6.162"; // 8.8.6-osm.162
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -214,6 +216,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.158 // 8.8.6-osm.159
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.159 // 8.8.6-osm.160
     //public const string Datum = "2026-12-16"; // 8.8.6-osm.160 // 8.8.6-osm.161
-    public const string Datum = "2026-12-17"; // 8.8.6-osm.161
+    //public const string Datum = "2026-12-17"; // 8.8.6-osm.161 // 8.8.6-osm.162
+    public const string Datum = "2026-12-17"; // 8.8.6-osm.162
   }
 }
