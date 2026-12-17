@@ -1,5 +1,5 @@
 ﻿
-8.8.6.160 - 16.12.2026
+8.8.6.161 - 17.12.2026
 Neu:
 - Bildfahrplan: Die Stationsleiste oben und die Zeitleiste links bleiben beim Scrollen immer sichtbar und passen sich beim Zoomen an.
 - Bildfahrplan: Auf Wunsch (Einstellungen, Reiter Ansicht) zeigt ein Kasten auf der Gleisschemalinie jeden Bahnhof (bei eingezeichneter Gleisbelegung so breit wie die Gleise des Bahnhofs); ein Klick darauf zeigt den Bahnhof im Routegraph.
@@ -7,6 +7,7 @@ Neu:
 - Bildfahrplan: Die neue Schaltfläche "Exportieren ..." speichert den ganzen Bildfahrplan als PDF (A4 quer oder A3 quer, auf mehrere Seiten verteilt mit den Stationsnamen auf jeder Seite, oder in Originalgröße auf einer Seite), als SVG oder als PNG- bzw. JPG-Bild. PDF und SVG sind Vektorgrafiken und lassen sich beliebig vergrößern.
 - Bildfahrplan: Der aktive Zoomregler ist farbig hervorgehoben und lässt sich mit dem Mausrad bewegen; die Beschriftung der Auswahlkästchen ist besser lesbar.
 Korrekturen:
+- Bildfahrplan: Bei Zügen, die unterwegs wenden, erscheint die Strecke nur noch einmal (bis zum Wendebahnhof); Hin- und Rückfahrt sowie Fahrtenschreiber und Aufzeichnungen liegen auf denselben Stationen.
 - Bildfahrplan: Fahrten auf dem Gegengleis verfälschen die Stationsabstände und die Fahrtenschreiber-Linie nicht mehr (welche Buchfahrplanzeilen verwendet werden, ist im Reiter "Experten" einstellbar).
 
 8.8.6.145 - 16.12.2026

@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.160 (2026-12-16) - Live-Uhrzeit gehoert zur fixierten Zeitleiste
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke des Bildfahrplans endet am Wendebahnhof, Verspaetung aus dem ganzen Buchfahrplan
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.160 (2026-12-16) - Live-Uhrzeit gehoert zur fixierten Zeitleiste
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gegengleis-Zeilen (FplRglGgl) im km-Profil gefiltert
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.143 (2026-12-16) - geladene Zusi-Aufzeichnungen mit einzeichnen
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.142 (2026-12-16) - Position aus dem Streckenkilometer, Verspaetung nach dem Buchfahrplan des gefahrenen Zuges (nicht des Bezugszuges des Bildfahrplans)
@@ -87,14 +88,40 @@ namespace ZusiStart.Controls
       if (zug != _fsProfilZug) // 8.8.6-osm.141
       {
         _fsProfilZug = zug; // 8.8.6-osm.141
-        _fsProfil = BaueFsProfil(SelectedZug); // 8.8.6-osm.141
+        //_fsProfil = BaueFsProfil(SelectedZug); // 8.8.6-osm.141 // 8.8.6-osm.161
+        _fsProfil = BaueFsProfil(SelectedZug, bisWende: true); // Strecke des Bildfahrplans endet am Wendebahnhof // 8.8.6-osm.161
       }
       ZeichneAufzeichnungen(); // geladene Zusi-Aufzeichnungen (*.result.xml) // 8.8.6-osm.143
       LiveAktualisieren(true); // 8.8.6-osm.141
     }
 
+    // Wendezug: Index der ersten Buchfahrplanzeile nach dem Wendebahnhof, sonst int.MaxValue. // 8.8.6-osm.161
+    // Gewendet hat der Zug, wenn ein schon befahrener Betriebsstellenname wieder auftaucht (nicht direkt hintereinander); // 8.8.6-osm.161
+    // die Strecke endet dann mit der letzten Zeile der Betriebsstelle davor (Wendebahnhof). // 8.8.6-osm.161
+    private static int WendeEnde(ZusiKlassenLib.Buchfahrplan.Buchfahrplan bfp) // 8.8.6-osm.161
+    {
+      var gesehen = new HashSet<string>(); // 8.8.6-osm.161
+      string letzter = null; // 8.8.6-osm.161
+      int letzteZeile = -1; // 8.8.6-osm.161
+      int nr = -1; // 8.8.6-osm.161
+      foreach (var z in bfp.FplZeilen) // 8.8.6-osm.161
+      {
+        nr++; // 8.8.6-osm.161
+        string name = z.Name?.Text?.Trim(); // 8.8.6-osm.161
+        if (string.IsNullOrEmpty(name)) // 8.8.6-osm.161
+          continue; // 8.8.6-osm.161
+        if (name != letzter && gesehen.Contains(name)) // 8.8.6-osm.161
+          return letzteZeile + 1; // 8.8.6-osm.161
+        gesehen.Add(name); // 8.8.6-osm.161
+        letzter = name; // 8.8.6-osm.161
+        letzteZeile = nr; // 8.8.6-osm.161
+      }
+      return int.MaxValue; // 8.8.6-osm.161
+    }
+
     // Buchfahrplan des Zuges als Liste der Zeilen mit km (km-Spruenge beruecksichtigt) // 8.8.6-osm.141
-    private static List<FsProfilZeile> BaueFsProfil(Zug zug) // 8.8.6-osm.141
+    //private static List<FsProfilZeile> BaueFsProfil(Zug zug) // 8.8.6-osm.141 // 8.8.6-osm.161
+    private static List<FsProfilZeile> BaueFsProfil(Zug zug, bool bisWende = false) // 8.8.6-osm.161
     {
       var liste = new List<FsProfilZeile>(); // 8.8.6-osm.141
       try // 8.8.6-osm.141
@@ -104,8 +131,12 @@ namespace ZusiStart.Controls
           return liste; // 8.8.6-osm.141
         double? letzterKm = null; // 8.8.6-osm.141
         double strecke = 0; // 8.8.6-osm.141
+        int ende = bisWende ? WendeEnde(bfp) : int.MaxValue; // 8.8.6-osm.161
+        int nr = -1; // 8.8.6-osm.161
         foreach (var z in bfp.FplZeilen) // 8.8.6-osm.141
         {
+          if (++nr >= ende) // nach dem Wenden faehrt der Zug dieselbe Strecke zurueck // 8.8.6-osm.161
+            break; // 8.8.6-osm.161
           if (!RglGglErlaubt(z.RglGgl)) // Gegengleis-Zeilen mit eigenen km auslassen // 8.8.6-osm.150
             continue; // 8.8.6-osm.150
           if (z.Km == null || z.Km.Km == 0) // 8.8.6-osm.141
@@ -332,7 +363,8 @@ namespace ZusiStart.Controls
       if (zug != _fsZug) // 8.8.6-osm.142
       {
         _fsZug = zug; // 8.8.6-osm.142
-        _fsZugProfil = IstGleicherZug(gefahren, SelectedZug) && _fsProfil != null ? _fsProfil : BaueFsProfil(gefahren); // 8.8.6-osm.142
+        //_fsZugProfil = IstGleicherZug(gefahren, SelectedZug) && _fsProfil != null ? _fsProfil : BaueFsProfil(gefahren); // 8.8.6-osm.142 // 8.8.6-osm.161
+        _fsZugProfil = BaueFsProfil(gefahren); // ganzer Buchfahrplan (auch nach dem Wenden) fuer die Verspaetung // 8.8.6-osm.161
         FsAufzeichnungNeu(); // 8.8.6-osm.142
       }
 
