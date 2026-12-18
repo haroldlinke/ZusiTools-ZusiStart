@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen
+// MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
 // MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
@@ -49,12 +50,12 @@ using Sovoma.WPF;
 using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.ComponentModel;
+//using System.ComponentModel; // 8.8.6-osm.168 doppelt
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
-using System.IO;
+//using System.IO; // 8.8.6-osm.168 doppelt
 using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
 using System.Security.Policy;
@@ -2127,9 +2128,9 @@ namespace ZusiStart
     private bool? ZusiTCPServerenabled()
     {
       _log.Debug("Checking if Zusi TCP Server is enabled in registry");
-      bool flag_error = false;
-      bool flag_zusiSteamkey_found = false;
-      bool flag_Zusikey_found = false;
+      //bool flag_error = false; // 8.8.6-osm.168 unbenutzt
+      //bool flag_zusiSteamkey_found = false; // 8.8.6-osm.168 unbenutzt
+      //bool flag_Zusikey_found = false; // 8.8.6-osm.168 unbenutzt
       string zusikeyval = "Software\\Zusi3\\Fahrsim\\Einstellungen";
       string zusiSteamkeyval = "Software\\Zusi3\\FahrsimSteam\\Einstellungen";
       RegistryKey registryKey = null;
@@ -2140,7 +2141,7 @@ namespace ZusiStart
         using (Registry.CurrentUser.OpenSubKey(zusikeyval, writable: true))
         {
           _log.Info("ZusiTCPServerenabled key " + zusikeyval + " found");
-          flag_Zusikey_found = true;
+          //flag_Zusikey_found = true; // 8.8.6-osm.168 unbenutzt
           registryKey = Registry.CurrentUser.OpenSubKey(zusikeyval, writable: true);
           if (registryKey != null)
           {
@@ -2152,7 +2153,7 @@ namespace ZusiStart
       }
       catch
       {
-        flag_Zusikey_found = false;
+        //flag_Zusikey_found = false; // 8.8.6-osm.168 unbenutzt
         _log.Info("ZusiTCPServerenabled key " + zusikeyval + " Not found");
       }
 
@@ -2163,7 +2164,7 @@ namespace ZusiStart
           using (Registry.CurrentUser.OpenSubKey(zusiSteamkeyval, writable: true))
           {
             _log.Info("ZusiTCPServerenabled key " + zusikeyval + " found");
-            flag_zusiSteamkey_found = true;
+            //flag_zusiSteamkey_found = true; // 8.8.6-osm.168 unbenutzt
             registryKey_Steam = Registry.CurrentUser.OpenSubKey(zusiSteamkeyval, writable: true);
             if (registryKey_Steam != null)
             {
@@ -2175,7 +2176,7 @@ namespace ZusiStart
         }
         catch
         {
-          flag_zusiSteamkey_found = false;
+          //flag_zusiSteamkey_found = false; // 8.8.6-osm.168 unbenutzt
           _log.Info("ZusiTCPServerenabled key " + zusiSteamkeyval + " Not found");
         }
       }
@@ -4435,7 +4436,7 @@ setTimeout(() => {
 
         TimeTableGroup? selectedItem2 = listBox.SelectedItem as TimeTableGroup;
         TimeTableRelation? selectedItem = listBox.SelectedItem as TimeTableRelation;
-        TimeTable selectedTT;
+        //TimeTable selectedTT; // 8.8.6-osm.168 unbenutzt
         _log.Debug("Selected item: " + (selectedItem != null ? selectedItem.TimeTable.Name : "null") + ", Selected group: " + (selectedItem2 != null ? selectedItem2.GroupID : "null"));
 
         DataManager.SearchVehicleGroupValue = null;

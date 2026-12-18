@@ -1,9 +1,10 @@
-﻿using System;
+﻿// ColorToBrushConverter.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System;
+//using System; // 8.8.6-osm.168 doppelt
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;

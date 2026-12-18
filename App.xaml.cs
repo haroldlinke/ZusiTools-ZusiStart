@@ -1,4 +1,5 @@
-﻿// App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
+﻿// App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven
+// App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
 // App.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
 // App.xaml.cs - Version: 8.8.5-osm.93 (2026-12-02) - Fehler 'menuSite': Fokus abweisen, wenn ein Menue ohne Fenster im Weg liegt; Rueckfallebene in DispatcherUnhandledException mit Log des Fokus-Wegs
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting;
+//using Microsoft.Extensions.Hosting; // 8.8.6-osm.168 doppelt
 using Microsoft.VisualBasic.Logging;
 using Sovoma;
 using System;
