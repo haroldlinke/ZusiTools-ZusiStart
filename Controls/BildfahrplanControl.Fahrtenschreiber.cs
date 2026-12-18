@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.169 (2026-12-18) - Startpunkt: Zuordnung der km beginnt an der Start-Betriebsstelle und folgt dem gefahrenen Weg (Strecken mit doppelten km)
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.170 (2026-12-18) - km im Bereich eines km-Sprungs zuordnen, kein Springen auf die andere Seite bei kurzen Unstimmigkeiten (Altenbeken)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.169 (2026-12-18) - Startpunkt: Zuordnung der km beginnt an der Start-Betriebsstelle und folgt dem gefahrenen Weg (Strecken mit doppelten km)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.166 (2026-12-17) - unplausible km-Wechsel (erste Zeile km -0,013) nicht als Strecke, Halt-Toleranz 400 m
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.165 (2026-12-17) - Diagnose: Profil (Zeilen mit Zeit) und Spruenge der Verspaetung im Log
@@ -317,6 +318,9 @@ namespace ZusiStart.Controls
           continue; // 8.8.6-osm.169
         kandidaten.Add(profil[i].Strecke + Math.Abs(km - a)); // 8.8.6-osm.169
       }
+      foreach (var p in profil) // km zwischen altem und neuem km eines km-Sprungs (Zusi meldet z. B. 113,612 bei Sprung 113,740 -> 113,588) // 8.8.6-osm.170
+        if (p.KmNach != p.Km && km >= Math.Min(p.Km, p.KmNach) - 0.01 && km <= Math.Max(p.Km, p.KmNach) + 0.01) // 8.8.6-osm.170
+          kandidaten.Add(p.Strecke); // 8.8.6-osm.170
       return kandidaten; // 8.8.6-osm.169
     }
 
@@ -343,6 +347,8 @@ namespace ZusiStart.Controls
         s = best; // 8.8.6-osm.169
       else if (anker.AmStart && gefahren < 5) // Zug steht noch vor der Start-Betriebsstelle (km nur auf der anderen Seite) // 8.8.6-osm.169
         return double.NaN; // 8.8.6-osm.169
+      else if (!anker.AmStart && Math.Abs(gefahren) < 1.0) // kurze Unstimmigkeit (km-Sprung, Weiche): Punkt auslassen statt auf die andere Seite zu springen // 8.8.6-osm.170
+        return double.NaN; // 8.8.6-osm.170
       else // 8.8.6-osm.169
       {
         s = bisher(); // 8.8.6-osm.169
