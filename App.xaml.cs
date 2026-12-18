@@ -1,4 +1,4 @@
-﻿// App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven
+﻿// App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
 // App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
 // App.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
@@ -32,7 +32,7 @@ namespace ZusiStart
   {
     private static readonly ILog _log = LogManager.GetLogger(typeof(App));
 
-    private IHost _host;
+    //private IHost _host; // 8.8.6-osm.168
 
     public App()
     {
@@ -183,7 +183,8 @@ namespace ZusiStart
         if (ex.InnerException != null)
         {
           _log.Fatal("Inner Exception:");
-          _log.Fatal(ex.InnerException.ToString);
+          //_log.Fatal(ex.InnerException.ToString); // 8.8.6-osm.168
+          _log.Fatal(ex.InnerException.ToString()); // 8.8.6-osm.168
           _log.Fatal(ex.InnerException.StackTrace);
         }
         MessageBox.Show(ex.Message, LocalizationManager.Translate("Dieser Fehler lässt sich nicht gerade biegen"), MessageBoxButton.OK, MessageBoxImage.Error);
@@ -192,7 +193,7 @@ namespace ZusiStart
 
     protected override void OnExit(ExitEventArgs e)
     {
-      _host?.Dispose();
+      //_host?.Dispose(); // 8.8.6-osm.168
       base.OnExit(e);
     }
 
@@ -205,7 +206,8 @@ namespace ZusiStart
         if (ex.InnerException != null)
         {
           _log.Fatal("Inner Exception:");
-          _log.Fatal(ex.InnerException.ToString);
+          //_log.Fatal(ex.InnerException.ToString); // 8.8.6-osm.168
+          _log.Fatal(ex.InnerException.ToString()); // 8.8.6-osm.168
           _log.Fatal(ex.InnerException.StackTrace);
         }
 

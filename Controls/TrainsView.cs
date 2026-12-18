@@ -1,4 +1,5 @@
-﻿using Sovoma.WPF;
+﻿// TrainsView.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variable
+using Sovoma.WPF;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,7 +71,8 @@ namespace ZusiStart.Controls
           }
         }
       }
-      catch (Exception ex)
+      //catch (Exception ex) // 8.8.6-osm.168
+      catch (Exception) // 8.8.6-osm.168
       {
 
       }

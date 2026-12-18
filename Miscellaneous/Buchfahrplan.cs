@@ -1,4 +1,5 @@
-﻿// Buchfahrplan.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// Buchfahrplan.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung, veraltetes FormattedText unterdrueckt
+// Buchfahrplan.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using System.Drawing;
 using System.IO;
@@ -29,6 +30,7 @@ namespace ZusiBuchfahrplanlib
       {
         if (m_FontSizeAdjustWpfGdi == 0)
         {
+#pragma warning disable CS0618 // 8.8.6-osm.168: FormattedText ohne PixelsPerDip (veraltet) bewusst beibehalten, Messung unveraendert
           System.Windows.Media.FormattedText formattedText2 =
           new System.Windows.Media.FormattedText("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
           System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
@@ -40,6 +42,7 @@ namespace ZusiBuchfahrplanlib
           Layout.FontData.Size, System.Windows.Media.Brushes.Black
           //,(96.0 * 1.25)
           );
+#pragma warning restore CS0618 // 8.8.6-osm.168
           m_FontSizeAdjustWpfGdi = Layout.FontData.Height / (float)formattedText2.Height;
         }
         return m_FontSizeAdjustWpfGdi;
@@ -61,6 +64,7 @@ namespace ZusiBuchfahrplanlib
           text = text.Replace("〉", "\u00A0"); //normales, geschütztes Leerzeichen
       }
 
+#pragma warning disable CS0618 // 8.8.6-osm.168: FormattedText ohne PixelsPerDip (veraltet) bewusst beibehalten, Messung unveraendert
       System.Windows.Media.FormattedText formattedText =
       new System.Windows.Media.FormattedText(text,
       System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
@@ -72,6 +76,7 @@ namespace ZusiBuchfahrplanlib
       newFontHeight, System.Windows.Media.Brushes.Black
       //,(96.0 * 1.25)
       );
+#pragma warning restore CS0618 // 8.8.6-osm.168
 
       return (int)System.Math.Round(formattedText.Width, System.MidpointRounding.AwayFromZero);
     }
@@ -626,7 +631,7 @@ namespace ZusiBuchfahrplanlib
         zone = utm.Zone;
         zone2 = utm.Zone2;
         elementPunkt = elementPunkt.Add(relevantesterFahrweg.First().ParentBuffer.ParentBuffer.UTMPoint.ToLocation());
-        elementPunkt = elementPunkt;
+        //elementPunkt = elementPunkt; // 8.8.6-osm.168
       }
       catch (Exception ex)
       {

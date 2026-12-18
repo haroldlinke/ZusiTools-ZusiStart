@@ -1,4 +1,5 @@
-﻿using System;
+﻿// FahrschulWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -307,7 +308,7 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
         BackupSendViaWindowsMessages(System.Windows.Forms.Keys.F5);
         return;
       }
-      temp = temp;
+      //temp = temp; // 8.8.6-osm.168
     }
     private static void BackupSendViaWindowsMessages(System.Windows.Forms.Keys key)
     {

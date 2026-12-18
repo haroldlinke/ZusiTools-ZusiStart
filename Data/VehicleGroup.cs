@@ -1,4 +1,5 @@
-﻿// VehicleGroup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// VehicleGroup.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// VehicleGroup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,7 +24,7 @@ namespace ZusiStart.Data
     public string VClass { get => _vclass; }
     public Fahrzeug Vehicle { get => _vehicle; }
     public FahrzeugVariante Variant { get => _variant; }
-    private readonly bool _isDeco = false;
+    //private readonly bool _isDeco = false; // 8.8.6-osm.168
 
     public VehicleGroup(string vclass, IEnumerable<FahrzeugVariante> variants)
     {
@@ -59,7 +60,7 @@ namespace ZusiStart.Data
       if(_variant.Dekozug)
       {
         _vclass += " (Deco)";
-        _isDeco = true;
+        //_isDeco = true; // 8.8.6-osm.168
       }
     }
   }

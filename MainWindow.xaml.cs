@@ -1,4 +1,4 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
 // MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
@@ -165,7 +165,7 @@ namespace ZusiStart
     //private WebView_Window _webViewWindow_ZSK;
     //private readonly Simulator _simulator = new Simulator();
     private readonly Fahrpult _fahrpult = new();
-    private int _activetab = 1;
+    //private int _activetab = 1; // 8.8.6-osm.168
     private GMapMarker marker;
     //private OverlayWindow overlay;
     private readonly ConcurrentQueue<EventArgs> _dataQueue = new ConcurrentQueue<EventArgs>();
@@ -183,7 +183,7 @@ namespace ZusiStart
     double _drehwinkel_z = 0;
     string _zugDatei = "";
 
-    TabViewModel _oeril_sk_tab;
+    //TabViewModel _oeril_sk_tab; // 8.8.6-osm.168
 
     public static CoreWebView2Environment SharedEnvironment;
 
@@ -1195,7 +1195,8 @@ namespace ZusiStart
         DataManager.Instance.optionsDlg_window.Owner = (System.Windows.Window)this;
         DataManager.Instance.optionsDlg_window.ShowDialog();
       }
-      catch (Exception ex)
+      //catch (Exception ex) // 8.8.6-osm.168
+      catch (Exception) // 8.8.6-osm.168
       {
         DataManager.Instance.optionsDlg_window = new OptionsDlg();
         DataManager.Instance.optionsDlg_window.Owner = (System.Windows.Window)this;
@@ -2201,10 +2202,10 @@ namespace ZusiStart
             break;
           case MessageBoxResult.No:
             return false;
-            break;
+            //break; // 8.8.6-osm.168
           case MessageBoxResult.Cancel:
             return null;
-            break;
+            //break; // 8.8.6-osm.168
         }
         return null;
       }
@@ -4131,10 +4132,10 @@ setTimeout(() => {
       what.BeginAnimation(OpacityProperty, da);
     }
 
-    GridLength gridLengthLeftColumn;
-    GridLength gridLengthRightColumn;
-    GridLength gridLengthTopRow;
-    GridLength gridLengthBottomRow;
+    //GridLength gridLengthLeftColumn; // 8.8.6-osm.168
+    //GridLength gridLengthRightColumn; // 8.8.6-osm.168
+    //GridLength gridLengthTopRow; // 8.8.6-osm.168
+    //GridLength gridLengthBottomRow; // 8.8.6-osm.168
 
     private List<string>? m_reiterVorZugfahrt = null; // 8.8.6-osm.134: aktive Reiter vor dem Wechsel ins Zugfahrt-Layout
     private bool m_zugfahrtLayoutAktiv = false; // 8.8.6-osm.131: waehrend der Zugfahrt ist Infofenster/eigenes Layout geladen

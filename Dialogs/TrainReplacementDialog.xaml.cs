@@ -1,4 +1,5 @@
-﻿// TrainReplacementDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// TrainReplacementDialog.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// TrainReplacementDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -38,7 +39,7 @@ namespace ZusiStart.Dialogs
         };
     //private TrainItem _train;
     string? _textFirstTrain;
-    string? _textSecondTrain;
+    //string? _textSecondTrain; // 8.8.6-osm.168
     private ZugdatenType _zugdatenType;
 
     public static readonly DependencyProperty ReleaseDoubleHeadingProperty = DependencyProperty.Register(
@@ -478,9 +479,10 @@ namespace ZusiStart.Dialogs
 
     public void SetTrain(TrainItem train)
     {
-      FahrzeugVariante fv;
+      //FahrzeugVariante fv; // 8.8.6-osm.168
 
-      _textFirstTrain = _textSecondTrain = null;
+      //_textFirstTrain = _textSecondTrain = null; // 8.8.6-osm.168
+      _textFirstTrain = null; // 8.8.6-osm.168
       BRFirstTrain = BRSecondTrain = null;
       DescrFirstTrain = DescrSecondTrain = null;
 

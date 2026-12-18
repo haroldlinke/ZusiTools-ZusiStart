@@ -1,4 +1,5 @@
-﻿// PictureManager2.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// PictureManager2.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// PictureManager2.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // PictureManager2.cs - Version: 8.8.4-osm.20 (2026-11-25) - Cache-Schluessel des Zugbilds enthaelt Drehung, SA-Schaltung, Lichter, Variantenindex und Zugrichtung
 using log4net;
 using Microsoft.VisualBasic.Logging;
@@ -41,7 +42,7 @@ namespace ZusiStart.Miscellaneous
     double width_factor = 5.5; // emprisch ermittel
 
     int pixel_pro_meter = 20;   // Pixel pro Meter für Renderinggröße
-    double fahrzeug_höhe = 5.5; // Höhe 5,5m
+    //double fahrzeug_höhe = 5.5; // Höhe 5,5m // 8.8.6-osm.168
 
     public Thickness Calculate_Margin2(BitmapImage imagesource, double fahrzeuglänge, bool rotated)
     {
@@ -703,7 +704,7 @@ namespace ZusiStart.Miscellaneous
       ZugReihung zr = new(zug);
       zr.BuildTrain();
 
-      int TrainLength = 0; // Math.Round(zr.Length, 0);
+      //int TrainLength = 0; // Math.Round(zr.Length, 0); // 8.8.6-osm.168
       double TrainMass = Math.Round(zr.Mass * 0.001);
       //string cachepath = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\ZusiStart\\cache";
       string cachepath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataManager.localfoldername, "cache2");
@@ -737,7 +738,7 @@ namespace ZusiStart.Miscellaneous
 
       int Fahrzeug_num = 0;
 
-      bool background1 = false;
+      //bool background1 = false; // 8.8.6-osm.168
 
       SolidColorBrush myBrush1 = new SolidColorBrush(Colors.Blue);
       myBrush1.Opacity = 0.5; // Set to 50% opacity

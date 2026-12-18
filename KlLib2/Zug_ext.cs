@@ -1,4 +1,6 @@
-﻿// Zug_ext.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// Zug_ext.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: DateTime-Vergleich mit null, abgeschalteter Code
+// Zug_ext.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+#pragma warning disable CS8073 // 8.8.6-osm.168: Abf/Ank sind DateTime und nie null; Vergleiche mit null bleiben unveraendert (Verhalten wie bisher)
 /*
  * Copyright 2026 Harold Linke
  *
@@ -417,6 +419,7 @@ namespace ZusiStart.KlLib2
         // only check for modules that are actually used by the train
 
         //string modulname = item.Start.ParentBuffer.ParentBuffer?.LandschaftsDatei?.NameOnly ?? "";
+#pragma warning disable CS0162 // 8.8.6-osm.168: absichtlich abgeschalteter Code (Warnung "Unerreichbarer Code" unterdrueckt)
         if (false)
         {
           string modulename = fahrstrasse.Value.Startpunkte.FirstOrDefault().Datei.NameOnly;
@@ -431,6 +434,7 @@ namespace ZusiStart.KlLib2
 
           usedStreckenElements.AddRange(fahrstrasse.Value.Startpunkte.Select(sp => sp.ReferenzNr.ToString()));
         }
+#pragma warning restore CS0162 // 8.8.6-osm.168
       }
       return usedStreckenElements;
     }

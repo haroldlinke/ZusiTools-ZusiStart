@@ -1,4 +1,5 @@
-﻿using log4net;
+﻿// Buchfahrplan2.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
+using log4net;
 using System.Drawing;
 using System.Windows.Media.Imaging;
 using ZusiCLIProject.FileLibrary.Zusi3;
@@ -280,7 +281,7 @@ namespace ZusiBuchfahrplanlib
         zone = utm.Zone;
         zone2 = utm.Zone2;
         elementPunkt = elementPunkt.Add(relevantesterFahrweg.First().ParentBuffer.ParentBuffer.UTMPoint.ToLocation());
-        elementPunkt = elementPunkt;
+        //elementPunkt = elementPunkt; // 8.8.6-osm.168
       }
       catch (Exception ex)
       {

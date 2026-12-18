@@ -1,4 +1,5 @@
 ﻿#define WITH_TIMETABLE
+// RecentTrain.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: OnPropertyChanged private (sealed)
 // RecentTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // RecentTrain.cs - Version: 8.8.4-osm.22 (2026-11-25) - Favoriten-Gruppen (Eigenschaft Gruppe, gespeichert als <gruppe>)
 
@@ -96,7 +97,8 @@ namespace ZusiStart.Miscellaneous
 
   public event PropertyChangedEventHandler PropertyChanged;
     
-    protected void OnPropertyChanged(string name) =>
+    //protected void OnPropertyChanged(string name) => // 8.8.6-osm.168
+    private void OnPropertyChanged(string name) => // 8.8.6-osm.168
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     //---------------------------------------------------------------------

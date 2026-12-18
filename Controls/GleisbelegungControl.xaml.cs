@@ -1,4 +1,5 @@
-﻿// GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // GleisbelegungControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbestimmung in GleisZuordnung ausgelagert (gemeinsam mit dem Bildfahrplan)
 using log4net;
 using System;
@@ -622,7 +623,7 @@ namespace ZusiStart.Controls
         double x = _scaler.ToX(block.Start);
         double width = _scaler.ToX(block.End) - x;
         double y = block.Section.Index * 40;
-        double height = RowHeight;
+        //double height = RowHeight; // 8.8.6-osm.168
 
         if (width < 4)
           width = 4;
