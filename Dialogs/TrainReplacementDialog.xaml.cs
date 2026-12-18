@@ -38,7 +38,7 @@ namespace ZusiStart.Dialogs
             new Notch() { Label = "automatisch" }
         };
     //private TrainItem _train;
-    string? _textFirstTrain;
+    //string? _textFirstTrain; // 8.8.6-osm.168
     //string? _textSecondTrain; // 8.8.6-osm.168
     private ZugdatenType _zugdatenType;
 
@@ -482,7 +482,7 @@ namespace ZusiStart.Dialogs
       //FahrzeugVariante fv; // 8.8.6-osm.168
 
       //_textFirstTrain = _textSecondTrain = null; // 8.8.6-osm.168
-      _textFirstTrain = null; // 8.8.6-osm.168
+      //_textFirstTrain = null; // 8.8.6-osm.168
       BRFirstTrain = BRSecondTrain = null;
       DescrFirstTrain = DescrSecondTrain = null;
 
