@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.170 (2026-12-18) - km im Bereich eines km-Sprungs zuordnen, kein Springen auf die andere Seite bei kurzen Unstimmigkeiten (Altenbeken)
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.171 (2026-12-19) - Fahrtrichtung im Bildfahrplan aus dem naechsten Halt (Wende der km in Altenbeken)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.170 (2026-12-18) - km im Bereich eines km-Sprungs zuordnen, kein Springen auf die andere Seite bei kurzen Unstimmigkeiten (Altenbeken)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.169 (2026-12-18) - Startpunkt: Zuordnung der km beginnt an der Start-Betriebsstelle und folgt dem gefahrenen Weg (Strecken mit doppelten km)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.166 (2026-12-17) - unplausible km-Wechsel (erste Zeile km -0,013) nicht als Strecke, Halt-Toleranz 400 m
@@ -60,6 +61,7 @@ namespace ZusiStart.Controls
       public double S = double.NaN; // 8.8.6-osm.169
       public double Weg = double.NaN; // 8.8.6-osm.169
       public bool AmStart; // noch kein Punkt zugeordnet // 8.8.6-osm.169
+      public int Richtung; // +1 = Zug faehrt im Profil vorwaerts, -1 = rueckwaerts (Bildfahrplan eines Zuges der Gegenrichtung), 0 = unbekannt // 8.8.6-osm.171
     }
     private FsAnker _fsAnkerPlan = new FsAnker(); // Strecke des Bildfahrplans (Infozeile, Mitlaufen) // 8.8.6-osm.169
     private FsAnker _fsAnkerZeichnen = new FsAnker(); // Strecke des Bildfahrplans (Zuglinie) // 8.8.6-osm.169
@@ -287,6 +289,20 @@ namespace ZusiStart.Controls
       return ersterName; // 8.8.6-osm.169
     }
 
+    // Betriebsstellen mit Ankunfts- oder Abfahrtszeit in Fahrtreihenfolge // 8.8.6-osm.171
+    private static IEnumerable<string> Halte(Zug zug) // 8.8.6-osm.171
+    {
+      var zeilen = zug?.Buchfahrplan?.AlleFplZeilen; // 8.8.6-osm.171
+      if (zeilen == null) // 8.8.6-osm.171
+        yield break; // 8.8.6-osm.171
+      foreach (var z in zeilen) // 8.8.6-osm.171
+      {
+        string name = z.Name?.Text?.Trim(); // 8.8.6-osm.171
+        if (!string.IsNullOrEmpty(name) && (z.Ankunft?.Time != null || z.Abfahrt?.Time != null)) // 8.8.6-osm.171
+          yield return name; // 8.8.6-osm.171
+      }
+    }
+
     // Startanker: Position der Start-Betriebsstelle des Zuges im Profil, Weg 0 // 8.8.6-osm.169
     private static FsAnker StartAnker(List<FsProfilZeile> profil, Zug zug) // 8.8.6-osm.169
     {
@@ -298,6 +314,18 @@ namespace ZusiStart.Controls
         anker.S = zeile.Strecke; // 8.8.6-osm.169
         anker.Weg = 0; // 8.8.6-osm.169
         anker.AmStart = true; // 8.8.6-osm.169
+        // Richtung: wo liegt der naechste Halt des Zuges im Profil? Nur ueber km waere sie dort mehrdeutig, wo die km wenden (Altenbeken) // 8.8.6-osm.171
+        string naechster = null; // 8.8.6-osm.171
+        foreach (string halt in Halte(zug).SkipWhile(h => !string.Equals(h, start, StringComparison.OrdinalIgnoreCase)).Skip(1)) // 8.8.6-osm.171
+        {
+          var z2 = profil.FirstOrDefault(p => string.Equals(p.Name, halt, StringComparison.OrdinalIgnoreCase)); // 8.8.6-osm.171
+          if (z2 == null || Math.Abs(z2.Strecke - zeile.Strecke) < 0.05) // 8.8.6-osm.171
+            continue; // 8.8.6-osm.171
+          anker.Richtung = z2.Strecke > zeile.Strecke ? 1 : -1; // 8.8.6-osm.171
+          naechster = halt; // 8.8.6-osm.171
+          break; // 8.8.6-osm.171
+        }
+        _log.Info($"Fahrtenschreiber: Richtung {anker.Richtung:+0;-0;0} (naechster Halt {naechster ?? "-"})"); // 8.8.6-osm.171
       }
       _log.Info($"Fahrtenschreiber: Startpunkt {zug?.Gattung}{zug?.Nummer} = {start ?? "-"}, Strecke {(zeile != null ? zeile.Strecke.ToString("0.000") : "nicht im Profil")}"); // 8.8.6-osm.169
       return anker; // 8.8.6-osm.169
@@ -336,11 +364,14 @@ namespace ZusiStart.Controls
       if (kandidaten.Count == 0) // 8.8.6-osm.169
         return double.NaN; // 8.8.6-osm.169
       double gefahren = (weg - anker.Weg) / 1000.0; // 8.8.6-osm.169
-      double erwartet = anker.S + gefahren; // fuer das Log // 8.8.6-osm.169
+      //double erwartet = anker.S + gefahren; // fuer das Log // 8.8.6-osm.169 // 8.8.6-osm.171
+      double erwartet = anker.S + (anker.Richtung == 0 ? 1 : anker.Richtung) * gefahren; // 8.8.6-osm.171
       double toleranz = 2.0 + 0.05 * Math.Abs(gefahren); // Bahnsteiglaenge am Start, Unterschied Weg/km // 8.8.6-osm.169
       // Abstand zum Anker soll dem gefahrenen Weg entsprechen; Richtung offen (Bildfahrplan eines Zuges der Gegenrichtung) // 8.8.6-osm.169
       double ankerS = anker.S; // ref-Parameter nicht im Lambda verwendbar // 8.8.6-osm.169
-      Func<double, double> abweichung = k => Math.Abs(Math.Abs(k - ankerS) - Math.Abs(gefahren)); // 8.8.6-osm.169
+      //Func<double, double> abweichung = k => Math.Abs(Math.Abs(k - ankerS) - Math.Abs(gefahren)); // 8.8.6-osm.169 // 8.8.6-osm.171
+      Func<double, double> abweichung = anker.Richtung != 0 ? (k => Math.Abs(k - erwartet)) // Richtung bekannt: nur vorwaerts in Fahrtrichtung // 8.8.6-osm.171
+        : (k => Math.Abs(Math.Abs(k - ankerS) - Math.Abs(gefahren))); // Richtung offen // 8.8.6-osm.171
       double best = kandidaten.OrderBy(abweichung).First(); // 8.8.6-osm.169
       double s; // 8.8.6-osm.169
       if (abweichung(best) <= toleranz) // 8.8.6-osm.169
