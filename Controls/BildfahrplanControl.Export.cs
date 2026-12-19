@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.160 (2026-12-16) - fixierte Leisten beim Export an ihren eigentlichen Platz
+﻿// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.175 (2026-12-19) - Aufruf aus dem Menue Exportieren, Dateityp aus dem Menuepunkt vorgewaehlt
+// BildfahrplanControl.Export.cs - Version: 8.8.6-osm.160 (2026-12-16) - fixierte Leisten beim Export an ihren eigentlichen Platz
 // BildfahrplanControl.Export.cs - Version: 8.8.6-osm.148 (2026-12-16) - PDF als Vektorgrafik (BildfahrplanControl.Vektor.cs), neuer Dateityp SVG
 // BildfahrplanControl.Export.cs - Version: 8.8.6-osm.147 (2026-12-16) - ganzer Inhalt (auch ueberstehende Stationsnamen), keine doppelte Vergroesserung, A4/A3 quer auf mehrere Seiten mit Stationskopf und Seitenzahl
 // BildfahrplanControl.Export.cs - Version: 8.8.6-osm.146 (2026-12-16) - neu: Bildfahrplan als PDF (A4/A3 quer, Originalgroesse), PNG oder JPG exportieren
@@ -28,13 +29,17 @@ namespace ZusiStart.Controls
         return; // 8.8.6-osm.146
       }
       string zug = SelectedZug != null ? ZugAnzeigeName(SelectedZug) : "Zug"; // 8.8.6-osm.146
+      int format = 1; // Dateityp aus dem Menuepunkt (Tag 1..6 = Reihenfolge im Filter) // 8.8.6-osm.175
+      if ((sender as FrameworkElement)?.Tag is string tag && int.TryParse(tag, out int f) && f >= 1 && f <= 6) // 8.8.6-osm.175
+        format = f; // 8.8.6-osm.175
       var dlg = new Microsoft.Win32.SaveFileDialog // 8.8.6-osm.146
       {
         Title = "Bildfahrplan exportieren", // 8.8.6-osm.146
         FileName = $"Bildfahrplan_{string.Join("_", zug.Split(System.IO.Path.GetInvalidFileNameChars()))}_{DateTime.Now:yyyy-MM-dd}", // 8.8.6-osm.146
         //Filter = "PDF, A4 quer (*.pdf)|*.pdf|PDF, A3 quer (*.pdf)|*.pdf|PDF, Originalgröße (*.pdf)|*.pdf|PNG-Bild (*.png)|*.png|JPG-Bild (*.jpg)|*.jpg", // 8.8.6-osm.146 // 8.8.6-osm.148
         Filter = "PDF, A4 quer (*.pdf)|*.pdf|PDF, A3 quer (*.pdf)|*.pdf|PDF, Originalgröße (*.pdf)|*.pdf|SVG-Vektorgrafik (*.svg)|*.svg|PNG-Bild (*.png)|*.png|JPG-Bild (*.jpg)|*.jpg", // 8.8.6-osm.148
-        FilterIndex = 1, // 8.8.6-osm.146
+        //FilterIndex = 1, // 8.8.6-osm.146 // 8.8.6-osm.175
+        FilterIndex = format, // 8.8.6-osm.175
         AddExtension = true, // 8.8.6-osm.146
       };
       if (dlg.ShowDialog(Window.GetWindow(this)) != true) // 8.8.6-osm.146

@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.174 (2026-12-19) - Aufzeichnung des Bezugszuges ueber den Laufweg zuordnen
+﻿// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.175 (2026-12-19) - Menuepunkte im Untermenue "Aufzeichnung" statt Kontextmenue an der Schaltflaeche
+// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.174 (2026-12-19) - Aufzeichnung des Bezugszuges ueber den Laufweg zuordnen
 // BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.169 (2026-12-18) - Zuordnung der km ab der Start-Betriebsstelle entlang des gefahrenen Weges (FahrtWeg)
 // BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.143 (2026-12-16) - neu: Fahrtenschreiber-Aufzeichnungen von Zusi (*.result.xml) in den Bildfahrplan laden
 using System;
@@ -37,17 +38,37 @@ namespace ZusiStart.Controls
     // Menue // 8.8.6-osm.143
     // ---------------------------------------------------------
 
+    // Untermenue "Aufzeichnung" beim Oeffnen neu fuellen (Zugname und Anzahl aktuell) // 8.8.6-osm.175
+    private void OnAufzeichnungSubmenuOpened(object sender, RoutedEventArgs e) // 8.8.6-osm.175
+    {
+      if (e.OriginalSource != MenueAufzeichnung) // 8.8.6-osm.175
+        return; // 8.8.6-osm.175
+      MenueAufzeichnung.Items.Clear(); // 8.8.6-osm.175
+      FuelleAufzeichnungMenue(MenueAufzeichnung.Items); // 8.8.6-osm.175
+    }
+
     private void OnAufzeichnungMenue(object sender, RoutedEventArgs e) // 8.8.6-osm.143
     {
       var menue = new ContextMenu { PlacementTarget = sender as UIElement, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }; // 8.8.6-osm.143
+      FuelleAufzeichnungMenue(menue.Items); // 8.8.6-osm.175
+      menue.IsOpen = true; // 8.8.6-osm.175
+    }
+
+    private void FuelleAufzeichnungMenue(ItemCollection items) // 8.8.6-osm.175
+    {
       Zug zug = DataManager_SelectedZug() ?? SelectedZug; // 8.8.6-osm.143
       string zugName = zug != null ? ZugAnzeigeName(zug) : "ausgewählter Zug"; // 8.8.6-osm.143
-      menue.Items.Add(MenuePunkt($"Neueste Aufzeichnung von {zugName} laden", () => LadeNeuesteAufzeichnung(zug), zug != null)); // 8.8.6-osm.143
-      menue.Items.Add(MenuePunkt("Alle Züge des letzten Zusi-Laufs laden", LadeLetztenLauf, true)); // 8.8.6-osm.143
-      menue.Items.Add(MenuePunkt("Aufzeichnung aus Datei laden ...", LadeAufzeichnungAusDatei, true)); // 8.8.6-osm.143
-      menue.Items.Add(new Separator()); // 8.8.6-osm.143
-      menue.Items.Add(MenuePunkt($"Aufzeichnungen entfernen ({_fsAufzeichnungen.Count})", () => { _fsAufzeichnungen.Clear(); NeuZeichnenNachAufzeichnung(); }, _fsAufzeichnungen.Count > 0)); // 8.8.6-osm.143
-      menue.IsOpen = true; // 8.8.6-osm.143
+      //menue.Items.Add(MenuePunkt($"Neueste Aufzeichnung von {zugName} laden", () => LadeNeuesteAufzeichnung(zug), zug != null)); // 8.8.6-osm.143 // 8.8.6-osm.175
+      items.Add(MenuePunkt($"Neueste Aufzeichnung von {zugName} laden", () => LadeNeuesteAufzeichnung(zug), zug != null)); // 8.8.6-osm.175
+      //menue.Items.Add(MenuePunkt("Alle Züge des letzten Zusi-Laufs laden", LadeLetztenLauf, true)); // 8.8.6-osm.143 // 8.8.6-osm.175
+      items.Add(MenuePunkt("Alle Züge des letzten Zusi-Laufs laden", LadeLetztenLauf, true)); // 8.8.6-osm.175
+      //menue.Items.Add(MenuePunkt("Aufzeichnung aus Datei laden ...", LadeAufzeichnungAusDatei, true)); // 8.8.6-osm.143 // 8.8.6-osm.175
+      items.Add(MenuePunkt("Aufzeichnung aus Datei laden ...", LadeAufzeichnungAusDatei, true)); // 8.8.6-osm.175
+      //menue.Items.Add(new Separator()); // 8.8.6-osm.143 // 8.8.6-osm.175
+      items.Add(new Separator()); // 8.8.6-osm.175
+      //menue.Items.Add(MenuePunkt($"Aufzeichnungen entfernen ({_fsAufzeichnungen.Count})", () => { _fsAufzeichnungen.Clear(); NeuZeichnenNachAufzeichnung(); }, _fsAufzeichnungen.Count > 0)); // 8.8.6-osm.143 // 8.8.6-osm.175
+      items.Add(MenuePunkt($"Aufzeichnungen entfernen ({_fsAufzeichnungen.Count})", () => { _fsAufzeichnungen.Clear(); NeuZeichnenNachAufzeichnung(); }, _fsAufzeichnungen.Count > 0)); // 8.8.6-osm.175
+      //menue.IsOpen = true; // 8.8.6-osm.143 // 8.8.6-osm.175
     }
 
     private static MenuItem MenuePunkt(string text, Action aktion, bool aktiv) // 8.8.6-osm.143

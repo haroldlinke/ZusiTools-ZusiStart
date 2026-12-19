@@ -1,4 +1,6 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.174 (2026-12-19) - Fahrtenschreiber: Position aus Weg und Laufweg
+﻿// BuildVersion.cs - Version: 8.8.6-osm.176 (2026-12-19) - Bildfahrplan: Menueleiste wie ZusiMeterApp
+// BuildVersion.cs - Version: 8.8.6-osm.175 (2026-12-19) - Bildfahrplan: Schaltflaechen als Menue
+// BuildVersion.cs - Version: 8.8.6-osm.174 (2026-12-19) - Fahrtenschreiber: Position aus Weg und Laufweg
 // BuildVersion.cs - Version: 8.8.6-osm.173 (2026-12-19) - Fahrtenschreiber: Startpunkt-Name korrigiert
 // BuildVersion.cs - Version: 8.8.6-osm.172 (2026-12-19) - Fahrtenschreiber: Richtung an jedem Halt neu
 // BuildVersion.cs - Version: 8.8.6-osm.171 (2026-12-19) - Fahrtenschreiber: Fahrtrichtung aus dem naechsten Halt
@@ -177,7 +179,9 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.171"; // 8.8.6-osm.171 // 8.8.6-osm.172
     //public const string Text = "8.8.6.172"; // 8.8.6-osm.172 // 8.8.6-osm.173
     //public const string Text = "8.8.6.173"; // 8.8.6-osm.173 // 8.8.6-osm.174
-    public const string Text = "8.8.6.174"; // 8.8.6-osm.174
+    //public const string Text = "8.8.6.174"; // 8.8.6-osm.174 // 8.8.6-osm.175
+    //public const string Text = "8.8.6.175"; // 8.8.6-osm.175 // 8.8.6-osm.176
+    public const string Text = "8.8.6.176"; // 8.8.6-osm.176
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -253,6 +257,8 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-19"; // 8.8.6-osm.171 // 8.8.6-osm.172
     //public const string Datum = "2026-12-19"; // 8.8.6-osm.172 // 8.8.6-osm.173
     //public const string Datum = "2026-12-19"; // 8.8.6-osm.173 // 8.8.6-osm.174
-    public const string Datum = "2026-12-19"; // 8.8.6-osm.174
+    //public const string Datum = "2026-12-19"; // 8.8.6-osm.174 // 8.8.6-osm.175
+    //public const string Datum = "2026-12-19"; // 8.8.6-osm.175 // 8.8.6-osm.176
+    public const string Datum = "2026-12-19"; // 8.8.6-osm.176
   }
 }
