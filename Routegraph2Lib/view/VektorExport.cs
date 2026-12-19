@@ -1,4 +1,5 @@
-﻿// VektorExport.cs - Version: 8.8.6-osm.177 (2026-12-19) - neu: Ausschnitt eines WPF-Visualbaums als Vektorgrafik (SVG, Vektor-PDF) oder Bild (PNG/JPG), optional mit Rasterbild als Hintergrund (OSM-Karte); ohne Zusatzbibliothek
+﻿// VektorExport.cs - Version: 8.8.6-osm.178 (2026-12-19) - Linienzuege ohne WPF-Glaettung uebernehmen (Gleise fehlten im PDF), Diagnose je Elementtyp im Log
+// VektorExport.cs - Version: 8.8.6-osm.177 (2026-12-19) - neu: Ausschnitt eines WPF-Visualbaums als Vektorgrafik (SVG, Vektor-PDF) oder Bild (PNG/JPG), optional mit Rasterbild als Hintergrund (OSM-Karte); ohne Zusatzbibliothek
 using System; // 8.8.6-osm.177
 using System.Collections.Generic; // 8.8.6-osm.177
 using System.Globalization; // 8.8.6-osm.177
@@ -105,6 +106,9 @@ namespace ZusiCLIProject.Routegraph2 // 8.8.6-osm.177
       sichtbar.Inflate(20, 20); // 8.8.6-osm.177
       Besuche(wurzel, bezug, 1.0, sichtbar, auslassen); // 8.8.6-osm.177
       Log.Info($"Vektor-Export: {Elemente.Count - vorher} Elemente aus {wurzel.GetType().Name}, {Uebersprungen} uebersprungen"); // 8.8.6-osm.177
+      foreach (var kv in m_statistik) // 8.8.6-osm.178
+        Log.Info($"Vektor-Export:   {kv.Key}: {kv.Value.Anzahl} Elemente, {kv.Value.Figuren} Linienzuege, {kv.Value.Punkte} Punkte, Strichbreite {kv.Value.MinBreite:0.##}-{kv.Value.MaxBreite:0.##}"); // 8.8.6-osm.178
+      m_statistik.Clear(); // 8.8.6-osm.178
     }
 
     private void Besuche(DependencyObject d, Visual bezug, double deckkraft, Rect sichtbar, Func<DependencyObject, bool>? auslassen) // 8.8.6-osm.177
@@ -203,17 +207,21 @@ namespace ZusiCLIProject.Routegraph2 // 8.8.6-osm.177
       if (el.Strich != null && sh.StrokeDashArray != null && sh.StrokeDashArray.Count > 0) // WPF: Vielfache der Strichbreite // 8.8.6-osm.177
         el.Muster = sh.StrokeDashArray.Select(x => Math.Max(0.01, x * el.Breite)).ToArray(); // 8.8.6-osm.177
 
-      var flach = geo.GetFlattenedPathGeometry(0.2 / massstab, ToleranceType.Absolute); // 8.8.6-osm.177
+      //var flach = geo.GetFlattenedPathGeometry(0.2 / massstab, ToleranceType.Absolute); // 8.8.6-osm.177 // 8.8.6-osm.178
       Rect rand = sichtbar; // 8.8.6-osm.177
       rand.Inflate(el.Breite + 2, el.Breite + 2); // 8.8.6-osm.177
-      foreach (var fig in flach.Figures) // 8.8.6-osm.177
+      //foreach (var fig in flach.Figures) // 8.8.6-osm.177 // 8.8.6-osm.178
+      foreach (var (fig, punkte) in Figuren(geo, 0.2 / massstab)) // 8.8.6-osm.178: Linienzuege unveraendert, nur Kurven glaetten
       {
-        var pts = new List<Point> { m.Transform(fig.StartPoint) }; // 8.8.6-osm.177
-        foreach (var seg in fig.Segments) // 8.8.6-osm.177
-        {
-          if (seg is LineSegment ls) pts.Add(m.Transform(ls.Point)); // 8.8.6-osm.177
-          else if (seg is PolyLineSegment pls) foreach (var p in pls.Points) pts.Add(m.Transform(p)); // 8.8.6-osm.177
-        }
+        //var pts = new List<Point> { m.Transform(fig.StartPoint) }; // 8.8.6-osm.177 // 8.8.6-osm.178
+        //foreach (var seg in fig.Segments) // 8.8.6-osm.177 // 8.8.6-osm.178
+        //{ // 8.8.6-osm.178
+        //  if (seg is LineSegment ls) pts.Add(m.Transform(ls.Point)); // 8.8.6-osm.177 // 8.8.6-osm.178
+        //  else if (seg is PolyLineSegment pls) foreach (var p in pls.Points) pts.Add(m.Transform(p)); // 8.8.6-osm.177 // 8.8.6-osm.178
+        //} // 8.8.6-osm.178
+        var pts = new List<Point>(punkte.Count); // 8.8.6-osm.178
+        foreach (var p in punkte) pts.Add(m.Transform(p)); // 8.8.6-osm.178
+        if (pts.Count == 1) pts.Add(pts[0]); // 8.8.6-osm.178
         bool geschlossen = fig.IsClosed || (el.Fuellung != null && fig.IsFilled); // 8.8.6-osm.177
         if (geschlossen || el.Fuellung != null) // 8.8.6-osm.177
         {
@@ -243,7 +251,59 @@ namespace ZusiCLIProject.Routegraph2 // 8.8.6-osm.177
         }
       }
       if (el.Figuren.Count > 0) // 8.8.6-osm.177
+      {
         Elemente.Add(el); // 8.8.6-osm.177
+        Statistik(sh.GetType().Name, el); // 8.8.6-osm.178
+      }
+    }
+
+    // 8.8.6-osm.178: Figuren einer Geometrie als Punktlisten (lokale Koordinaten). Linien und Linienzuege werden
+    // unveraendert uebernommen; nur Figuren mit Kurven (Kreise, Boegen) werden mit 'toleranz' geglaettet.
+    // (GetFlattenedPathGeometry auf das ganze Gleisnetz lieferte bei kleinem Zoom nur noch Punkte.)
+    private static IEnumerable<(PathFigure Figur, List<Point> Punkte)> Figuren(Geometry geo, double toleranz) // 8.8.6-osm.178
+    {
+      PathGeometry pg = geo as PathGeometry ?? PathGeometry.CreateFromGeometry(geo); // 8.8.6-osm.178
+      Matrix gt = pg.Transform?.Value ?? Matrix.Identity; // 8.8.6-osm.178: Transformation der Geometrie selbst
+      foreach (var fig in pg.Figures) // 8.8.6-osm.178
+      {
+        var punkte = new List<Point> { fig.StartPoint }; // 8.8.6-osm.178
+        bool kurve = false; // 8.8.6-osm.178
+        foreach (var seg in fig.Segments) // 8.8.6-osm.178
+        {
+          if (seg is LineSegment ls) punkte.Add(ls.Point); // 8.8.6-osm.178
+          else if (seg is PolyLineSegment pls) punkte.AddRange(pls.Points); // 8.8.6-osm.178
+          else { kurve = true; break; } // 8.8.6-osm.178
+        }
+        if (!kurve) // 8.8.6-osm.178
+        {
+          if (!gt.IsIdentity) for (int i = 0; i < punkte.Count; i++) punkte[i] = gt.Transform(punkte[i]); // 8.8.6-osm.178
+          yield return (fig, punkte); // 8.8.6-osm.178
+          continue; // 8.8.6-osm.178
+        }
+        var einzeln = new PathGeometry(new[] { fig.Clone() }); // 8.8.6-osm.178
+        foreach (var f in einzeln.GetFlattenedPathGeometry(toleranz, ToleranceType.Absolute).Figures) // 8.8.6-osm.178
+        {
+          var p2 = new List<Point> { f.StartPoint }; // 8.8.6-osm.178
+          foreach (var seg in f.Segments) // 8.8.6-osm.178
+          {
+            if (seg is LineSegment ls) p2.Add(ls.Point); // 8.8.6-osm.178
+            else if (seg is PolyLineSegment pls) p2.AddRange(pls.Points); // 8.8.6-osm.178
+          }
+          if (!gt.IsIdentity) for (int i = 0; i < p2.Count; i++) p2[i] = gt.Transform(p2[i]); // 8.8.6-osm.178
+          yield return (f, p2); // 8.8.6-osm.178
+        }
+      }
+    }
+
+    // 8.8.6-osm.178: Diagnose - je Elementtyp Anzahl, Linienzuege, Punkte und Strichbreite (Log nach dem Sammeln)
+    private readonly Dictionary<string, (int Anzahl, int Figuren, long Punkte, double MinBreite, double MaxBreite)> m_statistik = new(); // 8.8.6-osm.178
+    private void Statistik(string typ, Element el) // 8.8.6-osm.178
+    {
+      m_statistik.TryGetValue(typ, out var st); // 8.8.6-osm.178
+      long punkte = 0; // 8.8.6-osm.178
+      foreach (var f in el.Figuren!) punkte += f.Punkte.Count; // 8.8.6-osm.178
+      double b = el.Strich != null ? el.Breite : 0; // 8.8.6-osm.178
+      m_statistik[typ] = (st.Anzahl + 1, st.Figuren + el.Figuren.Count, st.Punkte + punkte, st.Anzahl == 0 ? b : Math.Min(st.MinBreite, b), Math.Max(st.MaxBreite, b)); // 8.8.6-osm.178
     }
 
     private void SammleText(TextBlock tb, Matrix m, double deckkraft) // 8.8.6-osm.177
