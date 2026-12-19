@@ -1,4 +1,5 @@
-﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.148 (2026-12-16) - Tooltip Exportieren mit SVG -->
+﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.174 (2026-12-19) - Schaltflaechen Einstellungen, Aufzeichnung, Exportieren als Menue -->
+<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.148 (2026-12-16) - Tooltip Exportieren mit SVG -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.146 (2026-12-16) - Schaltflaeche "Exportieren ..." (PDF, PNG, JPG) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.144 (2026-12-16) - Zoomleiste getrennt horizontal und vertikal -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.143 (2026-12-16) - Schaltflaeche "Aufzeichnung ..." (Zusi-Fahrtenschreiber laden) -->
@@ -41,24 +42,50 @@
           Margin="10"
           Checked="ChkGleise_Changed"
           Unchecked="ChkGleise_Changed"/>
-      <!-- 8.8.6-osm.136 -->
+      <!-- 8.8.6-osm.174: Schaltflaechen als Menue, bisherige Schaltflaechen:
+      <!~~ 8.8.6-osm.136 ~~>
       <Button Content="Einstellungen ..."
                 Padding="10,5"
                 Margin="10,0,0,0"
                 ToolTip="Farben, Linien, Schriftgrößen und Zuggattungen des Bildfahrplans einstellen"
-                Click="OnEinstellungen"/> <!-- 8.8.6-osm.136 -->
-      <!-- 8.8.6-osm.143 -->
+                Click="OnEinstellungen"/> <!~~ 8.8.6-osm.136 ~~>
+      <!~~ 8.8.6-osm.143 ~~>
       <Button Content="Aufzeichnung ..."
                 Padding="10,5"
                 Margin="10,0,0,0"
                 ToolTip="Fahrtenschreiber-Aufzeichnung von Zusi (*.result.xml) in den Bildfahrplan laden oder wieder entfernen"
                 Click="OnAufzeichnungMenue"/>
-      <!-- 8.8.6-osm.146 -->
+      <!~~ 8.8.6-osm.146 ~~>
       <Button Content="Exportieren ..."
                 Padding="10,5"
                 Margin="10,0,0,0"
                 ToolTip="Ganzen Bildfahrplan als PDF (A4 oder A3 quer, Originalgröße) oder SVG-Vektorgrafik, als PNG- oder JPG-Bild speichern"
                 Click="OnExportieren"/>
+      -->
+      <!-- 8.8.6-osm.174 -->
+      <Menu x:Name="BfpMenue" VerticalAlignment="Center" Margin="10,0,0,0" Padding="2">
+        <MenuItem Header="_Einstellungen ..." Padding="8,3"
+                  ToolTip="Farben, Linien, Schriftgrößen und Zuggattungen des Bildfahrplans einstellen"
+                  Click="OnEinstellungen"/>
+        <MenuItem x:Name="MenueAufzeichnung" Header="_Aufzeichnung" Padding="8,3"
+                  ToolTip="Fahrtenschreiber-Aufzeichnung von Zusi (*.result.xml) in den Bildfahrplan laden oder wieder entfernen"
+                  SubmenuOpened="OnAufzeichnungSubmenuOpened">
+          <MenuItem Header="..."/> <!-- Platzhalter, wird beim Oeffnen neu gefuellt -->
+        </MenuItem>
+        <MenuItem Header="E_xportieren" Padding="8,3"
+                  ToolTip="Ganzen Bildfahrplan als PDF (A4 oder A3 quer, Originalgröße) oder SVG-Vektorgrafik, als PNG- oder JPG-Bild speichern">
+          <MenuItem Header="PDF, A4 quer ..." Tag="1" Click="OnExportieren"
+                    ToolTip="Vektorgrafik, auf mehrere Seiten verteilt mit den Stationsnamen auf jeder Seite"/>
+          <MenuItem Header="PDF, A3 quer ..." Tag="2" Click="OnExportieren"
+                    ToolTip="Vektorgrafik, auf mehrere Seiten verteilt mit den Stationsnamen auf jeder Seite"/>
+          <MenuItem Header="PDF, Originalgröße ..." Tag="3" Click="OnExportieren"
+                    ToolTip="Vektorgrafik, ganzer Bildfahrplan auf einer Seite"/>
+          <MenuItem Header="SVG-Vektorgrafik ..." Tag="4" Click="OnExportieren"/>
+          <Separator/>
+          <MenuItem Header="PNG-Bild ..." Tag="5" Click="OnExportieren"/>
+          <MenuItem Header="JPG-Bild ..." Tag="6" Click="OnExportieren"/>
+        </MenuItem>
+      </Menu> <!-- 8.8.6-osm.174 -->
       <!-- 8.8.6-osm.141 -->
       <TextBlock x:Name="TxtLive"
           VerticalAlignment="Center"
