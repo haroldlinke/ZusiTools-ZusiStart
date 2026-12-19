@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.172 (2026-12-19) - Fahrtrichtung an jedem Halt neu aus dem folgenden Halt bestimmen (Richtungswechsel)
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.173 (2026-12-19) - Name der km-Zeile hat Vorrang (Kassel Hbf hiess "ZBF A 78", Startanker fehlte)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.172 (2026-12-19) - Fahrtrichtung an jedem Halt neu aus dem folgenden Halt bestimmen (Richtungswechsel)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.171 (2026-12-19) - Fahrtrichtung im Bildfahrplan aus dem naechsten Halt (Wende der km in Altenbeken)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.170 (2026-12-18) - km im Bereich eines km-Sprungs zuordnen, kein Springen auf die andere Seite bei kurzen Unstimmigkeiten (Altenbeken)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.169 (2026-12-18) - Startpunkt: Zuordnung der km beginnt an der Start-Betriebsstelle und folgt dem gefahrenen Weg (Strecken mit doppelten km)
@@ -207,7 +208,8 @@ namespace ZusiStart.Controls
             KmNach = kmNach, // 8.8.6-osm.141
             Strecke = strecke, // 8.8.6-osm.141
             Luecke = luecke, // 8.8.6-osm.166
-            Name = nameOhneKm ?? zName, // 8.8.6-osm.169
+            //Name = nameOhneKm ?? zName, // 8.8.6-osm.169 // 8.8.6-osm.173
+            Name = !string.IsNullOrEmpty(zName) ? zName : nameOhneKm, // eigener Name zuerst, sonst der einer Zeile ohne km davor // 8.8.6-osm.173
             Ankunft = z.Ankunft?.Time?.TimeOfDay, // 8.8.6-osm.141
             Abfahrt = z.Abfahrt?.Time?.TimeOfDay, // 8.8.6-osm.141
           });
