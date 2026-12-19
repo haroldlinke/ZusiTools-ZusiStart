@@ -1,6 +1,7 @@
 ﻿
-8.8.6.176 - 19.12.2026
+8.8.6.177 - 19.12.2026
 Neu:
+- Routegraph: Der neue Menüpunkt "Exportieren" speichert den sichtbaren Ausschnitt als PDF (A4, A3 oder Originalgröße), als SVG oder als PNG- bzw. JPG-Bild (auch in doppelter oder vierfacher Größe). Gleise und Beschriftungen bleiben in PDF und SVG Vektorgrafik und lassen sich beliebig vergrößern; die OpenStreetMap-Karte liegt als Bild dahinter. Maßstabsleiste und Quellenhinweis werden mit ausgegeben.
 - Bildfahrplan: Einstellungen, Aufzeichnung und Exportieren sind jetzt in einer Menüleiste oben zusammengefasst statt einzelner Schaltflächen.
 - Bildfahrplan: Die Stationsleiste oben und die Zeitleiste links bleiben beim Scrollen immer sichtbar und passen sich beim Zoomen an.
 - Bildfahrplan: Auf Wunsch (Einstellungen, Reiter Ansicht) zeigt ein Kasten auf der Gleisschemalinie jeden Bahnhof (bei eingezeichneter Gleisbelegung so breit wie die Gleise des Bahnhofs); ein Klick darauf zeigt den Bahnhof im Routegraph.

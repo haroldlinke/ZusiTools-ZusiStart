@@ -1,4 +1,5 @@
 ﻿// streckeview.cs
+// Version: 8.8.6-osm.177 (2026-12-19) - KarteAlsBild(): OSM-Hintergrund des sichtbaren Bereichs als Bild (Export), MeterJeBildpunkt()
 // Version: 8.8.4-osm.79 (2026-12-01) - Zoom in Prozent (0 % = Gesamtansicht, 100 % = MaxLod) fuer Zoomregler und Zoomtasten
 // Version: 8.8.4-osm.76 (2026-11-30) - SetzeAnsicht(): Bildmitte und Zoom setzen (letzte Ansicht wiederherstellen)
 // Version: 8.8.4-osm.69 (2026-11-28) - AktuellerLod(), ZeigeBereich(): auf einen Szenenbereich zoomen (Fahrstrasse)
@@ -70,6 +71,61 @@ namespace ZusiCLIProject.Routegraph2
       m_grid.Visibility = aktiv ? Visibility.Collapsed : Visibility.Visible;
       if (aktiv)
         ScheduleOsmUpdate();
+    }
+
+    /// <summary>8.8.6-osm.177: Karte (OSM-Kacheln, mit eingestellter Deckkraft auf Weiss) fuer 'bereich' (Ansichtskoordinaten) als Bild; null ohne Karte.</summary>
+    public System.Windows.Media.Imaging.BitmapSource? KarteAlsBild(Rect bereich, double faktor) // 8.8.6-osm.177
+    {
+      if (!m_osmEnabled || m_osmLayer == null || m_osmLayer.Visibility != Visibility.Visible) // 8.8.6-osm.177
+        return null; // 8.8.6-osm.177
+      Matrix m; // 8.8.6-osm.177
+      try // 8.8.6-osm.177
+      {
+        if (m_osmLayer.TransformToVisual(this) is not Transform t) // 8.8.6-osm.177
+          return null; // 8.8.6-osm.177
+        m = t.Value; // 8.8.6-osm.177
+      }
+      catch (InvalidOperationException) // 8.8.6-osm.177
+      {
+        return null; // 8.8.6-osm.177
+      }
+      int px = Math.Max(1, (int)Math.Ceiling(bereich.Width * faktor)); // 8.8.6-osm.177
+      int py = Math.Max(1, (int)Math.Ceiling(bereich.Height * faktor)); // 8.8.6-osm.177
+      var dv = new DrawingVisual(); // 8.8.6-osm.177
+      RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.HighQuality); // 8.8.6-osm.177
+      RenderOptions.SetEdgeMode(dv, EdgeMode.Aliased); // 8.8.6-osm.177: keine Haarlinien zwischen den Kacheln
+      using (var dc = dv.RenderOpen()) // 8.8.6-osm.177
+      {
+        dc.PushTransform(new ScaleTransform(faktor, faktor)); // 8.8.6-osm.177
+        dc.PushTransform(new TranslateTransform(-bereich.X, -bereich.Y)); // 8.8.6-osm.177
+        dc.DrawRectangle(Brushes.White, null, bereich); // 8.8.6-osm.177
+        dc.PushClip(new RectangleGeometry(bereich)); // 8.8.6-osm.177
+        dc.PushTransform(new MatrixTransform(m)); // 8.8.6-osm.177
+        dc.PushOpacity(m_osmLayer.Opacity); // 8.8.6-osm.177
+        m_osmLayer.ZeichneKacheln(dc); // 8.8.6-osm.177
+        dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop(); // 8.8.6-osm.177
+      }
+      var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(px, py, 96, 96, PixelFormats.Pbgra32); // 8.8.6-osm.177
+      rtb.Render(dv); // 8.8.6-osm.177
+      rtb.Freeze(); // 8.8.6-osm.177
+      return rtb; // 8.8.6-osm.177
+    }
+
+    /// <summary>8.8.6-osm.177: Meter in der Szene je Bildpunkt der Ansicht (0, wenn keine Szene angezeigt wird).</summary>
+    public double MeterJeBildpunkt() // 8.8.6-osm.177
+    {
+      if (m_scaler.Content is not StreckeScene scene) // 8.8.6-osm.177
+        return 0; // 8.8.6-osm.177
+      try // 8.8.6-osm.177
+      {
+        var t = this.TransformToDescendant(scene); // 8.8.6-osm.177
+        if (t == null) return 0; // 8.8.6-osm.177
+        return (t.Transform(new System.Windows.Point(1, 0)) - t.Transform(new System.Windows.Point(0, 0))).Length; // 8.8.6-osm.177
+      }
+      catch (InvalidOperationException) // 8.8.6-osm.177
+      {
+        return 0; // 8.8.6-osm.177
+      }
     }
 
     private void ScheduleOsmUpdate()
