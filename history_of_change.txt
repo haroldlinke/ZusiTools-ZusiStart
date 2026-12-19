@@ -1,7 +1,7 @@
 ﻿
-8.8.6.175 - 19.12.2026
+8.8.6.176 - 19.12.2026
 Neu:
-- Bildfahrplan: Einstellungen, Aufzeichnung und Exportieren sind jetzt in einem Menü zusammengefasst statt einzelner Schaltflächen.
+- Bildfahrplan: Einstellungen, Aufzeichnung und Exportieren sind jetzt in einer Menüleiste oben zusammengefasst statt einzelner Schaltflächen.
 - Bildfahrplan: Die Stationsleiste oben und die Zeitleiste links bleiben beim Scrollen immer sichtbar und passen sich beim Zoomen an.
 - Bildfahrplan: Auf Wunsch (Einstellungen, Reiter Ansicht) zeigt ein Kasten auf der Gleisschemalinie jeden Bahnhof (bei eingezeichneter Gleisbelegung so breit wie die Gleise des Bahnhofs); ein Klick darauf zeigt den Bahnhof im Routegraph.
 - Bildfahrplan: Eine neue Gleisschemalinie über den Kilometerangaben zeigt, ob ein Abschnitt eingleisig (ein Strich) oder zweigleisig (zwei Striche) ist; ausgewertet werden die Buchfahrpläne aller Züge. Ein Tooltip nennt die Grundlage. Farbe, Breite und Linientyp sind in den Einstellungen wählbar.
