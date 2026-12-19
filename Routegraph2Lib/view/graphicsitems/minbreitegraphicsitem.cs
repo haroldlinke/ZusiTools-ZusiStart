@@ -1,4 +1,5 @@
 ﻿// minbreitegraphicsitem.cs
+// Version: 8.8.6-osm.177 (2026-12-19) - IVektorExportGeometrie: Geometrie und Strichbreite fuer den Export (PDF/SVG/Bild)
 // Version: 8.8.4-osm.83 (2026-12-01) - BrauchtNeuzeichnen virtuell, Lod fuer abgeleitete Klassen (Detailstufen der Gleisgeometrie)
 // Version: 8.8.4-osm.82 (2026-12-01) - Linienverbindungen abgeschraegt (Bevel) statt Gehrung: breite Striche ueber zusammengefasste Gleise zeichnen schneller
 // Version: 8.8.4-osm.12 (2026-11-24) - SetLod zeichnet nicht mehr sofort neu; StreckeView aktualisiert verzoegert und in Haeppchen
@@ -10,8 +11,12 @@ using System.Windows.Shapes;
 
 namespace ZusiCLIProject.Routegraph2
 {
-  public abstract class MinBreiteGraphicsShape : Shape, IIgnoreTransformation
+  //public abstract class MinBreiteGraphicsShape : Shape, IIgnoreTransformation // 8.8.6-osm.177
+  public abstract class MinBreiteGraphicsShape : Shape, IIgnoreTransformation, IVektorExportGeometrie // 8.8.6-osm.177
   {
+    // 8.8.6-osm.177: Export zeichnet so, wie OnRender gerade zeichnet (Detailstufe, gestufte Strichbreite)
+    public Geometry ExportGeometrie => DefiningGeometry; // 8.8.6-osm.177
+    public double ExportStrichbreite => Stroke != null ? QuantisierteDicke() : 0; // 8.8.6-osm.177
 
     /** Ein GraphicsItem, das auf dem Bildschirm immer mindestens 0.5 Pixel breit ist.
      *  T muss von QAbstractGraphicsShapeItem ableiten. */

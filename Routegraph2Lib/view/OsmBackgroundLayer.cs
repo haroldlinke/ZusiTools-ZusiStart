@@ -1,4 +1,5 @@
 // OsmBackgroundLayer.cs
+// Version: 8.8.6-osm.177 (2026-12-19) - ZeichneKacheln(): geladene Kacheln fuer den Export in ein Bild zeichnen
 // Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
 // Version: 8.8.4-osm.5 (2026-11-24) - Kacheln als Dreiecksnetz verzerrt (keine Luecken mehr bei kleinen Zoomstufen)
 // Version: 8.8.4-osm.1 (2026-11-23) - neu: OpenStreetMap-Hintergrund fuer den Routegraph
@@ -278,6 +279,11 @@ namespace ZusiCLIProject.Routegraph2
 
       protected override void OnRender(DrawingContext dc)
       {
+        Zeichne(dc); // 8.8.6-osm.177
+      }
+
+      public void Zeichne(DrawingContext dc) // 8.8.6-osm.177: auch fuer den Export
+      {
         foreach (var (transform, clip) in _parts)
         {
           dc.PushTransform(transform);  // Pixel -> Szene
@@ -287,6 +293,28 @@ namespace ZusiCLIProject.Routegraph2
           dc.Pop();
         }
       }
+    }
+
+    /// <summary>8.8.6-osm.177: Alle geladenen Kacheln in Ebenen-Koordinaten zeichnen (mit Beschnitt auf den Kartenbereich), z. B. fuer den Export.</summary>
+    public void ZeichneKacheln(DrawingContext dc) // 8.8.6-osm.177
+    {
+      dc.PushClip(new RectangleGeometry(_area)); // 8.8.6-osm.177
+      foreach (var kachel in _tiles.Values.OfType<TileElement>()) // 8.8.6-osm.177
+      {
+        Matrix m = Matrix.Identity; // 8.8.6-osm.177
+        try // 8.8.6-osm.177
+        {
+          if (kachel.TransformToAncestor(this) is Transform t) m = t.Value; // 8.8.6-osm.177
+        }
+        catch (InvalidOperationException) // 8.8.6-osm.177
+        {
+          continue; // 8.8.6-osm.177
+        }
+        dc.PushTransform(new MatrixTransform(m)); // 8.8.6-osm.177
+        kachel.Zeichne(dc); // 8.8.6-osm.177
+        dc.Pop(); // 8.8.6-osm.177
+      }
+      dc.Pop(); // 8.8.6-osm.177
     }
 
     private void RemoveUnwantedTiles()
