@@ -1,4 +1,4 @@
-﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.174 (2026-12-19) - Schaltflaechen Einstellungen, Aufzeichnung, Exportieren als Menue -->
+﻿<!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.175 (2026-12-19) - Schaltflaechen Einstellungen, Aufzeichnung, Exportieren als Menue -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.148 (2026-12-16) - Tooltip Exportieren mit SVG -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.146 (2026-12-16) - Schaltflaeche "Exportieren ..." (PDF, PNG, JPG) -->
 <!-- BildfahrplanControl.xaml - Version: 8.8.6-osm.144 (2026-12-16) - Zoomleiste getrennt horizontal und vertikal -->
@@ -42,7 +42,7 @@
           Margin="10"
           Checked="ChkGleise_Changed"
           Unchecked="ChkGleise_Changed"/>
-      <!-- 8.8.6-osm.174: Schaltflaechen als Menue, bisherige Schaltflaechen:
+      <!-- 8.8.6-osm.175: Schaltflaechen als Menue, bisherige Schaltflaechen:
       <!~~ 8.8.6-osm.136 ~~>
       <Button Content="Einstellungen ..."
                 Padding="10,5"
@@ -62,7 +62,7 @@
                 ToolTip="Ganzen Bildfahrplan als PDF (A4 oder A3 quer, Originalgröße) oder SVG-Vektorgrafik, als PNG- oder JPG-Bild speichern"
                 Click="OnExportieren"/>
       -->
-      <!-- 8.8.6-osm.174 -->
+      <!-- 8.8.6-osm.175 -->
       <Menu x:Name="BfpMenue" VerticalAlignment="Center" Margin="10,0,0,0" Padding="2">
         <MenuItem Header="_Einstellungen ..." Padding="8,3"
                   ToolTip="Farben, Linien, Schriftgrößen und Zuggattungen des Bildfahrplans einstellen"
@@ -85,7 +85,7 @@
           <MenuItem Header="PNG-Bild ..." Tag="5" Click="OnExportieren"/>
           <MenuItem Header="JPG-Bild ..." Tag="6" Click="OnExportieren"/>
         </MenuItem>
-      </Menu> <!-- 8.8.6-osm.174 -->
+      </Menu> <!-- 8.8.6-osm.175 -->
       <!-- 8.8.6-osm.141 -->
       <TextBlock x:Name="TxtLive"
           VerticalAlignment="Center"

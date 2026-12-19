@@ -1,5 +1,5 @@
 ﻿
-8.8.6.174 - 19.12.2026
+8.8.6.175 - 19.12.2026
 Neu:
 - Bildfahrplan: Einstellungen, Aufzeichnung und Exportieren sind jetzt in einem Menü zusammengefasst statt einzelner Schaltflächen.
 - Bildfahrplan: Die Stationsleiste oben und die Zeitleiste links bleiben beim Scrollen immer sichtbar und passen sich beim Zoomen an.

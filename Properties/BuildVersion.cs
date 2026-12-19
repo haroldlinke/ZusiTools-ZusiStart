@@ -1,4 +1,4 @@
-﻿// BuildVersion.cs - Version: 8.8.6-osm.174 (2026-12-19) - Bildfahrplan: Schaltflaechen als Menue
+﻿// BuildVersion.cs - Version: 8.8.6-osm.175 (2026-12-19) - Bildfahrplan: Schaltflaechen als Menue
 // BuildVersion.cs - Version: 8.8.6-osm.172 (2026-12-19) - Fahrtenschreiber: Richtung an jedem Halt neu
 // BuildVersion.cs - Version: 8.8.6-osm.171 (2026-12-19) - Fahrtenschreiber: Fahrtrichtung aus dem naechsten Halt
 // BuildVersion.cs - Version: 8.8.6-osm.170 (2026-12-18) - Fahrtenschreiber: km-Sprung, kein Seitenwechsel bei Altenbeken
@@ -174,8 +174,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.169"; // 8.8.6-osm.169 // 8.8.6-osm.170
     //public const string Text = "8.8.6.170"; // 8.8.6-osm.170 // 8.8.6-osm.171
     //public const string Text = "8.8.6.171"; // 8.8.6-osm.171 // 8.8.6-osm.172
-    //public const string Text = "8.8.6.172"; // 8.8.6-osm.172 // 8.8.6-osm.174
-    public const string Text = "8.8.6.174"; // 8.8.6-osm.174
+    //public const string Text = "8.8.6.172"; // 8.8.6-osm.172 // 8.8.6-osm.175
+    public const string Text = "8.8.6.175"; // 8.8.6-osm.175
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -249,7 +249,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-18"; // 8.8.6-osm.169 // 8.8.6-osm.170
     //public const string Datum = "2026-12-18"; // 8.8.6-osm.170 // 8.8.6-osm.171
     //public const string Datum = "2026-12-19"; // 8.8.6-osm.171 // 8.8.6-osm.172
-    //public const string Datum = "2026-12-19"; // 8.8.6-osm.172 // 8.8.6-osm.174
-    public const string Datum = "2026-12-19"; // 8.8.6-osm.174
+    //public const string Datum = "2026-12-19"; // 8.8.6-osm.172 // 8.8.6-osm.175
+    public const string Datum = "2026-12-19"; // 8.8.6-osm.175
   }
 }
