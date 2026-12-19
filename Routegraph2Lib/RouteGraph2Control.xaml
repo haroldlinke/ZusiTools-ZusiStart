@@ -1,4 +1,5 @@
-﻿<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.87 (2026-12-01) - "Gleisfunktion/Keine Gleisfunktion" heisst "Gleise ohne Gleisfunktion zeigen" -->
+﻿<!-- RouteGraph2Control.xaml - Version: 8.8.6-osm.177 (2026-12-19) - Menue "Exportieren" (PDF, SVG, PNG, JPG) -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.87 (2026-12-01) - "Gleisfunktion/Keine Gleisfunktion" heisst "Gleise ohne Gleisfunktion zeigen" -->
 <!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.84 (2026-12-01) - Taste Vollbild / zurueck in der Zoomleiste -->
 <!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.81 (2026-12-01) - Hinweis "Routegraph wird erstellt...", Option "Routegraph für einzelnen Fahrplan" -->
 <!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.80 (2026-12-01) - "Gesamtes Netz beim Start im Hintergrund laden"; Menuepunkt "Betriebsstellen des ausgewählten Zuges rot kennzeichnen" -->
@@ -130,6 +131,28 @@
           <MenuItem Header="100 %" Tag="1.0" IsCheckable="True" Click="OsmDeckkraft_Click"/>
         </MenuItem>
       </MenuItem>
+      <!-- 8.8.6-osm.177: sichtbaren Ausschnitt exportieren -->
+      <MenuItem Header="Exportieren" Name="ExportierenMenu">
+        <MenuItem Header="PDF A4 ..." Tag="pdf:a4" Click="Exportieren_Click"
+                  ToolTip="Sichtbaren Ausschnitt als Vektor-PDF auf eine A4-Seite (Hoch- oder Querformat passend zum Ausschnitt), Karte als Bild dahinter."/> <!-- 8.8.6-osm.177 -->
+        <MenuItem Header="PDF A3 ..." Tag="pdf:a3" Click="Exportieren_Click"
+                  ToolTip="Sichtbaren Ausschnitt als Vektor-PDF auf eine A3-Seite (Hoch- oder Querformat passend zum Ausschnitt), Karte als Bild dahinter."/> <!-- 8.8.6-osm.177 -->
+        <MenuItem Header="PDF Originalgröße ..." Tag="pdf:0" Click="Exportieren_Click"
+                  ToolTip="Sichtbaren Ausschnitt als Vektor-PDF in Bildschirmgröße."/> <!-- 8.8.6-osm.177 -->
+        <MenuItem Header="SVG ..." Tag="svg" Click="Exportieren_Click"
+                  ToolTip="Sichtbaren Ausschnitt als SVG-Vektorgrafik, Karte als eingebettetes Bild."/> <!-- 8.8.6-osm.177 -->
+        <Separator/> <!-- 8.8.6-osm.177 -->
+        <MenuItem Header="PNG-Bild"> <!-- 8.8.6-osm.177 -->
+          <MenuItem Header="Bildschirmgröße ..." Tag="png:1" Click="Exportieren_Click"/> <!-- 8.8.6-osm.177 -->
+          <MenuItem Header="Doppelte Größe ..." Tag="png:2" Click="Exportieren_Click"/> <!-- 8.8.6-osm.177 -->
+          <MenuItem Header="Vierfache Größe ..." Tag="png:4" Click="Exportieren_Click"/> <!-- 8.8.6-osm.177 -->
+        </MenuItem> <!-- 8.8.6-osm.177 -->
+        <MenuItem Header="JPG-Bild"> <!-- 8.8.6-osm.177 -->
+          <MenuItem Header="Bildschirmgröße ..." Tag="jpg:1" Click="Exportieren_Click"/> <!-- 8.8.6-osm.177 -->
+          <MenuItem Header="Doppelte Größe ..." Tag="jpg:2" Click="Exportieren_Click"/> <!-- 8.8.6-osm.177 -->
+          <MenuItem Header="Vierfache Größe ..." Tag="jpg:4" Click="Exportieren_Click"/> <!-- 8.8.6-osm.177 -->
+        </MenuItem> <!-- 8.8.6-osm.177 -->
+      </MenuItem> <!-- 8.8.6-osm.177 -->
       <MenuItem Header="Hilfe">
                 <MenuItem Header="Über Routegraph..." Click="AboutMenuItem_Click"/>
             </MenuItem>
