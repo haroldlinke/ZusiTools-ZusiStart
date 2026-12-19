@@ -1,4 +1,5 @@
-﻿// PictureManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// PictureManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// PictureManager.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // PictureManager.cs - Version: 8.8.4-osm.24 (2026-11-25) - CacheDateiname/LadeCacheBild fuer den Aufbau der Lokliste im Hintergrund
 using log4net;
 using Microsoft.VisualBasic.Logging;
@@ -38,7 +39,7 @@ namespace ZusiStart.Miscellaneous
     double width_factor = 5.5; // emprisch ermittel
 
     int pixel_pro_meter = 20;   // Pixel pro Meter für Renderinggröße
-    double fahrzeug_höhe = 5.5; // Höhe 5,5m
+    //double fahrzeug_höhe = 5.5; // Höhe 5,5m // 8.8.6-osm.168
 
     public Thickness Calculate_Margin2(BitmapImage imagesource, double fahrzeuglänge, bool rotated)
     {

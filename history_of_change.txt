@@ -1,5 +1,5 @@
 ﻿
-8.8.6.167 - 17.12.2026
+8.8.6.172 - 19.12.2026
 Neu:
 - Bildfahrplan: Die Stationsleiste oben und die Zeitleiste links bleiben beim Scrollen immer sichtbar und passen sich beim Zoomen an.
 - Bildfahrplan: Auf Wunsch (Einstellungen, Reiter Ansicht) zeigt ein Kasten auf der Gleisschemalinie jeden Bahnhof (bei eingezeichneter Gleisbelegung so breit wie die Gleise des Bahnhofs); ein Klick darauf zeigt den Bahnhof im Routegraph.
@@ -8,6 +8,7 @@ Neu:
 - Bildfahrplan: Der aktive Zoomregler ist farbig hervorgehoben und lässt sich mit dem Mausrad bewegen; die Beschriftung der Auswahlkästchen ist besser lesbar.
 Korrekturen:
 - Bildfahrplan: Bei Zügen, die unterwegs wenden, erscheint die Strecke nur noch einmal (bis zum Wendebahnhof); Hin- und Rückfahrt sowie Fahrtenschreiber und Aufzeichnungen liegen auf denselben Stationen, und der Fahrtenschreiber berechnet die Verspätung auf der Rückfahrt richtig. Enthält ein Buchfahrplan Hin- und Rückfahrt mit verschiedenen Zugnummern, werden beide Teile ausgewertet.
+- Bildfahrplan: Die Fahrtenschreiber-Linie beginnt an der Startstation des Zuges, auch wenn dieselben Streckenkilometer auf der Strecke ein zweites Mal vorkommen (z. B. Salzkotten - Altenbeken - Warburg); sie springt auch an km-Sprüngen und an Stellen, an denen die km wieder steigen (Altenbeken), nicht mehr auf die andere Seite; die Fahrtrichtung wird an jedem Halt neu bestimmt (auch bei Richtungswechsel), und die Verspätung stimmt von Anfang an.
 - Bildfahrplan: Fahrten auf dem Gegengleis verfälschen die Stationsabstände und die Fahrtenschreiber-Linie nicht mehr (welche Buchfahrplanzeilen verwendet werden, ist im Reiter "Experten" einstellbar).
 
 8.8.6.145 - 16.12.2026

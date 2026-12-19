@@ -1,4 +1,5 @@
-﻿// DummyWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// DummyWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// DummyWindow.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Sovoma;
 using System;
@@ -47,7 +48,7 @@ namespace ZusiStart
 
         private static readonly ILog Log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        private Prerequisites _prerequisites = Prerequisites.None;
+        //private Prerequisites _prerequisites = Prerequisites.None; // 8.8.6-osm.168
 
         private static readonly DependencyPropertyKey _currentCommandKey = DependencyProperty.RegisterReadOnly(
             "CurrentCommand",

@@ -1,4 +1,5 @@
-﻿// CreatePicturesDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// CreatePicturesDlg.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// CreatePicturesDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.IO;
 using System.Runtime.Serialization.Formatters.Binary;
@@ -59,8 +60,8 @@ namespace ZusiStart.CreatePictures
 
     private async void TakePhotographs()
     {
-      bool success = false;
-      string reason = null;
+      //bool success = false; // 8.8.6-osm.168
+      //string reason = null; // 8.8.6-osm.168
 
       PictureManager pictureManager = new PictureManager();
 
@@ -110,12 +111,12 @@ namespace ZusiStart.CreatePictures
 
       if (!_cancelled)
       {
-        success = true;
+        //success = true; // 8.8.6-osm.168
         Close();
       }
       else
       {
-        reason = "Das Fotografieren wurde abgebrochen.";
+        //reason = "Das Fotografieren wurde abgebrochen."; // 8.8.6-osm.168
       }
 
       //OnSessionFinished(success, reason);

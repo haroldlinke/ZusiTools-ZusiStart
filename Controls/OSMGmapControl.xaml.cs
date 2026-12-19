@@ -1,4 +1,5 @@
-﻿//using ZusiMeter.Data;
+﻿// OSMGmapControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+//using ZusiMeter.Data;
 using GMap.NET;
 using GMap.NET.MapProviders;
 using GMap.NET.WindowsPresentation;
@@ -41,7 +42,7 @@ namespace ZusiStart.Controls
     public static readonly DependencyProperty gmapProperty =
       DependencyProperty.Register(nameof(gmap), typeof(GMapControl), typeof(OSMGmapControl), new PropertyMetadata(null));
 
-    private bool mapinitialized = false;
+    //private bool mapinitialized = false; // 8.8.6-osm.168
 
     public GMapControl gmap
     {
@@ -54,7 +55,7 @@ namespace ZusiStart.Controls
     public OSMGmapControl()
     {
       InitializeComponent();
-      mapinitialized = false;
+      //mapinitialized = false; // 8.8.6-osm.168
       //DefaultTitel = this.Title;
       DataManager.Instance.osmGmapControl = this;
       gmap = new GMapControl();
@@ -65,7 +66,7 @@ namespace ZusiStart.Controls
     {
       try
       {
-        mapinitialized = true;
+        //mapinitialized = true; // 8.8.6-osm.168
         GMapProvider.UserAgent = "ZusiStart (contact: support@zusi-tools.hlinke.de)";
         gmap.MapProvider = GMap.NET.MapProviders.GMapProviders.OpenStreetMap;
         gmap.Position = new PointLatLng(50.0, 8.0); // Startposition

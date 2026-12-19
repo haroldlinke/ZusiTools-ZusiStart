@@ -1,4 +1,5 @@
-﻿// TimeTableInfoControl2.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// TimeTableInfoControl2.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// TimeTableInfoControl2.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Sovoma.WPF;// Utilities;
 using Sovoma;
@@ -50,7 +51,7 @@ namespace ZusiStart.Controls
 
 
     //private static readonly OverhangData _defaultOverhangData = new(0, 0);
-    private BitmapImage _nopic;
+    //private BitmapImage _nopic; // 8.8.6-osm.168
     //private Dictionary<string, OverhangData> _overhangData = new Dictionary<string, OverhangData>();
 
     //---------------------------------------------------------------------
@@ -566,7 +567,7 @@ namespace ZusiStart.Controls
 
       Grid grd1 = new();
       //Grid smallgrd1 = new();
-      string filename = "";
+      //string filename = ""; // 8.8.6-osm.168
       bool zugrichtung_von_links_nach_rechts = true;
 
       BitmapImage imagesource = pictureManager.AssembleTrain(zug, dummywindow, zugrichtung_von_links_nach_rechts);

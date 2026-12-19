@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.143 (2026-12-16) - neu: Fahrtenschreiber-Aufzeichnungen von Zusi (*.result.xml) in den Bildfahrplan laden
+﻿// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.169 (2026-12-18) - Zuordnung der km ab der Start-Betriebsstelle entlang des gefahrenen Weges (FahrtWeg)
+// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.143 (2026-12-16) - neu: Fahrtenschreiber-Aufzeichnungen von Zusi (*.result.xml) in den Bildfahrplan laden
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,8 +24,10 @@ namespace ZusiStart.Controls
       public string Datei; // 8.8.6-osm.143
       public string Zugnummer; // 8.8.6-osm.143
       public Zug Zug; // 8.8.6-osm.143
-      public readonly List<(DateTime Zeit, double Km)> Punkte = new List<(DateTime, double)>(); // 8.8.6-osm.143
-      public readonly List<(DateTime Zeit, double Km, string Text)> Ereignisse = new List<(DateTime, double, string)>(); // Halte und Meldungen // 8.8.6-osm.143
+      //public readonly List<(DateTime Zeit, double Km)> Punkte = new List<(DateTime, double)>(); // 8.8.6-osm.143 // 8.8.6-osm.169
+      //public readonly List<(DateTime Zeit, double Km, string Text)> Ereignisse = new List<(DateTime, double, string)>(); // Halte und Meldungen // 8.8.6-osm.143 // 8.8.6-osm.169
+      public readonly List<(DateTime Zeit, double Km, double Weg)> Punkte = new List<(DateTime, double, double)>(); // Weg in m // 8.8.6-osm.169
+      public readonly List<(DateTime Zeit, double Km, double Weg, string Text)> Ereignisse = new List<(DateTime, double, double, string)>(); // Halte und Meldungen // 8.8.6-osm.169
     }
 
     private readonly List<FsAufzeichnung> _fsAufzeichnungen = new List<FsAufzeichnung>(); // 8.8.6-osm.143
@@ -242,6 +245,7 @@ namespace ZusiStart.Controls
         return null; // 8.8.6-osm.143
       var a = new FsAufzeichnung { Datei = datei, Zugnummer = (string)res.Attribute("Zugnummer") ?? DateiZugnummer(datei) }; // 8.8.6-osm.143
       double letzterKm = double.NaN; // 8.8.6-osm.143
+      double letzterWeg = double.NaN; // 8.8.6-osm.169
       var sollAb = new Dictionary<string, TimeSpan?>(); // Abfahrt je Station aus der Ankunftsmeldung // 8.8.6-osm.143
       foreach (var fe in res.Elements("FahrtEintrag")) // 8.8.6-osm.143
       {
@@ -252,28 +256,35 @@ namespace ZusiStart.Controls
         string typ = (string)fe.Attribute("FahrtTyp"); // 8.8.6-osm.143
         string text = (string)fe.Attribute("FahrtText") ?? ""; // 8.8.6-osm.143
         if (!double.IsNaN(km) && weg != -1) // 8.8.6-osm.143
+        { // 8.8.6-osm.169
           letzterKm = km; // 8.8.6-osm.143
+          letzterWeg = weg; // 8.8.6-osm.169
+        } // 8.8.6-osm.169
         switch (typ) // 8.8.6-osm.143
         {
           case null: // Messpunkt // 8.8.6-osm.143
             if (!double.IsNaN(km)) // 8.8.6-osm.143
-              a.Punkte.Add((zeit.Value, km)); // 8.8.6-osm.143
+              //a.Punkte.Add((zeit.Value, km)); // 8.8.6-osm.143 // 8.8.6-osm.169
+              a.Punkte.Add((zeit.Value, km, weg)); // 8.8.6-osm.169
             break; // 8.8.6-osm.143
           case "2": // Halt // 8.8.6-osm.143
             if (weg != -1) // Ankunft mit Ort und Soll-Zeiten // 8.8.6-osm.143
             {
               sollAb[text] = OleZeit(fe, "FahrtFplAbf"); // 8.8.6-osm.143
-              a.Ereignisse.Add((zeit.Value, letzterKm, $"{text} an {zeit.Value:HH:mm:ss}{Abweichung(zeit.Value.TimeOfDay, OleZeit(fe, "FahrtFplAnk"))}")); // 8.8.6-osm.143
+              //a.Ereignisse.Add((zeit.Value, letzterKm, $"{text} an {zeit.Value:HH:mm:ss}{Abweichung(zeit.Value.TimeOfDay, OleZeit(fe, "FahrtFplAnk"))}")); // 8.8.6-osm.143 // 8.8.6-osm.169
+              a.Ereignisse.Add((zeit.Value, letzterKm, letzterWeg, $"{text} an {zeit.Value:HH:mm:ss}{Abweichung(zeit.Value.TimeOfDay, OleZeit(fe, "FahrtFplAnk"))}")); // 8.8.6-osm.169
             }
             else // Abfahrt // 8.8.6-osm.143
             {
               sollAb.TryGetValue(text, out TimeSpan? ab); // 8.8.6-osm.143
-              a.Ereignisse.Add((zeit.Value, letzterKm, $"{text} ab {zeit.Value:HH:mm:ss}{Abweichung(zeit.Value.TimeOfDay, ab)}")); // 8.8.6-osm.143
+              //a.Ereignisse.Add((zeit.Value, letzterKm, $"{text} ab {zeit.Value:HH:mm:ss}{Abweichung(zeit.Value.TimeOfDay, ab)}")); // 8.8.6-osm.143 // 8.8.6-osm.169
+              a.Ereignisse.Add((zeit.Value, letzterKm, letzterWeg, $"{text} ab {zeit.Value:HH:mm:ss}{Abweichung(zeit.Value.TimeOfDay, ab)}")); // 8.8.6-osm.169
             }
             break; // 8.8.6-osm.143
           case "4": // Meldung, z. B. "Starker Anhalteruck" // 8.8.6-osm.143
             if (!string.IsNullOrWhiteSpace(text)) // 8.8.6-osm.143
-              a.Ereignisse.Add((zeit.Value, letzterKm, $"{zeit.Value:HH:mm:ss} {text}")); // 8.8.6-osm.143
+              //a.Ereignisse.Add((zeit.Value, letzterKm, $"{zeit.Value:HH:mm:ss} {text}")); // 8.8.6-osm.143 // 8.8.6-osm.169
+              a.Ereignisse.Add((zeit.Value, letzterKm, letzterWeg, $"{zeit.Value:HH:mm:ss} {text}")); // 8.8.6-osm.169
             break; // 8.8.6-osm.143
         }
       }
@@ -301,10 +312,12 @@ namespace ZusiStart.Controls
         string name = a.Zug != null ? ZugAnzeigeName(a.Zug) : a.Zugnummer; // 8.8.6-osm.143
         string tipp = $"Aufzeichnung {name}\n{a.Punkte[0].Zeit:HH:mm:ss} bis {a.Punkte[a.Punkte.Count - 1].Zeit:HH:mm:ss}\n{System.IO.Path.GetFileName(a.Datei)}"; // 8.8.6-osm.143
         double vorher = double.NaN; // 8.8.6-osm.143
+        var anker = new FsAnker(); // ab der Start-Betriebsstelle des aufgezeichneten Zuges dem Weg folgen // 8.8.6-osm.169
         Polyline linie = null; // 8.8.6-osm.143
         foreach (var p in a.Punkte) // 8.8.6-osm.143
         {
-          Point? pt = AufzeichnungsPunkt(p.Zeit, p.Km, ref vorher); // 8.8.6-osm.143
+          //Point? pt = AufzeichnungsPunkt(p.Zeit, p.Km, ref vorher); // 8.8.6-osm.143 // 8.8.6-osm.169
+          Point? pt = AufzeichnungsPunkt(p.Zeit, p.Km, p.Weg, a.Zug, ref anker, ref vorher); // 8.8.6-osm.169
           if (pt == null) // ausserhalb der Strecke: Linie unterbrechen // 8.8.6-osm.143
           {
             linie = null; // 8.8.6-osm.143
@@ -320,9 +333,11 @@ namespace ZusiStart.Controls
           linie.Points.Add(pt.Value); // 8.8.6-osm.143
         }
         vorher = double.NaN; // 8.8.6-osm.143
+        anker = new FsAnker(); // 8.8.6-osm.169
         foreach (var ev in a.Ereignisse) // 8.8.6-osm.143
         {
-          Point? pt = AufzeichnungsPunkt(ev.Zeit, ev.Km, ref vorher); // 8.8.6-osm.143
+          //Point? pt = AufzeichnungsPunkt(ev.Zeit, ev.Km, ref vorher); // 8.8.6-osm.143 // 8.8.6-osm.169
+          Point? pt = AufzeichnungsPunkt(ev.Zeit, ev.Km, ev.Weg, a.Zug, ref anker, ref vorher); // 8.8.6-osm.169
           if (pt == null) continue; // 8.8.6-osm.143
           double r = Math.Max(3, E.FsAufzeichnung.Breite + 1); // 8.8.6-osm.143
           var punkt = new Ellipse { Width = 2 * r, Height = 2 * r, Fill = farbe, ToolTip = $"{name}: {ev.Text}" }; // 8.8.6-osm.143
@@ -334,9 +349,12 @@ namespace ZusiStart.Controls
       }
     }
 
-    private Point? AufzeichnungsPunkt(DateTime zeit, double km, ref double vorher) // 8.8.6-osm.143
+    //private Point? AufzeichnungsPunkt(DateTime zeit, double km, ref double vorher) // 8.8.6-osm.143 // 8.8.6-osm.169
+    private Point? AufzeichnungsPunkt(DateTime zeit, double km, double weg, Zug zug, ref FsAnker anker, ref double vorher) // 8.8.6-osm.169
     {
-      double s = StreckeAusKm(_fsProfil, km, vorher); // 8.8.6-osm.143
+      //double s = StreckeAusKm(_fsProfil, km, vorher); // 8.8.6-osm.143 // 8.8.6-osm.169
+      double v = vorher; // 8.8.6-osm.169
+      double s = FsZuordnen(_fsProfil, km, weg, ref anker, zug, () => StreckeAusKm(_fsProfil, km, v)); // 8.8.6-osm.169
       if (double.IsNaN(s)) return null; // 8.8.6-osm.143
       vorher = s; // 8.8.6-osm.143
       double x = XAusStrecke(s); // 8.8.6-osm.143

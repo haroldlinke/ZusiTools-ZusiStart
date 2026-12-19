@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
+﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
+// MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
 // MainWindow.xaml.cs - Version: 8.8.6-osm.125 (2026-12-10) - Reiter ZusiMeter/ZusiMeterApp springen beim Anklicken nicht heraus (MainWindow.ReiterSchutz.cs)
@@ -49,12 +50,12 @@ using Sovoma.WPF;
 using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.ComponentModel;
+//using System.ComponentModel; // 8.8.6-osm.168 doppelt
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
-using System.IO;
+//using System.IO; // 8.8.6-osm.168 doppelt
 using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
 using System.Security.Policy;
@@ -164,7 +165,7 @@ namespace ZusiStart
     //private WebView_Window _webViewWindow_ZSK;
     //private readonly Simulator _simulator = new Simulator();
     private readonly Fahrpult _fahrpult = new();
-    private int _activetab = 1;
+    //private int _activetab = 1; // 8.8.6-osm.168
     private GMapMarker marker;
     //private OverlayWindow overlay;
     private readonly ConcurrentQueue<EventArgs> _dataQueue = new ConcurrentQueue<EventArgs>();
@@ -182,7 +183,7 @@ namespace ZusiStart
     double _drehwinkel_z = 0;
     string _zugDatei = "";
 
-    TabViewModel _oeril_sk_tab;
+    //TabViewModel _oeril_sk_tab; // 8.8.6-osm.168
 
     public static CoreWebView2Environment SharedEnvironment;
 
@@ -1194,7 +1195,8 @@ namespace ZusiStart
         DataManager.Instance.optionsDlg_window.Owner = (System.Windows.Window)this;
         DataManager.Instance.optionsDlg_window.ShowDialog();
       }
-      catch (Exception ex)
+      //catch (Exception ex) // 8.8.6-osm.168
+      catch (Exception) // 8.8.6-osm.168
       {
         DataManager.Instance.optionsDlg_window = new OptionsDlg();
         DataManager.Instance.optionsDlg_window.Owner = (System.Windows.Window)this;
@@ -2127,9 +2129,9 @@ namespace ZusiStart
     private bool? ZusiTCPServerenabled()
     {
       _log.Debug("Checking if Zusi TCP Server is enabled in registry");
-      bool flag_error = false;
-      bool flag_zusiSteamkey_found = false;
-      bool flag_Zusikey_found = false;
+      //bool flag_error = false; // 8.8.6-osm.168 unbenutzt
+      //bool flag_zusiSteamkey_found = false; // 8.8.6-osm.168 unbenutzt
+      //bool flag_Zusikey_found = false; // 8.8.6-osm.168 unbenutzt
       string zusikeyval = "Software\\Zusi3\\Fahrsim\\Einstellungen";
       string zusiSteamkeyval = "Software\\Zusi3\\FahrsimSteam\\Einstellungen";
       RegistryKey registryKey = null;
@@ -2140,7 +2142,7 @@ namespace ZusiStart
         using (Registry.CurrentUser.OpenSubKey(zusikeyval, writable: true))
         {
           _log.Info("ZusiTCPServerenabled key " + zusikeyval + " found");
-          flag_Zusikey_found = true;
+          //flag_Zusikey_found = true; // 8.8.6-osm.168 unbenutzt
           registryKey = Registry.CurrentUser.OpenSubKey(zusikeyval, writable: true);
           if (registryKey != null)
           {
@@ -2152,7 +2154,7 @@ namespace ZusiStart
       }
       catch
       {
-        flag_Zusikey_found = false;
+        //flag_Zusikey_found = false; // 8.8.6-osm.168 unbenutzt
         _log.Info("ZusiTCPServerenabled key " + zusikeyval + " Not found");
       }
 
@@ -2163,7 +2165,7 @@ namespace ZusiStart
           using (Registry.CurrentUser.OpenSubKey(zusiSteamkeyval, writable: true))
           {
             _log.Info("ZusiTCPServerenabled key " + zusikeyval + " found");
-            flag_zusiSteamkey_found = true;
+            //flag_zusiSteamkey_found = true; // 8.8.6-osm.168 unbenutzt
             registryKey_Steam = Registry.CurrentUser.OpenSubKey(zusiSteamkeyval, writable: true);
             if (registryKey_Steam != null)
             {
@@ -2175,7 +2177,7 @@ namespace ZusiStart
         }
         catch
         {
-          flag_zusiSteamkey_found = false;
+          //flag_zusiSteamkey_found = false; // 8.8.6-osm.168 unbenutzt
           _log.Info("ZusiTCPServerenabled key " + zusiSteamkeyval + " Not found");
         }
       }
@@ -2200,10 +2202,10 @@ namespace ZusiStart
             break;
           case MessageBoxResult.No:
             return false;
-            break;
+            //break; // 8.8.6-osm.168
           case MessageBoxResult.Cancel:
             return null;
-            break;
+            //break; // 8.8.6-osm.168
         }
         return null;
       }
@@ -4130,10 +4132,10 @@ setTimeout(() => {
       what.BeginAnimation(OpacityProperty, da);
     }
 
-    GridLength gridLengthLeftColumn;
-    GridLength gridLengthRightColumn;
-    GridLength gridLengthTopRow;
-    GridLength gridLengthBottomRow;
+    //GridLength gridLengthLeftColumn; // 8.8.6-osm.168
+    //GridLength gridLengthRightColumn; // 8.8.6-osm.168
+    //GridLength gridLengthTopRow; // 8.8.6-osm.168
+    //GridLength gridLengthBottomRow; // 8.8.6-osm.168
 
     private List<string>? m_reiterVorZugfahrt = null; // 8.8.6-osm.134: aktive Reiter vor dem Wechsel ins Zugfahrt-Layout
     private bool m_zugfahrtLayoutAktiv = false; // 8.8.6-osm.131: waehrend der Zugfahrt ist Infofenster/eigenes Layout geladen
@@ -4435,7 +4437,7 @@ setTimeout(() => {
 
         TimeTableGroup? selectedItem2 = listBox.SelectedItem as TimeTableGroup;
         TimeTableRelation? selectedItem = listBox.SelectedItem as TimeTableRelation;
-        TimeTable selectedTT;
+        //TimeTable selectedTT; // 8.8.6-osm.168 unbenutzt
         _log.Debug("Selected item: " + (selectedItem != null ? selectedItem.TimeTable.Name : "null") + ", Selected group: " + (selectedItem2 != null ? selectedItem2.GroupID : "null"));
 
         DataManager.SearchVehicleGroupValue = null;

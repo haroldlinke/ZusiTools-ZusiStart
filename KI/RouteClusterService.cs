@@ -1,9 +1,10 @@
-﻿// RouteClusterService.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// RouteClusterService.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven
+// RouteClusterService.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
-using System.Collections.Generic;
+//using System.Collections.Generic; // 8.8.6-osm.168 doppelt
 using System.IO;
 using System.Linq;
 using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109

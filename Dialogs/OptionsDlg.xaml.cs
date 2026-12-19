@@ -1,4 +1,5 @@
-﻿// OptionsDlg.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken"
+﻿// OptionsDlg.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// OptionsDlg.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken"
 // OptionsDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.IO;
@@ -334,7 +335,7 @@ namespace ZusiStart.Dialogs
         ComboBox_BuchfahrplanLayout.Items.Clear();
         ComboBox_BuchfahrplanLayout.Items.Add("Automatisch aus TRN-Datei");
 
-        ZusiKlassenLib.DataPathType _dataPath = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109
+        //ZusiKlassenLib.DataPathType _dataPath = ZusiKlassenLib.DataPathType.Unknown; // 8.8.6-osm.109 // 8.8.6-osm.168
         _log.Debug("Lade Buchfahrplanlayouts aus NativeStandards.csv");
         string nativestandards_csv_file = ZusiKlassenLib.Zusi.ZusiPath + @"_InstSetup\lib\timetable\lib\NativeStandards.csv"; // 8.8.6-osm.109
 

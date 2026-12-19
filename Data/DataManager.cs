@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
+﻿// DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// DataManager.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // DataManager.cs - Version: 8.8.6-osm.132 (2026-12-15) - Reiter "Suchformular" nur beim Programmstart einhaengen (nicht mehr beim Infofenster-Layout der Zugfahrt); Standard-Layouts enthalten ihn jetzt
 // DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
 // DataManager.cs - Version: 8.8.6-osm.130 (2026-12-13) - nach dem Start alle Fenster sichtbar, Reiter Fahrplangruppen und Information ausgewaehlt; Reiter "Suchformular" fehlt in den Layouts - wird neben "Fahrzeugsuche" eingehaengt
@@ -1409,7 +1410,7 @@ namespace ZusiStart.Data
     //---------------------------------------------------------------------
     private void OnSelectedReplacementTrainChanged(TrainItem value)
     {
-      int saving = 0;
+      //int saving = 0; // 8.8.6-osm.168
 
       if (value != null)
       {
@@ -1456,7 +1457,7 @@ namespace ZusiStart.Data
     private void OnCurrentTrainItemChanged(TrainItem value)
     {
       _log.Debug("OnCurrentTrainItemChanged instance method called with value=" + (value != null ? (value.Zug.Gattung + value.Zug.Nummer) : "null"));
-      int saving = 0;
+      //int saving = 0; // 8.8.6-osm.168
 
       if (value != null)
       {
@@ -2198,7 +2199,7 @@ namespace ZusiStart.Data
 
 
 
-      FoundTimeTableViewModel vm = null;
+      //FoundTimeTableViewModel vm = null; // 8.8.6-osm.168
 
       string n = number.Replace(" ", "").Trim().ToLower();
       var trains = _allTrains.Where(z =>
@@ -2240,7 +2241,7 @@ namespace ZusiStart.Data
 
 
 
-      bool show_decotrains = true; // IsDecoTrainsAllowed;
+      //bool show_decotrains = true; // IsDecoTrainsAllowed; // 8.8.6-osm.168
 
       if (number.StartsWith("BR") && number.Length > 3) // Suche nach Baureihe
       {
@@ -3549,10 +3550,12 @@ Keine Erklärungen außerhalb des JSON.
       //  LoadVehicleDataAsync2();
       //}
 
+#pragma warning disable CS0162 // 8.8.6-osm.168: absichtlich abgeschalteter Code (Warnung "Unerreichbarer Code" unterdrueckt)
       if (false) // continue with KI-data, if not switched off
       {
         _ki = new ZusiLocalKiEngine();
       }
+#pragma warning restore CS0162 // 8.8.6-osm.168
 
       //_waitTimeTables.Set();
     }
@@ -4238,7 +4241,7 @@ Keine Erklärungen außerhalb des JSON.
     public IEnumerable<VehicleContainer> FilterVehicles()
     {
       _log.Debug("FilterVehicles called");
-      int Fahrzeug_num = 0;
+      //int Fahrzeug_num = 0; // 8.8.6-osm.168
       // 8.8.4-osm.24: Filter in PasstZumLokFilter ausgelagert (auch fuer ErzeugeLoklisteAsync)
       // Filterwerte wie bisher erst beim Durchlaufen lesen (Aufruf kann ausserhalb des UI-Threads erfolgen)
       return _allVehicles.Where(vg => PasstZumLokFilter(vg, TractionKind, TrainKind, Epoche, TrainkindDeco))
@@ -4904,6 +4907,7 @@ Keine Erklärungen außerhalb des JSON.
               dtp = DataPathType.Unknown;
               tmpZug.BuchfahrplanRohDatei.Dateiname = Zusi.GetRelativePathOf(p, ref dtp);
 
+#pragma warning disable CS0162 // 8.8.6-osm.168: absichtlich abgeschalteter Code (Warnung "Unerreichbarer Code" unterdrueckt)
               if (true) //(zd == null)
               {
                 System.IO.File.Copy(zug.BuchfahrplanRohDatei.FullPath, p, true);
@@ -4929,6 +4933,7 @@ Keine Erklärungen außerhalb des JSON.
                 sw.Write(content);
                 sw.Flush();
               }
+#pragma warning restore CS0162 // 8.8.6-osm.168
             }
 
 
@@ -5401,7 +5406,8 @@ Keine Erklärungen außerhalb des JSON.
         if (ex.InnerException != null)
         {
           _log.Fatal("Inner Exception:");
-          _log.Fatal(ex.InnerException.ToString);
+          //_log.Fatal(ex.InnerException.ToString); // 8.8.6-osm.168
+          _log.Fatal(ex.InnerException.ToString()); // 8.8.6-osm.168
           _log.Fatal(ex.InnerException.StackTrace);
         }
       }
@@ -5715,7 +5721,7 @@ Keine Erklärungen außerhalb des JSON.
       _log.Debug("BuildTempTimeTable3 called for Selected_Train=" + (Selected_Train != null ? Selected_Train.Nummer : "null") + " and timeTable=" + (timeTable != null ? timeTable.Name : "null"));
 
       string result = null;
-      DateTime? newStartTime = null;
+      //DateTime? newStartTime = null; // 8.8.6-osm.168
       _log.Debug(string.Format("BuildTempTimeTable3 for Train: {0} gestartet", Selected_Train.ToString()));
       // create temporary timetable folder
       string tmpBaseFolder = "";
@@ -5977,6 +5983,7 @@ Keine Erklärungen außerhalb des JSON.
     {
       try
       {
+#pragma warning disable CS0162 // 8.8.6-osm.168: absichtlich abgeschalteter Code (Warnung "Unerreichbarer Code" unterdrueckt)
         if (true)
         {
           show_gleisbelegung2(station);
@@ -6028,7 +6035,8 @@ Keine Erklärungen außerhalb des JSON.
           if (ex.InnerException != null)
           {
             _log.Fatal("Inner Exception:");
-            _log.Fatal(ex.InnerException.ToString);
+            //_log.Fatal(ex.InnerException.ToString); // 8.8.6-osm.168
+            _log.Fatal(ex.InnerException.ToString()); // 8.8.6-osm.168
             _log.Fatal(ex.InnerException.StackTrace);
           }
         }
@@ -6103,6 +6111,7 @@ Keine Erklärungen außerhalb des JSON.
       {
         _log.Error(string.Format("BuildTempTimeTable: \nERROR {0} ", ex.ToString()));
       }
+#pragma warning restore CS0162 // 8.8.6-osm.168
     }
 
     public void show_gleisbelegung2(string station)

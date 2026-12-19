@@ -1,4 +1,5 @@
-﻿// TimeTableInfoControl.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// TimeTableInfoControl.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// TimeTableInfoControl.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Microsoft.VisualBasic.ApplicationServices;
 using Microsoft.VisualBasic.Logging;
@@ -57,7 +58,7 @@ namespace ZusiStart.Controls
 
 
     //private static readonly OverhangData _defaultOverhangData = new(0, 0);
-    private BitmapImage _nopic;
+    //private BitmapImage _nopic; // 8.8.6-osm.168
     //private Dictionary<string, OverhangData> _overhangData = new Dictionary<string, OverhangData>();
 
     //---------------------------------------------------------------------
@@ -413,6 +414,7 @@ namespace ZusiStart.Controls
            * Test creating Streckenelementliste from Zug
            * ************************************************/
 
+#pragma warning disable CS0162 // 8.8.6-osm.168: absichtlich abgeschalteter Code (Warnung "Unerreichbarer Code" unterdrueckt)
           if (false)
           {
             string selectedTrainfile = zug.GetDocument().Filename;
@@ -437,6 +439,7 @@ namespace ZusiStart.Controls
               DataManager.Instance.usedStreckenElemente = selectedzug.getStreckenElemente(lFr.Fdl2);
             }
           }
+#pragma warning restore CS0162 // 8.8.6-osm.168
 
 
 
@@ -889,7 +892,7 @@ namespace ZusiStart.Controls
 
       Grid grd1 = new();
       Grid smallgrd1 = new();
-      string filename = "";
+      //string filename = ""; // 8.8.6-osm.168
       bool zugrichtung_von_links_nach_rechts = true;
 
       ZugReihung zr = new(zug);

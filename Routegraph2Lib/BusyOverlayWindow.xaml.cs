@@ -1,4 +1,5 @@
-﻿// BusyOverlayWindow.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+﻿// BusyOverlayWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: PropertyChanged nullable
+// BusyOverlayWindow.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // BusyOverlayWindow.xaml.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
 using System;
 using System.Collections.Generic;
@@ -46,7 +47,8 @@ namespace Z8Routegraph2n
       DataContext = this; // Bind to self
     }
 
-    public event PropertyChangedEventHandler PropertyChanged;
+    //public event PropertyChangedEventHandler PropertyChanged; // 8.8.6-osm.168
+    public event PropertyChangedEventHandler? PropertyChanged; // 8.8.6-osm.168
     protected void OnPropertyChanged(string propertyName)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
   }

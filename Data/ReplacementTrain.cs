@@ -1,4 +1,5 @@
-﻿// ReplacementTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// ReplacementTrain.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// ReplacementTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using Sovoma;
 using System;
 using System.Collections.Generic;
@@ -42,7 +43,7 @@ namespace ZusiStart.Data
   public class ReplacementTrain : DependencyObject
   {
    
-    private readonly bool _assignVariant;
+    //private readonly bool _assignVariant; // 8.8.6-osm.168
     private bool _dirty;
     private readonly bool _ignoreChanges;
     private readonly FahrzeugVarianten _fzgvar = null;
@@ -109,7 +110,7 @@ namespace ZusiStart.Data
     public ReplacementTrain()
     {
       Name = "<unbenannt>";
-      _assignVariant = true;
+      //_assignVariant = true; // 8.8.6-osm.168
       _dirty = true;
     }
 
@@ -128,7 +129,7 @@ namespace ZusiStart.Data
       }
       VehicleTFile = vehicleFile;
 
-      _assignVariant = true;
+      //_assignVariant = true; // 8.8.6-osm.168
       _dirty = false;
     }
 
@@ -143,7 +144,7 @@ namespace ZusiStart.Data
       }
       VehicleTFile = vehicleFile;
 
-      _assignVariant = true;
+      //_assignVariant = true; // 8.8.6-osm.168
       _dirty = false;
     }
 
@@ -163,7 +164,7 @@ namespace ZusiStart.Data
         //SelectedVariant = source.SelectedVariant;
         VehicleTFile = source.VehicleTFile;
 
-        _assignVariant = true;
+        //_assignVariant = true; // 8.8.6-osm.168
         _dirty = false;
       }
       finally

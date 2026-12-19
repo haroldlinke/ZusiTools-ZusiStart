@@ -1,4 +1,5 @@
-﻿// Startup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// Startup.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
+// Startup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // Startup.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
 using IWshRuntimeLibrary; // Make sure to add the reference
 using log4net;
@@ -22,7 +23,7 @@ using ZusiKlassenLib; // 8.8.6-osm.109
 using ZusiKlassenLib.Fahrplan; // 8.8.6-osm.109
 using ZusiStart.Data;
 using Zusisuplib;
-using System;
+//using System; // 8.8.6-osm.168 doppelt
 using System.Threading;
 using Makaretu;
 
@@ -333,7 +334,8 @@ namespace ZusiStart
           if (ex.InnerException != null)
           {
             _log.Fatal("Inner Exception:");
-            _log.Fatal(ex.InnerException.ToString);
+            //_log.Fatal(ex.InnerException.ToString); // 8.8.6-osm.168
+            _log.Fatal(ex.InnerException.ToString()); // 8.8.6-osm.168
             _log.Fatal(ex.InnerException.StackTrace);
           }
           MessageBox.Show(ex.Message, LocalizationManager.Translate("Dieser Fehler lässt sich nicht gerade biegen"), MessageBoxButton.OK, MessageBoxImage.Error);

@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.166 (2026-12-17) - Strecke aus dem Buchfahrplan: unplausible km-Wechsel nicht mitzaehlen
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke aus dem Buchfahrplan nur bis zum Wendebahnhof
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.160 (2026-12-16) - Stations- und Zeitleiste beim Scrollen fixiert (BildfahrplanControl.Leisten.cs)
@@ -494,12 +495,12 @@ namespace ZusiStart.Controls
     // Zoom / Pan
     // ---------------------------------------------------------
 
-    private double _zoom = 1.0;
+    //private double _zoom = 1.0; // 8.8.6-osm.168
     private const double ZoomMin = 0.2;
     private const double ZoomMax = 5.0;
 
-    private Point _lastPanPoint;
-    private bool _isPanning = false;
+    //private Point _lastPanPoint; // 8.8.6-osm.168
+    //private bool _isPanning = false; // 8.8.6-osm.168
 
     private double _ppm = 2.0; // Pixel pro Minute
     private double PxPerMinuteX = 20.0;
