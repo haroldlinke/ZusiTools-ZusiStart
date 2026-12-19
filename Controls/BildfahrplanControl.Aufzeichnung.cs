@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.169 (2026-12-18) - Zuordnung der km ab der Start-Betriebsstelle entlang des gefahrenen Weges (FahrtWeg)
+﻿// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.174 (2026-12-19) - Aufzeichnung des Bezugszuges ueber den Laufweg zuordnen
+// BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.169 (2026-12-18) - Zuordnung der km ab der Start-Betriebsstelle entlang des gefahrenen Weges (FahrtWeg)
 // BildfahrplanControl.Aufzeichnung.cs - Version: 8.8.6-osm.143 (2026-12-16) - neu: Fahrtenschreiber-Aufzeichnungen von Zusi (*.result.xml) in den Bildfahrplan laden
 using System;
 using System.Collections.Generic;
@@ -354,7 +355,8 @@ namespace ZusiStart.Controls
     {
       //double s = StreckeAusKm(_fsProfil, km, vorher); // 8.8.6-osm.143 // 8.8.6-osm.169
       double v = vorher; // 8.8.6-osm.169
-      double s = FsZuordnen(_fsProfil, km, weg, ref anker, zug, () => StreckeAusKm(_fsProfil, km, v)); // 8.8.6-osm.169
+      //double s = FsZuordnen(_fsProfil, km, weg, ref anker, zug, () => StreckeAusKm(_fsProfil, km, v)); // 8.8.6-osm.169 // 8.8.6-osm.174
+      double s = FsZuordnen(_fsProfil, km, weg, ref anker, zug, () => StreckeAusKm(_fsProfil, km, v), eigenesProfil: IstGleicherZug(zug, SelectedZug)); // 8.8.6-osm.174
       if (double.IsNaN(s)) return null; // 8.8.6-osm.143
       vorher = s; // 8.8.6-osm.143
       double x = XAusStrecke(s); // 8.8.6-osm.143
