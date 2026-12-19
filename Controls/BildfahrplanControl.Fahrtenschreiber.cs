@@ -380,7 +380,8 @@ namespace ZusiStart.Controls
         anker.Halte = Halte(zug).ToList(); // 8.8.6-osm.172
         anker.HaltNr = Math.Max(0, anker.Halte.FindIndex(h => string.Equals(h, start, StringComparison.OrdinalIgnoreCase))); // 8.8.6-osm.172
         anker.Fest = fest; // 8.8.6-osm.172
-        anker.Richtung = fest ? 1 : RichtungAb(profil, anker.Halte, anker.HaltNr, zeile.Strecke, out string naechster); // 8.8.6-osm.172
+        string naechster = null; // 8.8.6-osm.172
+        anker.Richtung = fest ? 1 : RichtungAb(profil, anker.Halte, anker.HaltNr, zeile.Strecke, out naechster); // 8.8.6-osm.172
         _log.Info($"Fahrtenschreiber: Richtung {anker.Richtung:+0;-0;0} ab {start} ({(fest ? "Buchfahrplan des Zuges" : "naechster Halt " + (naechster ?? "-"))})"); // 8.8.6-osm.172
       }
       _log.Info($"Fahrtenschreiber: Startpunkt {zug?.Gattung}{zug?.Nummer} = {start ?? "-"}, Strecke {(zeile != null ? zeile.Strecke.ToString("0.000") : "nicht im Profil")}"); // 8.8.6-osm.169
