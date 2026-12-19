@@ -9,7 +9,7 @@ Neu:
 - Bildfahrplan: Der aktive Zoomregler ist farbig hervorgehoben und lässt sich mit dem Mausrad bewegen; die Beschriftung der Auswahlkästchen ist besser lesbar.
 Korrekturen:
 - Bildfahrplan: Bei Zügen, die unterwegs wenden, erscheint die Strecke nur noch einmal (bis zum Wendebahnhof); Hin- und Rückfahrt sowie Fahrtenschreiber und Aufzeichnungen liegen auf denselben Stationen, und der Fahrtenschreiber berechnet die Verspätung auf der Rückfahrt richtig. Enthält ein Buchfahrplan Hin- und Rückfahrt mit verschiedenen Zugnummern, werden beide Teile ausgewertet.
-- Bildfahrplan: Die Fahrtenschreiber-Linie beginnt an der Startstation des Zuges, auch wenn dieselben Streckenkilometer auf der Strecke ein zweites Mal vorkommen (z. B. Salzkotten - Altenbeken - Warburg); sie springt auch an km-Sprüngen und an Stellen, an denen die km wieder steigen (Altenbeken), nicht mehr auf die andere Seite; die Fahrtrichtung wird an jedem Halt neu bestimmt (auch bei Richtungswechsel), und die Verspätung stimmt von Anfang an.
+- Bildfahrplan: Die Fahrtenschreiber-Linie beginnt an der Startstation des Zuges, auch wenn dieselben Streckenkilometer auf der Strecke ein zweites Mal vorkommen (z. B. Salzkotten - Altenbeken - Warburg); sie springt auch an km-Sprüngen und an Stellen, an denen die km wieder steigen (Altenbeken), nicht mehr auf die andere Seite; für den gefahrenen Zug ergibt sich die Position aus dem gefahrenen Weg, deshalb stimmt sie auch bei Richtungswechseln, und die Verspätung stimmt von Anfang an.
 - Bildfahrplan: Fahrten auf dem Gegengleis verfälschen die Stationsabstände und die Fahrtenschreiber-Linie nicht mehr (welche Buchfahrplanzeilen verwendet werden, ist im Reiter "Experten" einstellbar).
 
 8.8.6.145 - 16.12.2026

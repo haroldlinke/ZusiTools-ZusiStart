@@ -1,4 +1,6 @@
-﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.172 (2026-12-19) - Fahrtrichtung an jedem Halt neu aus dem folgenden Halt bestimmen (Richtungswechsel)
+﻿// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.174 (2026-12-19) - Position des gefahrenen Zuges aus dem Zusi-Weg und dem Laufweg des Buchfahrplans statt aus den km (Richtungswechsel Kassel-Wilhelmshoehe)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.173 (2026-12-19) - Name der km-Zeile hat Vorrang (Kassel Hbf hiess "ZBF A 78", Startanker fehlte)
+// BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.172 (2026-12-19) - Fahrtrichtung an jedem Halt neu aus dem folgenden Halt bestimmen (Richtungswechsel)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.171 (2026-12-19) - Fahrtrichtung im Bildfahrplan aus dem naechsten Halt (Wende der km in Altenbeken)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.170 (2026-12-18) - km im Bereich eines km-Sprungs zuordnen, kein Springen auf die andere Seite bei kurzen Unstimmigkeiten (Altenbeken)
 // BildfahrplanControl.Fahrtenschreiber.cs - Version: 8.8.6-osm.169 (2026-12-18) - Startpunkt: Zuordnung der km beginnt an der Start-Betriebsstelle und folgt dem gefahrenen Weg (Strecken mit doppelten km)
@@ -39,6 +41,7 @@ namespace ZusiStart.Controls
       public double KmNach; // km nach einem km-Sprung (sonst = Km) // 8.8.6-osm.141
       public double Strecke; // zurueckgelegte km seit der ersten Zeile mit km (wie BaueStreckeAusBuchfahrplan) // 8.8.6-osm.141
       public string Name; // Betriebsstelle dieser Zeile (bzw. der Zeile ohne km direkt davor) // 8.8.6-osm.169
+      public double Laufweg = double.NaN; // Laufweg ab Zugstart in m (FplLaufweg, ueber Folgeteile fortlaufend) // 8.8.6-osm.174
       public bool Luecke; // unplausibler km-Wechsel zur Zeile davor (z. B. erste Zeile km -0,013, dann 173): Abschnitt nicht verwenden // 8.8.6-osm.166
       public TimeSpan? Ankunft; // Tageszeit // 8.8.6-osm.141
       public TimeSpan? Abfahrt; // Tageszeit // 8.8.6-osm.141
@@ -176,11 +179,22 @@ namespace ZusiStart.Controls
         int ohneRgl = 0, ohneKm = 0; // Diagnose // 8.8.6-osm.165
         var zeitZeilen = new List<string>(); // Diagnose // 8.8.6-osm.165
         string nameOhneKm = null; // Betriebsstelle einer Zeile ohne km, gilt fuer die naechste km-Zeile // 8.8.6-osm.169
+        double lwLetzter = double.NaN, lwOffset = 0; // Laufweg fortlaufend machen (Folgeteil beginnt wieder bei 0) // 8.8.6-osm.174
         //foreach (var z in bfp.FplZeilen) // 8.8.6-osm.141 // 8.8.6-osm.167
         foreach (var z in bfp.AlleFplZeilen) // Hin- und Rueckfahrt (zwei Buchfahrplaene in einer Datei) // 8.8.6-osm.167
         {
           if (++nr >= ende) // nach dem Wenden faehrt der Zug dieselbe Strecke zurueck // 8.8.6-osm.161
             break; // 8.8.6-osm.161
+          double lw = z.Laufweg; // 8.8.6-osm.174
+          if (lw <= 0 && !double.IsNaN(lwLetzter)) // fehlender Laufweg (oder Folgeteil bei 0) // 8.8.6-osm.174
+            lw = double.NaN; // 8.8.6-osm.174
+          else // 8.8.6-osm.174
+          {
+            if (!double.IsNaN(lwLetzter) && lw + lwOffset < lwLetzter - 1) // Folgeteil: Laufweg beginnt neu // 8.8.6-osm.174
+              lwOffset = lwLetzter - lw; // 8.8.6-osm.174
+            lw += lwOffset; // 8.8.6-osm.174
+            lwLetzter = lw; // 8.8.6-osm.174
+          }
           if (!RglGglErlaubt(z.RglGgl)) // Gegengleis-Zeilen mit eigenen km auslassen // 8.8.6-osm.150
           {
             ohneRgl++; // 8.8.6-osm.165
@@ -207,7 +221,9 @@ namespace ZusiStart.Controls
             KmNach = kmNach, // 8.8.6-osm.141
             Strecke = strecke, // 8.8.6-osm.141
             Luecke = luecke, // 8.8.6-osm.166
-            Name = nameOhneKm ?? zName, // 8.8.6-osm.169
+            //Name = nameOhneKm ?? zName, // 8.8.6-osm.169 // 8.8.6-osm.173
+            Name = !string.IsNullOrEmpty(zName) ? zName : nameOhneKm, // eigener Name zuerst, sonst der einer Zeile ohne km davor // 8.8.6-osm.173
+            Laufweg = lw, // 8.8.6-osm.174
             Ankunft = z.Ankunft?.Time?.TimeOfDay, // 8.8.6-osm.141
             Abfahrt = z.Abfahrt?.Time?.TimeOfDay, // 8.8.6-osm.141
           });
@@ -411,12 +427,52 @@ namespace ZusiStart.Controls
 
     // km -> Strecke ueber den Anker: den Kandidaten nehmen, der am naechsten an Anker.S + gefahrenem Weg liegt. // 8.8.6-osm.169
     // Liegt keiner nahe genug: am Start (erste 5 km Weg) gilt der Zug als noch nicht auf der Strecke, sonst wie bisher (bisher()). // 8.8.6-osm.169
+    // Position aus dem gefahrenen Weg: Zusi zaehlt den Weg ab Zugstart wie der Laufweg im Buchfahrplan. Damit braucht der // 8.8.6-osm.174
+    // gefahrene Zug keine km (Richtungswechsel, km-Spruenge, doppelte km). NaN ausserhalb des Profils. // 8.8.6-osm.174
+    private static double SAusLaufweg(List<FsProfilZeile> profil, double weg) // 8.8.6-osm.174
+    {
+      if (profil == null || profil.Count < 2 || double.IsNaN(weg)) // 8.8.6-osm.174
+        return double.NaN; // 8.8.6-osm.174
+      FsProfilZeile vor = null; // 8.8.6-osm.174
+      foreach (var p in profil) // 8.8.6-osm.174
+      {
+        if (double.IsNaN(p.Laufweg)) // 8.8.6-osm.174
+          continue; // 8.8.6-osm.174
+        if (p.Laufweg >= weg) // 8.8.6-osm.174
+        {
+          if (vor == null) // vor der ersten Zeile (Zug steht noch vor der Start-Betriebsstelle) // 8.8.6-osm.174
+            return weg >= p.Laufweg - 400 ? p.Strecke : double.NaN; // 8.8.6-osm.174
+          double d = p.Laufweg - vor.Laufweg; // 8.8.6-osm.174
+          double f = d <= 0 ? 0 : (weg - vor.Laufweg) / d; // 8.8.6-osm.174
+          return vor.Strecke + (p.Strecke - vor.Strecke) * f; // 8.8.6-osm.174
+        }
+        vor = p; // 8.8.6-osm.174
+      }
+      return vor != null && weg <= vor.Laufweg + 400 ? vor.Strecke : double.NaN; // hinter der letzten Zeile (Wendezug: Strecke des Bildfahrplans endet am Wendebahnhof) // 8.8.6-osm.174
+    }
+
     //private static double FsZuordnen(List<FsProfilZeile> profil, double km, double weg, ref FsAnker anker, Zug zug, Func<double> bisher) // 8.8.6-osm.169 // 8.8.6-osm.172
-    private static double FsZuordnen(List<FsProfilZeile> profil, double km, double weg, ref FsAnker anker, Zug zug, Func<double> bisher, bool fest = false) // 8.8.6-osm.172
+    //private static double FsZuordnen(List<FsProfilZeile> profil, double km, double weg, ref FsAnker anker, Zug zug, Func<double> bisher, bool fest = false) // 8.8.6-osm.172 // 8.8.6-osm.174
+    private static double FsZuordnen(List<FsProfilZeile> profil, double km, double weg, ref FsAnker anker, Zug zug, Func<double> bisher, bool fest = false, bool eigenesProfil = false) // 8.8.6-osm.174
     {
       if (!anker.Init) // 8.8.6-osm.169
         //anker = StartAnker(profil, zug); // 8.8.6-osm.169 // 8.8.6-osm.172
         anker = StartAnker(profil, zug, fest); // 8.8.6-osm.172
+      if (eigenesProfil && !double.IsNaN(weg)) // Profil gehoert zum gefahrenen Zug: Position direkt aus dem Weg // 8.8.6-osm.174
+      {
+        double sw = SAusLaufweg(profil, weg); // 8.8.6-osm.174
+        if (!double.IsNaN(sw)) // 8.8.6-osm.174
+        {
+          double sAlt0 = anker.S; // 8.8.6-osm.174
+          anker.S = sw; // 8.8.6-osm.174
+          anker.Weg = weg; // 8.8.6-osm.174
+          anker.AmStart = false; // 8.8.6-osm.174
+          FsHaltPruefen(profil, anker, sAlt0, sw); // Richtung je Halt fuer den Fall, dass es danach ueber die km weitergeht // 8.8.6-osm.174
+          return sw; // 8.8.6-osm.174
+        }
+        if (anker.AmStart) // vor dem Start noch nicht auf der Strecke // 8.8.6-osm.174
+          return double.NaN; // 8.8.6-osm.174
+      }
       if (double.IsNaN(anker.S) || double.IsNaN(anker.Weg) || double.IsNaN(weg) || double.IsNaN(km)) // ohne Weg oder Start: wie bisher // 8.8.6-osm.169
         return bisher(); // 8.8.6-osm.169
       var kandidaten = KmKandidaten(profil, km); // 8.8.6-osm.169
@@ -658,12 +714,14 @@ namespace ZusiStart.Controls
       // Position aus dem Streckenkilometer: einmal auf der Strecke des Bildfahrplans, einmal im Buchfahrplan des gefahrenen Zuges // 8.8.6-osm.142
       double km = ZusiLiveDaten.StreckenKm; // 8.8.6-osm.142
       //double s = StreckeAusKm(_fsProfil, km, _fsSPlan); // 8.8.6-osm.142 // 8.8.6-osm.169
-      double s = FsZuordnen(_fsProfil, km, weg, ref _fsAnkerPlan, gefahren, () => StreckeAusKm(_fsProfil, km, _fsSPlan)); // ab Start-Betriebsstelle dem Weg folgen // 8.8.6-osm.169
+      //double s = FsZuordnen(_fsProfil, km, weg, ref _fsAnkerPlan, gefahren, () => StreckeAusKm(_fsProfil, km, _fsSPlan)); // ab Start-Betriebsstelle dem Weg folgen // 8.8.6-osm.169 // 8.8.6-osm.174
+      double s = FsZuordnen(_fsProfil, km, weg, ref _fsAnkerPlan, gefahren, () => StreckeAusKm(_fsProfil, km, _fsSPlan), eigenesProfil: IstGleicherZug(gefahren, SelectedZug)); // 8.8.6-osm.174
       if (!double.IsNaN(s)) _fsSPlan = s; // 8.8.6-osm.142
       //double sZug = StreckeAusKm(_fsZugProfil, km, _fsSZug); // 8.8.6-osm.142 // 8.8.6-osm.163
       //double sZug = StreckeImZugfahrplan(km, uhr); // nur vorwaerts im Buchfahrplan (Wendezug: Rueckfahrt hat dieselben km) // 8.8.6-osm.163 // 8.8.6-osm.169
       //double sZug = FsZuordnen(_fsZugProfil, km, weg, ref _fsAnkerZug, gefahren, () => StreckeImZugfahrplan(km, uhr)); // 8.8.6-osm.169 // 8.8.6-osm.172
-      double sZug = FsZuordnen(_fsZugProfil, km, weg, ref _fsAnkerZug, gefahren, () => StreckeImZugfahrplan(km, uhr), fest: true); // im eigenen Buchfahrplan immer vorwaerts // 8.8.6-osm.172
+      //double sZug = FsZuordnen(_fsZugProfil, km, weg, ref _fsAnkerZug, gefahren, () => StreckeImZugfahrplan(km, uhr), fest: true); // im eigenen Buchfahrplan immer vorwaerts // 8.8.6-osm.172 // 8.8.6-osm.174
+      double sZug = FsZuordnen(_fsZugProfil, km, weg, ref _fsAnkerZug, gefahren, () => StreckeImZugfahrplan(km, uhr), fest: true, eigenesProfil: true); // 8.8.6-osm.174
       if (!double.IsNaN(sZug)) _fsSZug = sZug; // 8.8.6-osm.142
 
       bool neuerPunkt = !double.IsNaN(km) && km != 0 && (_fsPunkte.Count == 0 || _fsPunkte[_fsPunkte.Count - 1].Zeit != jetzt); // 8.8.6-osm.142
@@ -789,7 +847,9 @@ namespace ZusiStart.Controls
     private void FsPunktHinzu(DateTime zeit, double km, double weg) // 8.8.6-osm.169
     {
       //double s = StreckeAusKm(_fsProfil, km, _fsSZeichnen); // 8.8.6-osm.142 // 8.8.6-osm.169
-      double s = FsZuordnen(_fsProfil, km, weg, ref _fsAnkerZeichnen, GefahrenerZug(), () => StreckeAusKm(_fsProfil, km, _fsSZeichnen)); // 8.8.6-osm.169
+      //double s = FsZuordnen(_fsProfil, km, weg, ref _fsAnkerZeichnen, GefahrenerZug(), () => StreckeAusKm(_fsProfil, km, _fsSZeichnen)); // 8.8.6-osm.169 // 8.8.6-osm.174
+      Zug gz = GefahrenerZug(); // 8.8.6-osm.174
+      double s = FsZuordnen(_fsProfil, km, weg, ref _fsAnkerZeichnen, gz, () => StreckeAusKm(_fsProfil, km, _fsSZeichnen), eigenesProfil: IstGleicherZug(gz, SelectedZug)); // 8.8.6-osm.174
       if (!double.IsNaN(s)) _fsSZeichnen = s; // 8.8.6-osm.142
       double x = XAusStrecke(s); // 8.8.6-osm.141
       if (double.IsNaN(x) || zeit < _displayStartTime || zeit > _displayEndTime) // 8.8.6-osm.141
