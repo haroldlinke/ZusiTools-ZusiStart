@@ -1,7 +1,8 @@
 ﻿
-8.8.6.179 - 19.12.2026
+8.8.6.180 - 19.12.2026
 Hinweise:
-- Das deutsche Handbuch beschreibt jetzt den Bildfahrplan ausführlich (Menüleiste, Zoom, Strecke aus dem Buchfahrplan, Gleisschemalinie und Bahnhofskästen, Einstellungen, Fahrtenschreiber, Aufzeichnungen laden, Exportieren) sowie den Export im Routegraph.
+- Das deutsche Handbuch beschreibt jetzt den Bildfahrplan ausführlich (Menüleiste, Zoom, Strecke aus dem Buchfahrplan, Gleisschemalinie und Bahnhofskästen, Einstellungen, Fahrtenschreiber, Aufzeichnungen laden, Exportieren) sowie den Export im Routegraph, mit neuen Bildern.
+- Das deutsche Handbuch gibt es jetzt auch als eigene PDF-Datei im Download-Bereich.
 
 Neu:
 - Routegraph: Der neue Menüpunkt "Exportieren" speichert den sichtbaren Ausschnitt als PDF (A4, A3 oder Originalgröße), als SVG oder als PNG- bzw. JPG-Bild (auch in doppelter oder vierfacher Größe). Gleise und Beschriftungen bleiben in PDF und SVG Vektorgrafik und lassen sich beliebig vergrößern; die OpenStreetMap-Karte liegt als Bild dahinter. Maßstabsleiste und Quellenhinweis werden mit ausgegeben.
