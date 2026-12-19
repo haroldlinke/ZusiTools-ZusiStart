@@ -1,5 +1,5 @@
 ﻿
-8.8.6.180 - 19.12.2026
+8.8.7.180 - 19.12.2026
 Hinweise:
 - Das deutsche Handbuch beschreibt jetzt den Bildfahrplan ausführlich (Menüleiste, Zoom, Strecke aus dem Buchfahrplan, Gleisschemalinie und Bahnhofskästen, Einstellungen, Fahrtenschreiber, Aufzeichnungen laden, Exportieren) sowie den Export im Routegraph, mit neuen Bildern.
 - Das deutsche Handbuch gibt es jetzt auch als eigene PDF-Datei im Download-Bereich.

@@ -47,7 +47,7 @@ Projektseite: https://zusi-tools.de/zusistart.html – Quellen: https://github.c
 
 ## Versionsnummern und Markierungen (wichtig)
 
-Aktuelle Version: **8.8.6**, Build-Zähler läuft weiter (8.8.6.101, 8.8.6.102, …; Markierungen `8.8.6-osm.N`). Jede Änderung bekommt die nächste Nummer N.
+Aktuelle Version: **8.8.7**, Build-Zähler läuft weiter (8.8.7.180, 8.8.7.181, …; Markierungen `8.8.7-osm.N`). Jede Änderung bekommt die nächste Nummer N.
 
 1. **`Properties/BuildVersion.cs` bei jeder Änderung hochzählen**: `Text = "8.8.5.N"`, `Datum = "JJJJ-MM-TT"`; die Info und das Log zeigen diese Nummer.
 2. **Versionskopf am Dateianfang** jeder geänderten Datei, neue Zeile **über** den bisherigen (die alten bleiben als Historie):

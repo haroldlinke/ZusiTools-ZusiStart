@@ -1,4 +1,4 @@
-﻿# Release_erstellen.ps1 - Version: 8.8.6-osm.180 (2026-12-19) - deutsches Handbuch (PDF) neben die ZIP in den Download-Ordner legen
+﻿# Release_erstellen.ps1 - Version: 8.8.7-osm.180 (2026-12-19) - deutsches Handbuch (PDF) neben die ZIP in den Download-Ordner legen
 # Release_erstellen.ps1 - Version: 8.8.6-osm.117 (2026-12-09) - pdf.js: Zeichentabellen (cmaps) entfernen
 # Release_erstellen.ps1 - Version: 8.8.5-osm.95 (2026-12-03) - Versionserkennung: auskommentierte Zeilen in BuildVersion.cs ignorieren
 # Release_erstellen.ps1 - Version: 8.8.5-osm.89 (2026-12-02) - Zusi-Installationsdatei ZusiStart_inst_<Version>.za7 erzeugen (Rahmen aus _releases\ZusiStart_inst)
@@ -19,7 +19,7 @@
 #      Programmdateien nach <Za7Ordner>\inst\_Tools\ZusiStart kopieren (vorher leeren) und den ganzen Rahmen
 #      (inst, owndata, data ...) mit 7-Zip packen - wie die bisherigen za7-Dateien: 7z-Format, LZMA, solid, ohne
 #      Exe-Filter. Die za7 landet ebenfalls im Download-Ordner.
-#   7. (8.8.6-osm.180) Deutsches Handbuch help\ZusiStart_Docu_Deutsch.pdf unter festem Namen neben die ZIP in den
+#   7. (8.8.7-osm.180) Deutsches Handbuch help\ZusiStart_Docu_Deutsch.pdf unter festem Namen neben die ZIP in den
 #      Download-Ordner kopieren (bestehende Datei wird ersetzt, damit der Link auf der Webseite gleich bleibt).
 #
 # Aufruf (oder per Doppelklick auf Release_erstellen.bat):
@@ -28,7 +28,7 @@
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -Probelauf      # nur anzeigen, was entfernt wuerde, keine ZIP
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -Version 8.8.4  # anderer Versionsname in der ZIP
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -OhneZa7        # ohne za7-Datei (8.8.5-osm.89)
-#   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -OhneHandbuch   # Handbuch-PDF nicht kopieren (8.8.6-osm.180)
+#   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -OhneHandbuch   # Handbuch-PDF nicht kopieren (8.8.7-osm.180)
 
 param(
   [string]$ProjektOrdner  = $PSScriptRoot,
@@ -41,8 +41,8 @@ param(
   [string]$Za7Ordner      = 'D:\Development\ZUSI-Tools\_releases\ZusiStart_inst\ZusiStart_inst',  # 8.8.5-osm.89 Rahmen der za7
   [string]$SiebenZip      = '',                                              # 8.8.5-osm.89 Pfad zu 7z.exe (leer = suchen)
   [switch]$OhneZa7,                                                          # 8.8.5-osm.89
-  [string[]]$Handbuecher  = @('help\ZusiStart_Docu_Deutsch.pdf'),           # 8.8.6-osm.180 PDF(s) relativ zum Projektordner
-  [switch]$OhneHandbuch,                                                     # 8.8.6-osm.180
+  [string[]]$Handbuecher  = @('help\ZusiStart_Docu_Deutsch.pdf'),           # 8.8.7-osm.180 PDF(s) relativ zum Projektordner
+  [switch]$OhneHandbuch,                                                     # 8.8.7-osm.180
   [switch]$OhneBuild,
   [switch]$Probelauf,
   [switch]$Ueberschreiben
@@ -322,13 +322,13 @@ if ($releasenote) {
   Write-Host "Release-Note: $rnDatei" -ForegroundColor Green
 }
 
-# --- 7. Handbuch-PDF neben die ZIP (8.8.6-osm.180) ---------------------------------
-if (-not $OhneHandbuch) {  # 8.8.6-osm.180
-  foreach ($hb in $Handbuecher) {  # 8.8.6-osm.180
-    $hbQuelle = Join-Path $ProjektOrdner $hb  # 8.8.6-osm.180
-    if (-not (Test-Path -LiteralPath $hbQuelle)) { Write-Host "Handbuch nicht gefunden: $hbQuelle" -ForegroundColor Red; continue }  # 8.8.6-osm.180
-    $hbZiel = Join-Path $DownloadOrdner (Split-Path -Leaf $hbQuelle)  # 8.8.6-osm.180
-    Copy-Item -LiteralPath $hbQuelle -Destination $hbZiel -Force  # 8.8.6-osm.180
-    Write-Host ("Handbuch: {0} ({1}, Stand {2:dd.MM.yyyy HH:mm})" -f $hbZiel, (Groesse (Get-Item -LiteralPath $hbZiel).Length), (Get-Item -LiteralPath $hbQuelle).LastWriteTime) -ForegroundColor Green  # 8.8.6-osm.180
-  }  # 8.8.6-osm.180
-}  # 8.8.6-osm.180
+# --- 7. Handbuch-PDF neben die ZIP (8.8.7-osm.180) ---------------------------------
+if (-not $OhneHandbuch) {  # 8.8.7-osm.180
+  foreach ($hb in $Handbuecher) {  # 8.8.7-osm.180
+    $hbQuelle = Join-Path $ProjektOrdner $hb  # 8.8.7-osm.180
+    if (-not (Test-Path -LiteralPath $hbQuelle)) { Write-Host "Handbuch nicht gefunden: $hbQuelle" -ForegroundColor Red; continue }  # 8.8.7-osm.180
+    $hbZiel = Join-Path $DownloadOrdner (Split-Path -Leaf $hbQuelle)  # 8.8.7-osm.180
+    Copy-Item -LiteralPath $hbQuelle -Destination $hbZiel -Force  # 8.8.7-osm.180
+    Write-Host ("Handbuch: {0} ({1}, Stand {2:dd.MM.yyyy HH:mm})" -f $hbZiel, (Groesse (Get-Item -LiteralPath $hbZiel).Length), (Get-Item -LiteralPath $hbQuelle).LastWriteTime) -ForegroundColor Green  # 8.8.7-osm.180
+  }  # 8.8.7-osm.180
+}  # 8.8.7-osm.180

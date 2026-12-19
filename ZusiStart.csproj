@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.6-osm.168 (2026-12-18) - Nullable-Warnungen abgeschaltet (Nullable annotations) -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.7-osm.180 (2026-12-19) - Version 8.8.7 -->
+<!-- ZusiStart.csproj - Version: 8.8.6-osm.168 (2026-12-18) - Nullable-Warnungen abgeschaltet (Nullable annotations) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.167 (2026-12-17) - ZusiKlassenLib 8.1.1 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.140 (2026-12-16) - ZusiMeterLib 8.1.16 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.133 (2026-12-15) - ZusiMeterLib 8.1.15, ZusiMeterGaugesLib 8.0.8 -->
@@ -42,7 +43,8 @@
     <Authors>Harold Linke</Authors>
     <!--<Version>8.8.4</Version> 8.8.5-osm.88 -->
     <!--<Version>8.8.5</Version> 8.8.6-osm.101 -->
-    <Version>8.8.6</Version>
+    <!--<Version>8.8.6</Version> 8.8.7-osm.180 -->
+    <Version>8.8.7</Version> <!-- 8.8.7-osm.180 -->
     <Title>ZusiStart</Title>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Platforms>AnyCPU;x64</Platforms>
