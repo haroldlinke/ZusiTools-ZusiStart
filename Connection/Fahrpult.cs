@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.7-osm.182 (2026-12-21) - Nach getrennter/gescheiterter Verbindung neuen Verbindungsaufbau zulassen (ZusiStart blieb sonst beim naechsten Zugstart versteckt)
+﻿// Fahrpult.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zusi laeuft, Fahrpult getrennt: Zug merken und nach dem Verbinden starten (vorher erst beim zweiten Klick)
+// Fahrpult.cs - Version: 8.8.7-osm.182 (2026-12-21) - Nach getrennter/gescheiterter Verbindung neuen Verbindungsaufbau zulassen (ZusiStart blieb sonst beim naechsten Zugstart versteckt)
 // Fahrpult.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten fuer den Fahrtenschreiber (Uhrzeit, Geschwindigkeit, Weg, km) anfordern
 // Fahrpult.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
@@ -169,6 +170,11 @@ namespace ZusiStart.Connection
 
         if (_status != 3)
         {
+          lock (_lock) // 8.8.7-osm.183
+          {
+            _pendingTrain = startInfo; // 8.8.7-osm.183: wird in Fahrpult_ClientConnected gestartet
+          }
+          _log.Debug($"Zusi laeuft, Fahrpult nicht verbunden - Zug {startInfo.TrainNumber} wird nach dem Verbinden gestartet"); // 8.8.7-osm.183
           if (!_pendingStart)
           {
             _pendingStart = true;
