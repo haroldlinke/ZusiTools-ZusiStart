@@ -1,7 +1,8 @@
 ﻿
-8.8.7.181 - 21.12.2026
+8.8.7.182 - 21.12.2026
 Korrekturen:
 - Wurde ZusiStart von Zusi aus gestartet, startete nach dem Ende der ersten Fahrt der nächste Zug nicht mehr, sondern ZusiStart erschien sofort wieder.
+- Scheiterte die Verbindung zu Zusi einmal, blieb ZusiStart beim nächsten Zugstart unsichtbar im Hintergrund, ohne dass Zusi startete.
 
 8.8.7.180 - 19.12.2026
 Hinweise:

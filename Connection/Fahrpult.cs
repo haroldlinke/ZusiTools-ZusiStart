@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten fuer den Fahrtenschreiber (Uhrzeit, Geschwindigkeit, Weg, km) anfordern
+﻿// Fahrpult.cs - Version: 8.8.7-osm.182 (2026-12-21) - Nach getrennter/gescheiterter Verbindung neuen Verbindungsaufbau zulassen (ZusiStart blieb sonst beim naechsten Zugstart versteckt)
+// Fahrpult.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten fuer den Fahrtenschreiber (Uhrzeit, Geschwindigkeit, Weg, km) anfordern
 // Fahrpult.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Sovoma;
@@ -287,6 +288,16 @@ namespace ZusiStart.Connection
           _log.Error(ex);
         }
 
+      }
+
+      lock (_lock) // 8.8.7-osm.182
+      {
+        if (_pendingStart || _pendingTrain != null) // 8.8.7-osm.182
+        {
+          _log.Debug($"throttle disconnected - offener Zugstart verworfen ({_pendingTrain?.TrainNumber})"); // 8.8.7-osm.182
+        }
+        _pendingStart = false; // 8.8.7-osm.182: sonst versucht der naechste TryStartTrain keine Verbindung mehr
+        _pendingTrain = null; // 8.8.7-osm.182
       }
 
       Status = 0;
