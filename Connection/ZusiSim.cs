@@ -1,4 +1,5 @@
-﻿using IpcCommLib;
+﻿// ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
+using IpcCommLib;
 using log4net;
 using Sovoma;
 using System;
@@ -43,11 +44,13 @@ namespace ZusiStart.Connection
         private readonly Simulator _sim = new(SimulatorState.Minimized);
         private bool _pendingStart;
         private readonly ThreadSafeVar<Process> _zusi = new();
+        private bool _vorhandenerProzess; // 8.8.7-osm.181: Zusi lief schon, nicht von ZusiStart gestartet
 
         //---------------------------------------------------------------------
         public static ZusiSim Instance => _instance.Value;
         public static bool CanStart => Instance._sim.CanStart;
-        public static bool IsStarted => Instance._zusi.Value != null;
+        //public static bool IsStarted => Instance._zusi.Value != null; // 8.8.7-osm.181
+        public static bool IsStarted => Instance.IsStarted_impl(); // 8.8.7-osm.181
 
         //---------------------------------------------------------------------
         public static event EventHandler Started;
@@ -57,6 +60,32 @@ namespace ZusiStart.Connection
         private ZusiSim()
         {
             _sim.Finished += Sim_Finished;
+        }
+
+        //---------------------------------------------------------------------
+        // 8.8.7-osm.181: Ein gemerkter Zusi-Prozess, der inzwischen beendet ist, zaehlt nicht als gestartet
+        private bool IsStarted_impl()
+        {
+            Process zusi = _zusi.Value;
+            if (zusi == null)
+            {
+                return false;
+            }
+            try
+            {
+                if (!zusi.HasExited)
+                {
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Debug($"Zusi-Prozess: HasExited nicht abfragbar ({ex.Message})");
+                return true;
+            }
+            _log.Info("Zusi-Prozess ist bereits beendet - Zusi wird neu gestartet");
+            _zusi.Value = null;
+            return false;
         }
 
         //---------------------------------------------------------------------
@@ -138,7 +167,31 @@ namespace ZusiStart.Connection
                 _log.Debug("Zusi has been started");
                 Started?.Invoke(this, EventArgs.Empty);
 
-                await Task.Run(() => _sim.WaitFor());
+                //await Task.Run(() => _sim.WaitFor()); // 8.8.7-osm.181
+                Process zusi = _zusi.Value; // 8.8.7-osm.181
+                if (_vorhandenerProzess && zusi != null) // 8.8.7-osm.181: Zusi lief schon (z. B. ZusiStart von Zusi aus gestartet)
+                {
+                    _log.Info($"Zusi lief bereits (Prozess {zusi.Id}) - Ende des Prozesses wird ueberwacht"); // 8.8.7-osm.181
+                    try // 8.8.7-osm.181
+                    {
+                        await zusi.WaitForExitAsync(); // 8.8.7-osm.181
+                    }
+                    catch (Exception ex) // 8.8.7-osm.181
+                    {
+                        _log.Error("Zusi-Prozess kann nicht ueberwacht werden", ex); // 8.8.7-osm.181
+                        return; // 8.8.7-osm.181: IsStarted prueft dann HasExited
+                    }
+                    _log.Debug("vorhandener Zusi-Prozess wurde beendet"); // 8.8.7-osm.181
+                    if (_zusi.Value == zusi) // 8.8.7-osm.181
+                    {
+                        _zusi.Value = null; // 8.8.7-osm.181
+                        Terminated?.Invoke(this, EventArgs.Empty); // 8.8.7-osm.181
+                    }
+                }
+                else // 8.8.7-osm.181
+                {
+                    await Task.Run(() => _sim.WaitFor()); // 8.8.7-osm.181
+                }
             }
         }
 
@@ -147,6 +200,7 @@ namespace ZusiStart.Connection
         {
             int n = 0;
             Process[] processes = Process.GetProcessesByName(_ZusiProcessName);
+            _vorhandenerProzess = processes != null && processes.Length > 0; // 8.8.7-osm.181
             if (processes == null || processes.Length == 0)
             {
                 if (string.IsNullOrEmpty(trainFile))

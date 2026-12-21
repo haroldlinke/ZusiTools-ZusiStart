@@ -1,4 +1,8 @@
 ﻿
+8.8.7.181 - 21.12.2026
+Korrekturen:
+- Wurde ZusiStart von Zusi aus gestartet, startete nach dem Ende der ersten Fahrt der nächste Zug nicht mehr, sondern ZusiStart erschien sofort wieder.
+
 8.8.7.180 - 19.12.2026
 Hinweise:
 - Das deutsche Handbuch beschreibt jetzt den Bildfahrplan ausführlich (Menüleiste, Zoom, Strecke aus dem Buchfahrplan, Gleisschemalinie und Bahnhofskästen, Einstellungen, Fahrtenschreiber, Aufzeichnungen laden, Exportieren) sowie den Export im Routegraph, mit neuen Bildern.
