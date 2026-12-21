@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zusi laeuft, Fahrpult getrennt: Zug merken und nach dem Verbinden starten (vorher erst beim zweiten Klick)
+﻿// Fahrpult.cs - Version: 8.8.7-osm.184 (2026-12-21) - Zugstart ueber bestehende Verbindung: Verbindung erst neu aufbauen (Zusi ignoriert sonst den Startbefehl); Programmdaten immer anfordern und protokollieren
+// Fahrpult.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zusi laeuft, Fahrpult getrennt: Zug merken und nach dem Verbinden starten (vorher erst beim zweiten Klick)
 // Fahrpult.cs - Version: 8.8.7-osm.182 (2026-12-21) - Nach getrennter/gescheiterter Verbindung neuen Verbindungsaufbau zulassen (ZusiStart blieb sonst beim naechsten Zugstart versteckt)
 // Fahrpult.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten fuer den Fahrtenschreiber (Uhrzeit, Geschwindigkeit, Weg, km) anfordern
 // Fahrpult.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -183,9 +184,50 @@ namespace ZusiStart.Connection
           return StartTrainResult.Pending;
         }
 
-        StartTrain(startInfo);
-        return StartTrainResult.Success;
+        //StartTrain(startInfo); // 8.8.7-osm.184
+        //return StartTrainResult.Success; // 8.8.7-osm.184
+        // 8.8.7-osm.184: Ueber eine Verbindung, die schon waehrend der vorigen Fahrt bestand, ignoriert Zusi den
+        // Startbefehl (auch im Hauptmenue). Deshalb Verbindung trennen, neu aufbauen und erst danach starten.
+        _log.Info($"Fahrpult bereits verbunden - Verbindung wird fuer Zug {startInfo.TrainNumber} neu aufgebaut"); // 8.8.7-osm.184
+        lock (_lock) // 8.8.7-osm.184
+        {
+          _pendingTrain = startInfo; // 8.8.7-osm.184: wird in Fahrpult_ClientConnected gestartet
+          _pendingStart = true; // 8.8.7-osm.184
+        }
+        VerbindungSchliessenOhneMeldung(); // 8.8.7-osm.184
+        StartFahrpultAsync(); // 8.8.7-osm.184
+        return StartTrainResult.Pending; // 8.8.7-osm.184
       }
+    }
+
+    //---------------------------------------------------------------------
+    // 8.8.7-osm.184: bestehende Verbindung schliessen, ohne dass das Hauptfenster wieder erscheint
+    // und ohne den gerade gemerkten Zugstart zu verwerfen (Ereignisse vorher abmelden)
+    private void VerbindungSchliessenOhneMeldung()
+    {
+      FahrpultClient alt = _fahrpult;
+      if (alt == null)
+      {
+        return;
+      }
+      try
+      {
+        alt.ClientConnected -= Fahrpult_ClientConnected;
+        alt.ClientConnected -= DataManager.Instance.main_window.Fahrpult_Connected;
+        alt.Disconnected -= Fahrpult_Disconnected;
+        alt.Disconnected -= DataManager.Instance.main_window.Fahrpult_Disconnected;
+        alt.FtdDataReceived -= DataManager.Instance.main_window.Fahrpult_FtdDataReceived;
+        alt.ProgDataReceived -= DataManager.Instance.main_window.Fahrpult_ProgDataReceived;
+        alt.ProgDataReceived -= Fahrpult_ProgDataReceived;
+        _fahrpult = null;
+        Disposable.Dispose(ref alt);
+      }
+      catch (Exception ex)
+      {
+        _log.Error("Fahrpult-Verbindung konnte nicht geschlossen werden", ex);
+        _fahrpult = null;
+      }
+      Status = 0;
     }
 
     //---------------------------------------------------------------------
@@ -212,13 +254,16 @@ namespace ZusiStart.Connection
       _fahrpult.Disconnected += DataManager.Instance.main_window.Fahrpult_Disconnected;
       _fahrpult.FtdDataReceived += DataManager.Instance.main_window.Fahrpult_FtdDataReceived;
       _fahrpult.ProgDataReceived += DataManager.Instance.main_window.Fahrpult_ProgDataReceived;
+      _fahrpult.ProgDataReceived += Fahrpult_ProgDataReceived; // 8.8.7-osm.184: Programmdaten protokollieren
       var ftdIds = new List<ZFtdID>(); // 8.8.6-osm.141
       if (FeatureManager.feature_enabled(FeatureManager.Features.Tracking))
       {
         //_fahrpult.SetNeededData([ZFtdID.UTM_RefX, ZFtdID.UTM_RefY, ZFtdID.UTM_Zone, ZFtdID.UTM_Zone2, ZFtdID.xKoordinate, ZFtdID.yKoordinate, ZFtdID.Drehwinkel_z_Achse]); // 8.8.6-osm.141
         ftdIds.AddRange([ZFtdID.UTM_RefX, ZFtdID.UTM_RefY, ZFtdID.UTM_Zone, ZFtdID.UTM_Zone2, ZFtdID.xKoordinate, ZFtdID.yKoordinate, ZFtdID.Drehwinkel_z_Achse]); // 8.8.6-osm.141
-        _fahrpult.SetNeededData([ZProgID.Zugdatei]);
+        //_fahrpult.SetNeededData([ZProgID.Zugdatei]); // 8.8.7-osm.184
       }
+      // 8.8.7-osm.184: Programmdaten immer anfordern, um das Fahrtende erkennen zu koennen (zunaechst nur Protokoll)
+      _fahrpult.SetNeededData([ZProgID.Zugdatei, ZProgID.Zugnummer, ZProgID.Ladepause, ZProgID.ZugUebernommen]); // 8.8.7-osm.184
       // Fahrtenschreiber im Bildfahrplan: Uhrzeit, Geschwindigkeit, Weg, Streckenkilometer // 8.8.6-osm.141
       foreach (var id in ZusiLiveDaten.BenoetigteDaten) // 8.8.6-osm.141
         if (!ftdIds.Contains(id)) // 8.8.6-osm.141
@@ -349,6 +394,33 @@ namespace ZusiStart.Connection
     {
       //this._dataQueue.Enqueue((EventArgs)e);
       //this._dataWakeUp.Set();
+      // 8.8.7-osm.184: empfangene Programmdaten protokollieren (Diagnose Fahrtende)
+      try
+      {
+        var teile = new List<string>();
+        foreach (ProgIdValuePair fp in e.Values)
+        {
+          string wert;
+          try
+          {
+            wert = fp.ID switch
+            {
+              ZProgID.Ladepause or ZProgID.ZugUebernommen => fp.GetValue<bool>().ToString(),
+              _ => fp.GetValue<string>()
+            };
+          }
+          catch (Exception ex)
+          {
+            wert = $"? ({ex.GetType().Name})";
+          }
+          teile.Add($"{fp.ID}={wert}");
+        }
+        _log.Info($"Zusi-Programmdaten: {string.Join(", ", teile)}");
+      }
+      catch (Exception ex)
+      {
+        _log.Debug($"Zusi-Programmdaten nicht lesbar: {ex.Message}");
+      }
     }
 
     //---------------------------------------------------------------------

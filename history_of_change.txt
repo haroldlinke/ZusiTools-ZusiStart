@@ -1,7 +1,7 @@
 ﻿
-8.8.7.183 - 21.12.2026
+8.8.7.184 - 21.12.2026
 Korrekturen:
-- Lief Zusi nach einer Fahrt weiter, startete der nächste Zug erst beim zweiten Klick auf "Zug starten"; jetzt genügt ein Klick.
+- Lief Zusi nach einer Fahrt weiter (Hauptmenü), wurde der nächste Zug nicht gestartet; jetzt startet er mit einem Klick.
 - Wurde ZusiStart von Zusi aus gestartet, startete nach dem Ende der ersten Fahrt der nächste Zug nicht mehr, sondern ZusiStart erschien sofort wieder.
 - Scheiterte die Verbindung zu Zusi einmal, blieb ZusiStart beim nächsten Zugstart unsichtbar im Hintergrund, ohne dass Zusi startete.
 
