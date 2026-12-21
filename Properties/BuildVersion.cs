@@ -1,4 +1,8 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.182 (2026-12-21) - ZusiStart blieb nach gescheiterter Fahrpult-Verbindung versteckt
+﻿// BuildVersion.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugwechsel waehrend laufender Fahrt: Rueckfrage, Simulationsende
+// BuildVersion.cs - Version: 8.8.7-osm.185 (2026-12-21) - Zweiter Zug: vorher Fahrplan neu starten
+// BuildVersion.cs - Version: 8.8.7-osm.184 (2026-12-21) - Zugstart in laufendes Zusi: Verbindung neu aufbauen
+// BuildVersion.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zugstart in laufendes Zusi mit einem Klick
+// BuildVersion.cs - Version: 8.8.7-osm.182 (2026-12-21) - ZusiStart blieb nach gescheiterter Fahrpult-Verbindung versteckt
 // BuildVersion.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zweiter Zugstart, wenn ZusiStart von Zusi aus gestartet wurde
 // BuildVersion.cs - Version: 8.8.7-osm.180 (2026-12-19) - Release 8.8.7
 // BuildVersion.cs - Version: 8.8.6-osm.179 (2026-12-19) - Handbuch: Bildfahrplan und Routegraph-Export
@@ -193,7 +197,11 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.6.179"; // 8.8.6-osm.179 // 8.8.7-osm.180
     //public const string Text = "8.8.7.180"; // 8.8.7-osm.180 // 8.8.7-osm.181
     //public const string Text = "8.8.7.181"; // 8.8.7-osm.181 // 8.8.7-osm.182
-    public const string Text = "8.8.7.182"; // 8.8.7-osm.182
+    //public const string Text = "8.8.7.182"; // 8.8.7-osm.182 // 8.8.7-osm.183
+    //public const string Text = "8.8.7.183"; // 8.8.7-osm.183 // 8.8.7-osm.184
+    //public const string Text = "8.8.7.184"; // 8.8.7-osm.184 // 8.8.7-osm.185
+    //public const string Text = "8.8.7.185"; // 8.8.7-osm.185 // 8.8.7-osm.186
+    public const string Text = "8.8.7.186"; // 8.8.7-osm.186
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -277,6 +285,10 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-19"; // 8.8.6-osm.179 // 8.8.7-osm.180
     //public const string Datum = "2026-12-19"; // 8.8.7-osm.180 // 8.8.7-osm.181
     //public const string Datum = "2026-12-21"; // 8.8.7-osm.181 // 8.8.7-osm.182
-    public const string Datum = "2026-12-21"; // 8.8.7-osm.182
+    //public const string Datum = "2026-12-21"; // 8.8.7-osm.182 // 8.8.7-osm.183
+    //public const string Datum = "2026-12-21"; // 8.8.7-osm.183 // 8.8.7-osm.184
+    //public const string Datum = "2026-12-21"; // 8.8.7-osm.184 // 8.8.7-osm.185
+    //public const string Datum = "2026-12-21"; // 8.8.7-osm.185 // 8.8.7-osm.186
+    public const string Datum = "2026-12-21"; // 8.8.7-osm.186
   }
 }
