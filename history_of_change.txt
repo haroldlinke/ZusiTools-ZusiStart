@@ -1,5 +1,5 @@
 ﻿
-8.8.7.186 - 21.12.2026
+8.8.7.187 - 21.12.2026
 Neu:
 - Wird ein neuer Zug gestartet, während in Zusi noch eine Fahrt läuft, fragt ZusiStart nach, ob die laufende Fahrt beendet werden soll, und startet danach den neuen Zug.
 
