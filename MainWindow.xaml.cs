@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugstart waehrend laufender Zusi-Fahrt nur nach Rueckfrage
+// MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
 // MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt, aktuelles Layout automatisch speichern
@@ -2249,6 +2250,17 @@ namespace ZusiStart
     public void OnStartTrain(Zug zug)
     {
       _log.Debug($"Starting train: {zug.Gattung} {zug.Nummer} - checking timetable and starting options");
+      if (_fahrpult.FahrtLaeuft) // 8.8.7-osm.186: laufende Fahrt wird beim Zugwechsel beendet
+      {
+        var antwort = MessageBox.Show(this, // 8.8.7-osm.186
+          string.Format(LocalizationManager.Translate("In Zusi läuft noch eine Fahrt. Diese Fahrt beenden und Zug {0} {1} starten?"), zug.Gattung, zug.Nummer), // 8.8.7-osm.186
+          "ZusiStart", MessageBoxButton.YesNo, MessageBoxImage.Question); // 8.8.7-osm.186
+        _log.Info($"Zugstart waehrend laufender Fahrt: Rueckfrage beantwortet mit {antwort}"); // 8.8.7-osm.186
+        if (antwort != MessageBoxResult.Yes) // 8.8.7-osm.186
+        {
+          return; // 8.8.7-osm.186
+        }
+      }
       try
       {
         //TimeTable timeTable = DataManager.Instance.GetTimeTableOfTrain(zug);

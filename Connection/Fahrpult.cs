@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.7-osm.185 (2026-12-21) - Lief in Zusi schon eine Fahrt: vor dem Zugstart "Fahrplan neu starten" schicken (Zusi gibt die Zugauswahl sonst nicht frei); Neuverbinden aus osm.184 zurueckgenommen
+﻿// Fahrpult.cs - Version: 8.8.7-osm.186 (2026-12-21) - Laufende Fahrt erkennen (Fuehrerstandsdaten); dann erst "Simulationsende", sonst stuerzt Zusi beim Fahrplan-Neustart ab
+// Fahrpult.cs - Version: 8.8.7-osm.185 (2026-12-21) - Lief in Zusi schon eine Fahrt: vor dem Zugstart "Fahrplan neu starten" schicken (Zusi gibt die Zugauswahl sonst nicht frei); Neuverbinden aus osm.184 zurueckgenommen
 // Fahrpult.cs - Version: 8.8.7-osm.184 (2026-12-21) - Zugstart ueber bestehende Verbindung: Verbindung erst neu aufbauen (Zusi ignoriert sonst den Startbefehl); Programmdaten immer anfordern und protokollieren
 // Fahrpult.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zusi laeuft, Fahrpult getrennt: Zug merken und nach dem Verbinden starten (vorher erst beim zweiten Klick)
 // Fahrpult.cs - Version: 8.8.7-osm.182 (2026-12-21) - Nach getrennter/gescheiterter Verbindung neuen Verbindungsaufbau zulassen (ZusiStart blieb sonst beim naechsten Zugstart versteckt)
@@ -57,6 +58,14 @@ namespace ZusiStart.Connection
     private int _status = 0;
     private volatile bool _fahrtGelaufen; // 8.8.7-osm.185: in diesem Zusi-Prozess lief schon eine Fahrt
     private const int WarteNachFahrplanNeustartMs = 2000; // 8.8.7-osm.185
+    private long _letzteFtdDatenTicks; // 8.8.7-osm.186: Zeitpunkt (Environment.TickCount64) der letzten Fuehrerstandsdaten
+    private const int FahrtLaeuftSchwelleMs = 3000; // 8.8.7-osm.186: so lange nach den letzten Fuehrerstandsdaten gilt die Fahrt als laufend
+    private const int WarteAufSimulationsendeMaxMs = 15000; // 8.8.7-osm.186
+
+    //---------------------------------------------------------------------
+    // 8.8.7-osm.186: Waehrend einer Fahrt schickt Zusi laufend Fuehrerstandsdaten (mindestens die Uhrzeit), im Hauptmenue nicht.
+    public bool FahrtLaeuft => _status == 3 && _letzteFtdDatenTicks != 0
+                               && Environment.TickCount64 - Interlocked.Read(ref _letzteFtdDatenTicks) < FahrtLaeuftSchwelleMs;
 
     //---------------------------------------------------------------------
     public bool IsReady => _status == 3;
@@ -223,6 +232,7 @@ namespace ZusiStart.Connection
         alt.FtdDataReceived -= DataManager.Instance.main_window.Fahrpult_FtdDataReceived;
         alt.ProgDataReceived -= DataManager.Instance.main_window.Fahrpult_ProgDataReceived;
         alt.ProgDataReceived -= Fahrpult_ProgDataReceived;
+        alt.FtdDataReceived -= Fahrpult_FtdDataReceived; // 8.8.7-osm.186
         _fahrpult = null;
         Disposable.Dispose(ref alt);
       }
@@ -259,6 +269,7 @@ namespace ZusiStart.Connection
       _fahrpult.FtdDataReceived += DataManager.Instance.main_window.Fahrpult_FtdDataReceived;
       _fahrpult.ProgDataReceived += DataManager.Instance.main_window.Fahrpult_ProgDataReceived;
       _fahrpult.ProgDataReceived += Fahrpult_ProgDataReceived; // 8.8.7-osm.184: Programmdaten protokollieren
+      _fahrpult.FtdDataReceived += Fahrpult_FtdDataReceived; // 8.8.7-osm.186: laufende Fahrt erkennen
       var ftdIds = new List<ZFtdID>(); // 8.8.6-osm.141
       if (FeatureManager.feature_enabled(FeatureManager.Features.Tracking))
       {
@@ -335,10 +346,34 @@ namespace ZusiStart.Connection
       // 8.8.7-osm.185: Nach einer beendeten Fahrt laesst Zusi (auch im eigenen Hauptmenue) keinen anderen Zug starten,
       // bis der Fahrplan neu gestartet wurde. Deshalb erst "Fahrplan neu starten", kurz warten, dann "Zug starten".
       _log.Info($"In Zusi lief schon eine Fahrt - Fahrplan neu starten, dann Zug {startInfo.TrainNumber} starten"); // 8.8.7-osm.185
+      bool fahrtLaeuft = FahrtLaeuft; // 8.8.7-osm.186
       Task.Run(async () => // 8.8.7-osm.185
       {
         try
         {
+          if (fahrtLaeuft) // 8.8.7-osm.186: "Fahrplan neu starten" in eine laufende Fahrt bringt Zusi zum Absturz (Grafiktreiber)
+          {
+            _log.Info("Fahrt laeuft noch - zuerst Simulationsende"); // 8.8.7-osm.186
+            fahrpult.SendControlCommand(ControlCommand.Quit); // 8.8.7-osm.186: CONTROL 00 04 = Simulationsende
+            var warten = System.Diagnostics.Stopwatch.StartNew(); // 8.8.7-osm.186
+            await Task.Delay(FahrtLaeuftSchwelleMs); // 8.8.7-osm.186
+            while (FahrtLaeuft && warten.ElapsedMilliseconds < WarteAufSimulationsendeMaxMs) // 8.8.7-osm.186
+            {
+              await Task.Delay(500); // 8.8.7-osm.186
+            }
+            _log.Info($"Simulationsende: nach {warten.ElapsedMilliseconds} ms {(FahrtLaeuft ? "laeuft die Fahrt noch" : "keine Fuehrerstandsdaten mehr")}"); // 8.8.7-osm.186
+            if (!ZusiSim.IsStarted || _fahrpult != fahrpult) // 8.8.7-osm.186: Zusi wurde beendet oder Verbindung ist weg - Zusi neu starten
+            {
+              _log.Info($"Zusi nach Simulationsende nicht mehr verbunden - Zusi wird fuer Zug {startInfo.TrainNumber} neu gestartet"); // 8.8.7-osm.186
+              lock (_lock) // 8.8.7-osm.186
+              {
+                _pendingTrain = startInfo; // 8.8.7-osm.186
+                _pendingStart = true; // 8.8.7-osm.186
+              }
+              ZusiSim.Start(null); // 8.8.7-osm.186
+              return; // 8.8.7-osm.186
+            }
+          }
           fahrpult.SendControlCommand(ControlCommand.RestartTimeTable);
           await Task.Delay(WarteNachFahrplanNeustartMs);
           _log.Debug($"StartTrain nach Fahrplan-Neustart: {relativeFileName}, {startInfo.TrainNumber}");
@@ -427,6 +462,7 @@ namespace ZusiStart.Connection
 
     private void Fahrpult_FtdDataReceived(object sender, FtdDataReceivedEventArgs e)
     {
+      Interlocked.Exchange(ref _letzteFtdDatenTicks, Environment.TickCount64); // 8.8.7-osm.186
       //_dataQueue.Enqueue((EventArgs)e);
       //_dataWakeUp.Set();
 
