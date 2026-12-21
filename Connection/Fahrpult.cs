@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.7-osm.184 (2026-12-21) - Zugstart ueber bestehende Verbindung: Verbindung erst neu aufbauen (Zusi ignoriert sonst den Startbefehl); Programmdaten immer anfordern und protokollieren
+﻿// Fahrpult.cs - Version: 8.8.7-osm.185 (2026-12-21) - Lief in Zusi schon eine Fahrt: vor dem Zugstart "Fahrplan neu starten" schicken (Zusi gibt die Zugauswahl sonst nicht frei); Neuverbinden aus osm.184 zurueckgenommen
+// Fahrpult.cs - Version: 8.8.7-osm.184 (2026-12-21) - Zugstart ueber bestehende Verbindung: Verbindung erst neu aufbauen (Zusi ignoriert sonst den Startbefehl); Programmdaten immer anfordern und protokollieren
 // Fahrpult.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zusi laeuft, Fahrpult getrennt: Zug merken und nach dem Verbinden starten (vorher erst beim zweiten Klick)
 // Fahrpult.cs - Version: 8.8.7-osm.182 (2026-12-21) - Nach getrennter/gescheiterter Verbindung neuen Verbindungsaufbau zulassen (ZusiStart blieb sonst beim naechsten Zugstart versteckt)
 // Fahrpult.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten fuer den Fahrtenschreiber (Uhrzeit, Geschwindigkeit, Weg, km) anfordern
@@ -54,6 +55,8 @@ namespace ZusiStart.Connection
     private readonly object _lock = new();
     private bool _pendingStart;
     private int _status = 0;
+    private volatile bool _fahrtGelaufen; // 8.8.7-osm.185: in diesem Zusi-Prozess lief schon eine Fahrt
+    private const int WarteNachFahrplanNeustartMs = 2000; // 8.8.7-osm.185
 
     //---------------------------------------------------------------------
     public bool IsReady => _status == 3;
@@ -184,19 +187,20 @@ namespace ZusiStart.Connection
           return StartTrainResult.Pending;
         }
 
-        //StartTrain(startInfo); // 8.8.7-osm.184
-        //return StartTrainResult.Success; // 8.8.7-osm.184
-        // 8.8.7-osm.184: Ueber eine Verbindung, die schon waehrend der vorigen Fahrt bestand, ignoriert Zusi den
-        // Startbefehl (auch im Hauptmenue). Deshalb Verbindung trennen, neu aufbauen und erst danach starten.
-        _log.Info($"Fahrpult bereits verbunden - Verbindung wird fuer Zug {startInfo.TrainNumber} neu aufgebaut"); // 8.8.7-osm.184
-        lock (_lock) // 8.8.7-osm.184
-        {
-          _pendingTrain = startInfo; // 8.8.7-osm.184: wird in Fahrpult_ClientConnected gestartet
-          _pendingStart = true; // 8.8.7-osm.184
-        }
-        VerbindungSchliessenOhneMeldung(); // 8.8.7-osm.184
-        StartFahrpultAsync(); // 8.8.7-osm.184
-        return StartTrainResult.Pending; // 8.8.7-osm.184
+        StartTrain(startInfo); // 8.8.7-osm.185
+        return StartTrainResult.Success; // 8.8.7-osm.185
+        // 8.8.7-osm.185: Neuverbinden aus osm.184 hat nicht geholfen - Zusi gibt die Zugauswahl erst nach "Fahrplan neu starten" frei
+        //// 8.8.7-osm.184: Ueber eine Verbindung, die schon waehrend der vorigen Fahrt bestand, ignoriert Zusi den // 8.8.7-osm.185
+        //// Startbefehl (auch im Hauptmenue). Deshalb Verbindung trennen, neu aufbauen und erst danach starten. // 8.8.7-osm.185
+        //_log.Info($"Fahrpult bereits verbunden - Verbindung wird fuer Zug {startInfo.TrainNumber} neu aufgebaut"); // 8.8.7-osm.184 // 8.8.7-osm.185
+        //lock (_lock) // 8.8.7-osm.184 // 8.8.7-osm.185
+        //{ // 8.8.7-osm.185
+        //  _pendingTrain = startInfo; // 8.8.7-osm.184: wird in Fahrpult_ClientConnected gestartet // 8.8.7-osm.185
+        //  _pendingStart = true; // 8.8.7-osm.184 // 8.8.7-osm.185
+        //} // 8.8.7-osm.185
+        //VerbindungSchliessenOhneMeldung(); // 8.8.7-osm.184 // 8.8.7-osm.185
+        //StartFahrpultAsync(); // 8.8.7-osm.184 // 8.8.7-osm.185
+        //return StartTrainResult.Pending; // 8.8.7-osm.184 // 8.8.7-osm.185
       }
     }
 
@@ -311,7 +315,47 @@ namespace ZusiStart.Connection
 
       _log.Debug($"StartTrain: {relativeFileName}, {startInfo.TrainNumber}");
 
-      _fahrpult.SendControlCommand(ControlCommand.StartTrain, relativeFileName, startInfo.TrainNumber);
+      //_fahrpult.SendControlCommand(ControlCommand.StartTrain, relativeFileName, startInfo.TrainNumber); // 8.8.7-osm.185
+      //if (ZusiSettings.IsMaximized) // 8.8.7-osm.185
+      //... Fenster zeigen jetzt in ZusiFensterZeigen() // 8.8.7-osm.185
+      FahrpultClient fahrpult = _fahrpult; // 8.8.7-osm.185
+      if (fahrpult == null) // 8.8.7-osm.185
+      {
+        _log.Debug("StartTrain: keine Fahrpult-Verbindung"); // 8.8.7-osm.185
+        return; // 8.8.7-osm.185
+      }
+      if (!_fahrtGelaufen) // 8.8.7-osm.185: erster Zug in diesem Zusi - wie bisher
+      {
+        fahrpult.SendControlCommand(ControlCommand.StartTrain, relativeFileName, startInfo.TrainNumber); // 8.8.7-osm.185
+        _fahrtGelaufen = true; // 8.8.7-osm.185
+        ZusiFensterZeigen(); // 8.8.7-osm.185
+        return; // 8.8.7-osm.185
+      }
+
+      // 8.8.7-osm.185: Nach einer beendeten Fahrt laesst Zusi (auch im eigenen Hauptmenue) keinen anderen Zug starten,
+      // bis der Fahrplan neu gestartet wurde. Deshalb erst "Fahrplan neu starten", kurz warten, dann "Zug starten".
+      _log.Info($"In Zusi lief schon eine Fahrt - Fahrplan neu starten, dann Zug {startInfo.TrainNumber} starten"); // 8.8.7-osm.185
+      Task.Run(async () => // 8.8.7-osm.185
+      {
+        try
+        {
+          fahrpult.SendControlCommand(ControlCommand.RestartTimeTable);
+          await Task.Delay(WarteNachFahrplanNeustartMs);
+          _log.Debug($"StartTrain nach Fahrplan-Neustart: {relativeFileName}, {startInfo.TrainNumber}");
+          fahrpult.SendControlCommand(ControlCommand.StartTrain, relativeFileName, startInfo.TrainNumber);
+          ZusiFensterZeigen();
+        }
+        catch (Exception ex)
+        {
+          _log.Error("Zugstart nach Fahrplan-Neustart fehlgeschlagen", ex);
+        }
+      });
+    }
+
+    //---------------------------------------------------------------------
+    // 8.8.7-osm.185: bisheriger Code aus StartTrain
+    private static void ZusiFensterZeigen()
+    {
       if (ZusiSettings.IsMaximized)
       {
         ZusiSim.Maximize(true);
@@ -408,6 +452,10 @@ namespace ZusiStart.Connection
               ZProgID.Ladepause or ZProgID.ZugUebernommen => fp.GetValue<bool>().ToString(),
               _ => fp.GetValue<string>()
             };
+            if (fp.ID == ZProgID.ZugUebernommen && fp.GetValue<bool>()) // 8.8.7-osm.185: auch eine direkt in Zusi gestartete Fahrt zaehlt
+            {
+              _fahrtGelaufen = true; // 8.8.7-osm.185
+            }
           }
           catch (Exception ex)
           {
@@ -433,6 +481,7 @@ namespace ZusiStart.Connection
     private void ZusiSim_Started(object sender, EventArgs e)
     {
       _log.Debug("Zusi started");
+      _fahrtGelaufen = false; // 8.8.7-osm.185
 
       StartFahrpultAsync();
     }
@@ -441,6 +490,7 @@ namespace ZusiStart.Connection
     private void ZusiSim_Terminated(object sender, EventArgs e)
     {
       _log.Debug("Zusi terminated");
+      _fahrtGelaufen = false; // 8.8.7-osm.185
     }
   }
 }
