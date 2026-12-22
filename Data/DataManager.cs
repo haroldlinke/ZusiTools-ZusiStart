@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// DataManager.cs - Version: 8.8.7-osm.189 (2026-12-22) - Programmstart: im gespeicherten Fenster-Layout geschlossene Fenster bleiben geschlossen
+// DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // DataManager.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // DataManager.cs - Version: 8.8.6-osm.132 (2026-12-15) - Reiter "Suchformular" nur beim Programmstart einhaengen (nicht mehr beim Infofenster-Layout der Zugfahrt); Standard-Layouts enthalten ihn jetzt
 // DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
@@ -1544,12 +1545,14 @@ namespace ZusiStart.Data
         var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.130
         if (layout == null) return; // 8.8.6-osm.130
         var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.6-osm.130
-        // 1. alle Fenster sichtbar - nur solche mit Inhalt (nicht zuordenbare Eintraege aus alten Layouts bleiben verborgen)
-        foreach (var a in alle.Where(a => a.IsHidden && a.Content != null && !string.IsNullOrEmpty(a.ContentId))) // 8.8.6-osm.130
-        { // 8.8.6-osm.130
-          _log.Info($"Programmstart: verborgenes Fenster '{a.Title}' ({a.ContentId}) wird angezeigt"); // 8.8.6-osm.130
-          a.Show(); // 8.8.6-osm.130
-        } // 8.8.6-osm.130
+        // 8.8.7-osm.189: verborgene Fenster NICHT mehr einblenden - sie sind im zuletzt benutzten Layout bewusst geschlossen.
+        // Ohne gespeichertes Layout gilt das Standardlayout, das alle Fenster zeigt; sonst hilft Ansicht -> "Alle Fenster oeffnen".
+        // 1. alle Fenster sichtbar - nur solche mit Inhalt (nicht zuordenbare Eintraege aus alten Layouts bleiben verborgen) // 8.8.7-osm.189
+        //foreach (var a in alle.Where(a => a.IsHidden && a.Content != null && !string.IsNullOrEmpty(a.ContentId))) // 8.8.6-osm.130 // 8.8.7-osm.189
+        //{ // 8.8.6-osm.130 // 8.8.7-osm.189
+          //_log.Info($"Programmstart: verborgenes Fenster '{a.Title}' ({a.ContentId}) wird angezeigt"); // 8.8.6-osm.130 // 8.8.7-osm.189
+          //a.Show(); // 8.8.6-osm.130 // 8.8.7-osm.189
+        //} // 8.8.6-osm.130 // 8.8.7-osm.189
         // 2. Startreiter auswaehlen
         foreach (string id in StartReiter) // 8.8.6-osm.130
         { // 8.8.6-osm.130
@@ -1559,6 +1562,11 @@ namespace ZusiStart.Data
             _log.Warn($"Programmstart: Reiter {id} nicht im Fenster-Layout"); // 8.8.6-osm.130
             continue; // 8.8.6-osm.130
           } // 8.8.6-osm.130
+          if (a.IsHidden) // im gespeicherten Layout geschlossen - nicht auswaehlen // 8.8.7-osm.189
+          { // 8.8.7-osm.189
+            _log.Info($"Programmstart: Reiter '{a.Title}' ist im gespeicherten Layout geschlossen"); // 8.8.7-osm.189
+            continue; // 8.8.7-osm.189
+          } // 8.8.7-osm.189
           if (!a.IsSelected) // 8.8.6-osm.130
             a.IsSelected = true; // 8.8.6-osm.130
           _log.Info($"Programmstart: Reiter '{a.Title}' ausgewaehlt"); // 8.8.6-osm.130

@@ -1,4 +1,8 @@
 ﻿
+8.8.7.189 - 22.12.2026
+Korrekturen:
+- Ein selbst erstelltes Fenster-Layout bleibt nach dem Start von ZusiStart erhalten; bisher wurden kurz nach dem Start alle geschlossenen Fenster wieder geöffnet.
+
 8.8.7.187 - 21.12.2026
 Neu:
 - Wird ein neuer Zug gestartet, während in Zusi noch eine Fahrt läuft, fragt ZusiStart nach, ob die laufende Fahrt beendet werden soll, und startet danach den neuen Zug.
