@@ -74,7 +74,8 @@ Aktuelle Version: **8.8.7**, Build-Zähler läuft weiter (8.8.7.180, 8.8.7.181, 
 - `Release_erstellen.bat` (ruft `Release_erstellen.ps1` auf): Release-Build, Ausgabe in einen Arbeitsordner kopieren und aufräumen (pdb, XML-Doku, fremde Sprachordner, Logs, pdf.js-Reste), dann
   - `ZusiStart_<Version>.zip` und `ZusiStart_<Version>_Releasenote.txt` (BBCode) nach `D:\Development\ZUSI-Tools\_webseite\zusi-tools.hlinke.de\downloads`
   - `ZusiStart_inst_<Version mit _>.za7` (Zusi-Installationsdatei): Programmdateien nach `D:\Development\ZUSI-Tools\_releases\ZusiStart_inst\ZusiStart_inst\inst\_Tools\ZusiStart`, Rahmen mit 7-Zip packen (7z, LZMA d=8m, solid, ohne Exe-Filter).
-- Parameter: `-OhneBuild`, `-Probelauf`, `-Version`, `-Ueberschreiben`, `-OhneZa7`, `-SiebenZip`.
+- Danach aktualisiert `Webseite_aktualisieren.ps1` (auch einzeln aufrufbar) die lokale Webseite: Abschnitt „Neu in x.y.z“ und Version in `zusistart.html`, Version und Links in `downloads.html`. Ersetzt wird nur zwischen den Markierungen `<!-- NEU:… -->` und `<!-- VERSION:… -->`; Hochladen macht Harold. Auf der Webseite erscheint je Punkt der `history_of_change.txt` nur der erste Satz.
+- Parameter: `-OhneBuild`, `-Probelauf`, `-Version`, `-Ueberschreiben`, `-OhneZa7`, `-SiebenZip`, `-OhneHandbuch`, `-OhneWebseite`.
 - Release-Notes fürs Forum: BBCode mit `[list][*]…[/list]` (Unterlisten verschachtelt), Rahmen „Hallo Zusammen, es gibt eine neue Beta-Version …“, Download-Link `[url]…[/url]`, Unterschrift Harold.
 - Nur auf ausdrückliche Anweisung ein Release erzeugen oder etwas in den Download-Ordner schreiben.
 
