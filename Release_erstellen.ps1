@@ -1,4 +1,5 @@
-﻿# Release_erstellen.ps1 - Version: 8.8.7-osm.180 (2026-12-19) - deutsches Handbuch (PDF) neben die ZIP in den Download-Ordner legen
+﻿# Release_erstellen.ps1 - Version: 8.8.7-osm.188 (2026-12-22) - Webseite aktualisieren (Abschnitt "Neu in ...", Versionen, Download-Links)
+# Release_erstellen.ps1 - Version: 8.8.7-osm.180 (2026-12-19) - deutsches Handbuch (PDF) neben die ZIP in den Download-Ordner legen
 # Release_erstellen.ps1 - Version: 8.8.6-osm.117 (2026-12-09) - pdf.js: Zeichentabellen (cmaps) entfernen
 # Release_erstellen.ps1 - Version: 8.8.5-osm.95 (2026-12-03) - Versionserkennung: auskommentierte Zeilen in BuildVersion.cs ignorieren
 # Release_erstellen.ps1 - Version: 8.8.5-osm.89 (2026-12-02) - Zusi-Installationsdatei ZusiStart_inst_<Version>.za7 erzeugen (Rahmen aus _releases\ZusiStart_inst)
@@ -21,6 +22,8 @@
 #      Exe-Filter. Die za7 landet ebenfalls im Download-Ordner.
 #   7. (8.8.7-osm.180) Deutsches Handbuch help\ZusiStart_Docu_Deutsch.pdf unter festem Namen neben die ZIP in den
 #      Download-Ordner kopieren (bestehende Datei wird ersetzt, damit der Link auf der Webseite gleich bleibt).
+#   8. (8.8.7-osm.188) Lokale Webseite aktualisieren (Webseite_aktualisieren.ps1): Abschnitt "Neu in ..." und Version in
+#      zusistart.html, Version, Links und Groessen in downloads.html. Hochladen von Hand.
 #
 # Aufruf (oder per Doppelklick auf Release_erstellen.bat):
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1                 # bauen + packen
@@ -29,6 +32,7 @@
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -Version 8.8.4  # anderer Versionsname in der ZIP
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -OhneZa7        # ohne za7-Datei (8.8.5-osm.89)
 #   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -OhneHandbuch   # Handbuch-PDF nicht kopieren (8.8.7-osm.180)
+#   powershell -ExecutionPolicy Bypass -File Release_erstellen.ps1 -OhneWebseite   # Webseite nicht aktualisieren (8.8.7-osm.188)
 
 param(
   [string]$ProjektOrdner  = $PSScriptRoot,
@@ -43,6 +47,7 @@ param(
   [switch]$OhneZa7,                                                          # 8.8.5-osm.89
   [string[]]$Handbuecher  = @('help\ZusiStart_Docu_Deutsch.pdf'),           # 8.8.7-osm.180 PDF(s) relativ zum Projektordner
   [switch]$OhneHandbuch,                                                     # 8.8.7-osm.180
+  [switch]$OhneWebseite,                                                     # 8.8.7-osm.188
   [switch]$OhneBuild,
   [switch]$Probelauf,
   [switch]$Ueberschreiben
@@ -332,3 +337,9 @@ if (-not $OhneHandbuch) {  # 8.8.7-osm.180
     Write-Host ("Handbuch: {0} ({1}, Stand {2:dd.MM.yyyy HH:mm})" -f $hbZiel, (Groesse (Get-Item -LiteralPath $hbZiel).Length), (Get-Item -LiteralPath $hbQuelle).LastWriteTime) -ForegroundColor Green  # 8.8.7-osm.180
   }  # 8.8.7-osm.180
 }  # 8.8.7-osm.180
+
+# --- 8. Webseite aktualisieren (8.8.7-osm.188) ---------------------------------------
+if (-not $OhneWebseite) {  # 8.8.7-osm.188
+  try { & (Join-Path $PSScriptRoot 'Webseite_aktualisieren.ps1') -WebseitenOrdner (Split-Path -Parent $DownloadOrdner) -HistoryDatei $historyDatei -Version $Version }  # 8.8.7-osm.188
+  catch { Write-Host "Webseite nicht aktualisiert: $($_.Exception.Message)" -ForegroundColor Red }  # 8.8.7-osm.188
+}  # 8.8.7-osm.188
