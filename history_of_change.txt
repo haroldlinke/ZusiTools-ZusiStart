@@ -1,5 +1,5 @@
 ﻿
-8.8.7.190 - 23.12.2026
+8.8.7.191 - 23.12.2026
 Hinweise:
 - Fenster-Layout: Beim ersten Start dieser Version erscheint einmalig das Standardlayout. Das bisherige Layout bleibt unverändert erhalten und lässt sich mit Ansicht -> "Layout laden von ..." wieder einlesen (Datei AvalonDockLayout_A.xml im Ordner %LOCALAPPDATA%\zusistart). ZusiStart merkt sich das Layout beim Beenden ab jetzt in einer eigenen Datei.
 
@@ -7,6 +7,7 @@ Korrekturen:
 - Ein selbst erstelltes Fenster-Layout bleibt nach dem Start von ZusiStart erhalten; bisher wurden kurz nach dem Start alle geschlossenen Fenster wieder geöffnet.
 - Beim Laden eines eigenen Fenster-Layouts öffnet ZusiStart keine zusätzlichen Fenster mehr. Fenster, die das Layout noch nicht kennt, lassen sich mit Ansicht -> "Alle Fenster öffnen" anzeigen.
 - "Alle Fenster öffnen" zeigt den Reiter "Suchformular" nicht mehr doppelt an.
+- Die Symbole oben rechts in den Fenstern (Menü, Anheften, Schließen) sind jetzt weiß und damit auf dem blauen Hintergrund gut lesbar.
 
 8.8.7.187 - 21.12.2026
 Neu:
