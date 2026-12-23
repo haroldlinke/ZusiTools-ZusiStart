@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.192 (2026-12-23) - automatisch ausgeblendete Fenster beim Laden eines Layouts und mit "Alle Fenster oeffnen" wieder andocken
+﻿// DataManager.cs - Version: 8.8.7-osm.194 (2026-12-23) - aktiven Reiter im Fenster "Information" im Layout speichern und wiederherstellen
+// DataManager.cs - Version: 8.8.7-osm.192 (2026-12-23) - automatisch ausgeblendete Fenster beim Laden eines Layouts und mit "Alle Fenster oeffnen" wieder andocken
 // DataManager.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml, AvalonDockLayout_A.xml wird nicht mehr veraendert; eigene Layouts ohne zusaetzliche Fenster laden
 // DataManager.cs - Version: 8.8.7-osm.189 (2026-12-22) - Programmstart: im gespeicherten Fenster-Layout geschlossene Fenster bleiben geschlossen
 // DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
@@ -1004,15 +1005,15 @@ namespace ZusiStart.Data
 
       Tabs = new ObservableCollection<TabViewModel>
       {
-          new TabViewModel(tab_title_docu, zusistartquickdoc_absolutePath,tooltip:LocalizationManager.Translate("Fahrplan Dokumentation")),
-          new TabViewModel(tab_title_Streckenkarte, "https://www.zusi-sk.eu/#10.5/50.96983/6/",tooltip:LocalizationManager.Translate("Die Zusi Streckenkarte - Streckenauswahl durch <Stern>")),
-          new TabViewModel(tab_title_Zusi_DB, "http://zusidatenbank.de/?zusistart",tooltip:LocalizationManager.Translate("Zusi Datenbank für komplexe Zugsuchen")),
-          new TabViewModel(tab_title_buchfahrplan, "", isImageTab: true, tooltip:LocalizationManager.Translate("Buchfahrplan des ausgewählten Zuges")),
-          new TabViewModel(tab_title_La_Hdb, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_La.pdf", true, tooltip:LocalizationManager.Translate("Handbuch der Langsamfahrstellen")),
-          new TabViewModel(tab_title_Ersatzfahrplan, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_999.pdf,Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_996.pdf,Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_993.pdf", true, tooltip:LocalizationManager.Translate("Ersatzfahrplanhefte dienen beim Vorbild als Rückfallebene für EBuLa ") ),
-          new TabViewModel(tab_title_StreBu, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_Oeril.pdf", true, tooltip:LocalizationManager.Translate("Örtliche Richtlinien / Angaben für das Streckenbuch für Zusi 3")),
+          new TabViewModel(tab_title_docu, zusistartquickdoc_absolutePath,tooltip:LocalizationManager.Translate("Fahrplan Dokumentation")) { Id = "FplDocu" }, // 8.8.7-osm.194
+          new TabViewModel(tab_title_Streckenkarte, "https://www.zusi-sk.eu/#10.5/50.96983/6/",tooltip:LocalizationManager.Translate("Die Zusi Streckenkarte - Streckenauswahl durch <Stern>")) { Id = "Streckenkarte" }, // 8.8.7-osm.194
+          new TabViewModel(tab_title_Zusi_DB, "http://zusidatenbank.de/?zusistart",tooltip:LocalizationManager.Translate("Zusi Datenbank für komplexe Zugsuchen")) { Id = "ZusiDB" }, // 8.8.7-osm.194
+          new TabViewModel(tab_title_buchfahrplan, "", isImageTab: true, tooltip:LocalizationManager.Translate("Buchfahrplan des ausgewählten Zuges")) { Id = "Buchfahrplan" }, // 8.8.7-osm.194
+          new TabViewModel(tab_title_La_Hdb, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_La.pdf", true, tooltip:LocalizationManager.Translate("Handbuch der Langsamfahrstellen")) { Id = "LaHandbuch" }, // 8.8.7-osm.194
+          new TabViewModel(tab_title_Ersatzfahrplan, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_999.pdf,Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_996.pdf,Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_993.pdf", true, tooltip:LocalizationManager.Translate("Ersatzfahrplanhefte dienen beim Vorbild als Rückfallebene für EBuLa ") ) { Id = "Ersatzfahrplan" }, // 8.8.7-osm.194
+          new TabViewModel(tab_title_StreBu, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_Oeril.pdf", true, tooltip:LocalizationManager.Translate("Örtliche Richtlinien / Angaben für das Streckenbuch für Zusi 3")) { Id = "Streckenbuch" }, // 8.8.7-osm.194
           //new TabViewModel(tab_title_OeRilSK, @"Timetables\Deutschland\Infrastrukturdaten\Oeril_Sk-Signale.pdf", true),
-          new TabViewModel(tab_title_ZusiStartHdb, zusistartdoc_absolutePath, true, tooltip:LocalizationManager.Translate("Das Zusi-Start Handbuch")),
+          new TabViewModel(tab_title_ZusiStartHdb, zusistartdoc_absolutePath, true, tooltip:LocalizationManager.Translate("Das Zusi-Start Handbuch")) { Id = "ZusiStartHandbuch" }, // 8.8.7-osm.194
           //new TabViewModel(tab_title_favorites, "", tooltip:LocalizationManager.Translate("Liste der Favoriten zum direkten Start in Zusi")),
           //new TabViewModel(tab_title_tracking, "", isIntro: true),
           //new TabViewModel(tab_title_tracking, "", isIntro: true, isroutegraph: false, isgmap: true),
@@ -1045,6 +1046,11 @@ namespace ZusiStart.Data
         //zdbTab.WebViewInstance.CoreWebView2.Navigate(value);
         zdbTab.WebViewInstance.Source = new Uri(url);
       }
+      else if (zdbTab != null && tabtitle == tab_title_docu && !string.IsNullOrEmpty(url)) // 8.8.7-osm.194
+      { // 8.8.7-osm.194
+        // Reiter noch nicht geoeffnet (beim Start ist jetzt evtl. ein anderer Reiter aktiv) - Seite beim ersten Oeffnen anzeigen
+        zdbTab.Url = url; // 8.8.7-osm.194
+      } // 8.8.7-osm.194
     }
 
     //---------------------------------------------------------------------
@@ -1597,7 +1603,70 @@ namespace ZusiStart.Data
 
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
       serializer.Serialize(filename);
+      InformationReiterSpeichern(filename); // 8.8.7-osm.194
     }
+
+    // Aktiver Reiter im Fenster "Information" (FPL-Docu, Streckenkarte, ...): steht als zusaetzliches Attribut am Wurzelelement
+    // der Layoutdatei. AvalonDock ueberliest unbekannte Attribute; Layouts ohne das Attribut lassen den Reiter unveraendert.
+    private const string InformationReiterAttribut = "InformationReiter"; // 8.8.7-osm.194
+    private string? m_informationReiterOffen; // 8.8.7-osm.194
+
+    private void InformationReiterSpeichern(string filename) // 8.8.7-osm.194
+    { // 8.8.7-osm.194
+      try // 8.8.7-osm.194
+      { // 8.8.7-osm.194
+        string? id = m_informationReiterOffen ?? (DataManager.Instance.main_window.InfoTabControl.SelectedItem as TabViewModel)?.Id; // 8.8.7-osm.194
+        if (string.IsNullOrEmpty(id)) return; // 8.8.7-osm.194
+        XDocument doc = XDocument.Load(filename); // 8.8.7-osm.194
+        doc.Root?.SetAttributeValue(InformationReiterAttribut, id); // 8.8.7-osm.194
+        doc.Save(filename); // 8.8.7-osm.194
+        _log.Debug("Fenster Information: aktiver Reiter " + id + " im Layout gespeichert"); // 8.8.7-osm.194
+      } // 8.8.7-osm.194
+      catch (Exception ex) // 8.8.7-osm.194
+      { // 8.8.7-osm.194
+        _log.Error("InformationReiterSpeichern: " + ex.Message); // 8.8.7-osm.194
+      } // 8.8.7-osm.194
+    } // 8.8.7-osm.194
+
+    private void InformationReiterLaden(string filename) // 8.8.7-osm.194
+    { // 8.8.7-osm.194
+      try // 8.8.7-osm.194
+      { // 8.8.7-osm.194
+        if (!System.IO.File.Exists(filename)) return; // 8.8.7-osm.194
+        string? id = XDocument.Load(filename).Root?.Attribute(InformationReiterAttribut)?.Value; // 8.8.7-osm.194
+        if (string.IsNullOrEmpty(id) || !Tabs.Any(t => t.Id == id)) return; // 8.8.7-osm.194
+        var generator = DataManager.Instance.main_window.InfoTabControl.ItemContainerGenerator; // 8.8.7-osm.194
+        generator.StatusChanged -= InformationReiterBereit; // 8.8.7-osm.194
+        m_informationReiterOffen = id; // 8.8.7-osm.194
+        // Das Fenster ist evtl. noch nicht gezeichnet (Programmstart) oder geschlossen: ohne erzeugte Reiter
+        // wuerde die Webseite des Reiters nicht geladen - dann erst auswaehlen, wenn die Reiter da sind
+        if (generator.Status == System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated) // 8.8.7-osm.194
+          InformationReiterAuswaehlen(); // 8.8.7-osm.194
+        else // 8.8.7-osm.194
+          generator.StatusChanged += InformationReiterBereit; // 8.8.7-osm.194
+      } // 8.8.7-osm.194
+      catch (Exception ex) // 8.8.7-osm.194
+      { // 8.8.7-osm.194
+        _log.Error("InformationReiterLaden: " + ex.Message); // 8.8.7-osm.194
+      } // 8.8.7-osm.194
+    } // 8.8.7-osm.194
+
+    private void InformationReiterBereit(object? sender, EventArgs e) // 8.8.7-osm.194
+    { // 8.8.7-osm.194
+      var generator = DataManager.Instance.main_window.InfoTabControl.ItemContainerGenerator; // 8.8.7-osm.194
+      if (generator.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated) return; // 8.8.7-osm.194
+      generator.StatusChanged -= InformationReiterBereit; // 8.8.7-osm.194
+      InformationReiterAuswaehlen(); // 8.8.7-osm.194
+    } // 8.8.7-osm.194
+
+    private void InformationReiterAuswaehlen() // 8.8.7-osm.194
+    { // 8.8.7-osm.194
+      TabViewModel? tab = Tabs.FirstOrDefault(t => t.Id == m_informationReiterOffen); // 8.8.7-osm.194
+      m_informationReiterOffen = null; // 8.8.7-osm.194
+      if (tab == null) return; // 8.8.7-osm.194
+      DataManager.Instance.main_window.InfoTabControl.SelectedItem = tab; // 8.8.7-osm.194
+      _log.Info($"Fenster Information: Reiter '{tab.Title}' aus dem Layout ausgewaehlt"); // 8.8.7-osm.194
+    } // 8.8.7-osm.194
 
     // 8.8.6-osm.131: nur noch ein Fenster-Layout - das aktuelle liegt weiter in AvalonDockLayout_A.xml
     public void AktuellesLayoutSpeichern() // 8.8.6-osm.131
@@ -1619,6 +1688,7 @@ namespace ZusiStart.Data
     { // 8.8.6-osm.131
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.6-osm.131
       serializer.Serialize(filename); // 8.8.6-osm.131
+      InformationReiterSpeichern(filename); // 8.8.7-osm.194
       _log.Info("Fenster-Layout gespeichert unter " + filename); // 8.8.6-osm.131
       AktuellesLayoutSpeichern(); // 8.8.6-osm.131
     } // 8.8.6-osm.131
@@ -1639,6 +1709,7 @@ namespace ZusiStart.Data
         if (alsAktuellesLayout) // 8.8.6-osm.131
           AktuellesLayoutSpeichern(); // Rueckfallebene, falls die Datei nicht passt // 8.8.6-osm.131
         LayoutDateiEinlesen(filename); // 8.8.6-osm.131
+        InformationReiterLaden(filename); // 8.8.7-osm.194
         ok = true; // 8.8.6-osm.131
         _log.Info("Fenster-Layout geladen von " + filename); // 8.8.6-osm.131
       } // 8.8.6-osm.131
@@ -1901,6 +1972,9 @@ namespace ZusiStart.Data
       try // 8.8.6-osm.105
       { // 8.8.6-osm.105
         LoadDockLayoutIntern(layouttype); // 8.8.6-osm.105
+        // nur beim Programmstart und nach der Zugfahrt - bei "Fahrplaene neu laden" bleibt der gerade aktive Reiter
+        if (layouttype == AktuellesLayout && (programmstart || aktiveReiter != null)) // 8.8.7-osm.194
+          InformationReiterLaden(LayoutDateiPfad(layouttype)); // 8.8.7-osm.194
       } // 8.8.6-osm.105
       finally // 8.8.6-osm.105
       { // 8.8.6-osm.105

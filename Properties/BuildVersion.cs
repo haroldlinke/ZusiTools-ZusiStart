@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.193 (2026-12-23) - Release 8.8.7.193
+﻿// BuildVersion.cs - Version: 8.8.7-osm.194 (2026-12-23) - Aktiver Reiter im Fenster "Information" im Layout
+// BuildVersion.cs - Version: 8.8.7-osm.193 (2026-12-23) - Release 8.8.7.193
 // BuildVersion.cs - Version: 8.8.7-osm.192 (2026-12-23) - Titelleiste der Dock-Fenster nur noch mit Schliessen, Fenster aus dem Hintergrund zurueckholen
 // BuildVersion.cs - Version: 8.8.7-osm.191 (2026-12-23) - Weisse Symbole in der Titelleiste der Dock-Fenster
 // BuildVersion.cs - Version: 8.8.7-osm.190 (2026-12-23) - Letztes Fenster-Layout in eigener Datei, altes Layout A bleibt unveraendert
@@ -215,7 +216,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.190"; // 8.8.7-osm.190 // 8.8.7-osm.191
     //public const string Text = "8.8.7.191"; // 8.8.7-osm.191 // 8.8.7-osm.192
     //public const string Text = "8.8.7.192"; // 8.8.7-osm.192 // 8.8.7-osm.193
-    public const string Text = "8.8.7.193"; // 8.8.7-osm.193
+    //public const string Text = "8.8.7.193"; // 8.8.7-osm.193 // 8.8.7-osm.194
+    public const string Text = "8.8.7.194"; // 8.8.7-osm.194
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -310,6 +312,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-23"; // 8.8.7-osm.190 // 8.8.7-osm.191
     //public const string Datum = "2026-12-23"; // 8.8.7-osm.191 // 8.8.7-osm.192
     //public const string Datum = "2026-12-23"; // 8.8.7-osm.192 // 8.8.7-osm.193
-    public const string Datum = "2026-12-23"; // 8.8.7-osm.193
+    //public const string Datum = "2026-12-23"; // 8.8.7-osm.193 // 8.8.7-osm.194
+    public const string Datum = "2026-12-23"; // 8.8.7-osm.194
   }
 }
