@@ -1,4 +1,5 @@
-﻿// App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
+﻿// App.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - schwebende Fenster: Schaltflaeche "Fensterposition" ohne Funktion ausblenden
+// App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
 // App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
 // App.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // App.xaml.cs - Version: 8.8.6-osm.108 (2026-12-08) - ZusiMeterLib: ZusiStart als Anwendung fuer ZusiMeterControl anmelden
@@ -219,6 +220,13 @@ namespace ZusiStart
       }
     }
 
+    // Das Menue hinter der Schaltflaeche fehlt (siehe App.xaml) - im Rahmen schwebender Fenster ausblenden // 8.8.7-osm.192
+    private void SchwebendesFenster_Loaded(object sender, RoutedEventArgs e) // 8.8.7-osm.192
+    { // 8.8.7-osm.192
+      if (sender is System.Windows.Controls.Control fenster // 8.8.7-osm.192
+        && fenster.Template?.FindName("SinglePaneContextMenu", fenster) is UIElement knopf) // 8.8.7-osm.192
+        knopf.Visibility = Visibility.Collapsed; // 8.8.7-osm.192
+    } // 8.8.7-osm.192
   }
 }
 
