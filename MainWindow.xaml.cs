@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugstart waehrend laufender Zusi-Fahrt nur nach Rueckfrage
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml; "Alle Fenster oeffnen" ohne doppeltes Suchformular
+// MainWindow.xaml.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugstart waehrend laufender Zusi-Fahrt nur nach Rueckfrage
 // MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
 // MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
 // MainWindow.xaml.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
@@ -721,10 +722,10 @@ namespace ZusiStart
       CommandBindings.Add(new CommandBinding(ReplaceTrainCommand, OnReplaceTrain, OnCanReplaceTrain));
       CommandBindings.Add(new CommandBinding(UndoReplTrainCommand, OnUndoReplTrain, OnCanUndoRepTrain));
 
-      CommandBindings.Add(new CommandBinding(CommandSaveLayout_A, OnSaveLayout_A));
-      CommandBindings.Add(new CommandBinding(CommandSaveLayout_B, OnSaveLayout_B));
-      CommandBindings.Add(new CommandBinding(CommandLoadLayout_A, OnLoadLayout_A));
-      CommandBindings.Add(new CommandBinding(CommandLoadLayout_B, OnLoadLayout_B));
+      //CommandBindings.Add(new CommandBinding(CommandSaveLayout_A, OnSaveLayout_A)); // 8.8.7-osm.190
+      //CommandBindings.Add(new CommandBinding(CommandSaveLayout_B, OnSaveLayout_B)); // 8.8.7-osm.190
+      //CommandBindings.Add(new CommandBinding(CommandLoadLayout_A, OnLoadLayout_A)); // 8.8.7-osm.190
+      //CommandBindings.Add(new CommandBinding(CommandLoadLayout_B, OnLoadLayout_B)); // 8.8.7-osm.190
       CommandBindings.Add(new CommandBinding(CommandLoadLayout_Standard_A, OnLoadLayout_Standard_A));
       CommandBindings.Add(new CommandBinding(CommandLayoutSpeichernUnter, OnLayoutSpeichernUnter)); // 8.8.6-osm.131
       CommandBindings.Add(new CommandBinding(CommandLayoutLadenVon, OnLayoutLadenVon)); // 8.8.6-osm.131
@@ -1273,11 +1274,17 @@ namespace ZusiStart
     // 8.8.6-osm.131: Ansicht -> "Layout laden von" - die Datei wird zum aktuellen Layout
     private void OnLayoutLadenVon(object sender, ExecutedRoutedEventArgs e) // 8.8.6-osm.131
     { // 8.8.6-osm.131
+      string ordner = LayoutOrdner(); // 8.8.7-osm.190
+      // solange es keine eigenen Layoutdateien gibt, den Ordner mit dem Layout aelterer Versionen (AvalonDockLayout_A.xml) zeigen
+      string alterOrdner = System.IO.Path.GetDirectoryName(ordner) ?? ordner; // 8.8.7-osm.190
+      if ((!Directory.Exists(ordner) || !Directory.EnumerateFiles(ordner, "*.xml").Any()) && File.Exists(System.IO.Path.Combine(alterOrdner, "AvalonDockLayout_A.xml"))) // 8.8.7-osm.190
+        ordner = alterOrdner; // 8.8.7-osm.190
       var dlg = new Microsoft.Win32.OpenFileDialog // 8.8.6-osm.131
       { // 8.8.6-osm.131
         Title = LocalizationManager.Translate("Layout laden von ..."), // 8.8.6-osm.131
         Filter = LocalizationManager.Translate("Layout-Dateien") + " (*.xml)|*.xml", // 8.8.6-osm.131
-        InitialDirectory = LayoutOrdner(), // 8.8.6-osm.131
+        //InitialDirectory = LayoutOrdner(), // 8.8.6-osm.131 // 8.8.7-osm.190
+        InitialDirectory = ordner, // 8.8.7-osm.190
         CheckFileExists = true, // 8.8.6-osm.131
       }; // 8.8.6-osm.131
       if (dlg.ShowDialog(this) != true) // 8.8.6-osm.131
@@ -1298,10 +1305,12 @@ namespace ZusiStart
       {
         _log.Debug("Executing Show All Layout command");
         DataManager.Instance.ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
+        DataManager.Instance.SuchformularReiterSicherstellen(); // 8.8.7-osm.190
         var layout = DockManager.Layout;
 
         // 1. Geschlossene Fenster wieder anzeigen
-        foreach (var anchor in layout.Descendents().OfType<LayoutAnchorable>())
+        //foreach (var anchor in layout.Descendents().OfType<LayoutAnchorable>()) // 8.8.7-osm.190
+        foreach (var anchor in layout.Descendents().OfType<LayoutAnchorable>().ToList()) // Show() aendert die Liste // 8.8.7-osm.190
         {
           try
           {
@@ -1334,13 +1343,14 @@ namespace ZusiStart
           _log.Error("Show All Layout: Routegraph konnte nicht zurückgeholt werden: " + ex.Message);
         }
 
-        if (pane != null)
-        {
-          // 2. Fenster ins Pane einfügen, falls noch nicht vorhanden
-          if (!pane.Children.Contains(KiSucheAnchorable))
-            pane.Children.Add(KiSucheAnchorable);
-          KiSucheAnchorable.Show();
-        }
+        // 8.8.7-osm.190: das Suchformular wird oben sichergestellt - KiSucheAnchorable gehoert nach dem Laden eines Layouts nicht mehr dazu, es entstand ein zweiter Reiter
+        //if (pane != null) // 8.8.7-osm.190
+        //{ // 8.8.7-osm.190
+          //// 2. Fenster ins Pane einfügen, falls noch nicht vorhanden // 8.8.7-osm.190
+          //if (!pane.Children.Contains(KiSucheAnchorable)) // 8.8.7-osm.190
+            //pane.Children.Add(KiSucheAnchorable); // 8.8.7-osm.190
+          //KiSucheAnchorable.Show(); // 8.8.7-osm.190
+        //} // 8.8.7-osm.190
         //S1Z1T1.Children.Add(KiSucheAnchorable);
         //KiSucheAnchorable.Show();
 
@@ -4217,7 +4227,8 @@ setTimeout(() => {
           //DataManager.Instance.LoadDockLayout("A"); // 8.8.6-osm.131 // 8.8.6-osm.134
           List<string>? reiter = m_reiterVorZugfahrt; // 8.8.6-osm.134
           m_reiterVorZugfahrt = null; // 8.8.6-osm.134
-          DataManager.Instance.LoadDockLayout("A", aktiveReiter: reiter); // 8.8.6-osm.134
+          //DataManager.Instance.LoadDockLayout("A", aktiveReiter: reiter); // 8.8.6-osm.134 // 8.8.7-osm.190
+          DataManager.Instance.LoadDockLayout(DataManager.AktuellesLayout, aktiveReiter: reiter); // 8.8.7-osm.190
           // AvalonDock waehlt beim Einhaengen teils noch nachtraeglich Reiter aus - danach nochmals setzen
           Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => DataManager.Instance.AktiveReiterSetzen(reiter))); // 8.8.6-osm.134
         } // 8.8.6-osm.131
