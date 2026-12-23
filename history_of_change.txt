@@ -1,5 +1,5 @@
 ﻿
-8.8.7.192 - 23.12.2026
+8.8.7.193 - 23.12.2026
 Hinweise:
 - Fenster-Layout: Beim ersten Start dieser Version erscheint einmalig das Standardlayout. Das bisherige Layout bleibt unverändert erhalten und lässt sich mit Ansicht -> "Layout laden von ..." wieder einlesen (Datei AvalonDockLayout_A.xml im Ordner %LOCALAPPDATA%\zusistart). ZusiStart merkt sich das Layout beim Beenden ab jetzt in einer eigenen Datei.
 
