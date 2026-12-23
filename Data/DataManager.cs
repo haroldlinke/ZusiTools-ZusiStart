@@ -1,4 +1,6 @@
-﻿// DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// DataManager.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml, AvalonDockLayout_A.xml wird nicht mehr veraendert; eigene Layouts ohne zusaetzliche Fenster laden
+// DataManager.cs - Version: 8.8.7-osm.189 (2026-12-22) - Programmstart: im gespeicherten Fenster-Layout geschlossene Fenster bleiben geschlossen
+// DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // DataManager.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
 // DataManager.cs - Version: 8.8.6-osm.132 (2026-12-15) - Reiter "Suchformular" nur beim Programmstart einhaengen (nicht mehr beim Infofenster-Layout der Zugfahrt); Standard-Layouts enthalten ihn jetzt
 // DataManager.cs - Version: 8.8.6-osm.131 (2026-12-15) - nur noch ein Fenster-Layout: Speichern unter/Laden von, Verhalten bei Zugfahrt
@@ -1528,7 +1530,8 @@ namespace ZusiStart.Data
       //LoadDockLayout("A"); // 8.8.6-osm.130
       bool programmstart = !m_startLayoutGeladen; // 8.8.6-osm.130
       m_startLayoutGeladen = true; // 8.8.6-osm.130
-      LoadDockLayout("A", programmstart); // 8.8.6-osm.130
+      //LoadDockLayout("A", programmstart); // 8.8.6-osm.130 // 8.8.7-osm.190
+      LoadDockLayout(AktuellesLayout, programmstart); // 8.8.7-osm.190
     }
 
     // 8.8.6-osm.130: beim Programmstart die Reiter nicht aus dem Fenster-Layout vor dem Laden uebernehmen
@@ -1544,12 +1547,14 @@ namespace ZusiStart.Data
         var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.6-osm.130
         if (layout == null) return; // 8.8.6-osm.130
         var alle = AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.6-osm.130
-        // 1. alle Fenster sichtbar - nur solche mit Inhalt (nicht zuordenbare Eintraege aus alten Layouts bleiben verborgen)
-        foreach (var a in alle.Where(a => a.IsHidden && a.Content != null && !string.IsNullOrEmpty(a.ContentId))) // 8.8.6-osm.130
-        { // 8.8.6-osm.130
-          _log.Info($"Programmstart: verborgenes Fenster '{a.Title}' ({a.ContentId}) wird angezeigt"); // 8.8.6-osm.130
-          a.Show(); // 8.8.6-osm.130
-        } // 8.8.6-osm.130
+        // 8.8.7-osm.189: verborgene Fenster NICHT mehr einblenden - sie sind im zuletzt benutzten Layout bewusst geschlossen.
+        // Ohne gespeichertes Layout gilt das Standardlayout, das alle Fenster zeigt; sonst hilft Ansicht -> "Alle Fenster oeffnen".
+        // 1. alle Fenster sichtbar - nur solche mit Inhalt (nicht zuordenbare Eintraege aus alten Layouts bleiben verborgen) // 8.8.7-osm.189
+        //foreach (var a in alle.Where(a => a.IsHidden && a.Content != null && !string.IsNullOrEmpty(a.ContentId))) // 8.8.6-osm.130 // 8.8.7-osm.189
+        //{ // 8.8.6-osm.130 // 8.8.7-osm.189
+          //_log.Info($"Programmstart: verborgenes Fenster '{a.Title}' ({a.ContentId}) wird angezeigt"); // 8.8.6-osm.130 // 8.8.7-osm.189
+          //a.Show(); // 8.8.6-osm.130 // 8.8.7-osm.189
+        //} // 8.8.6-osm.130 // 8.8.7-osm.189
         // 2. Startreiter auswaehlen
         foreach (string id in StartReiter) // 8.8.6-osm.130
         { // 8.8.6-osm.130
@@ -1559,6 +1564,11 @@ namespace ZusiStart.Data
             _log.Warn($"Programmstart: Reiter {id} nicht im Fenster-Layout"); // 8.8.6-osm.130
             continue; // 8.8.6-osm.130
           } // 8.8.6-osm.130
+          if (a.IsHidden) // im gespeicherten Layout geschlossen - nicht auswaehlen // 8.8.7-osm.189
+          { // 8.8.7-osm.189
+            _log.Info($"Programmstart: Reiter '{a.Title}' ist im gespeicherten Layout geschlossen"); // 8.8.7-osm.189
+            continue; // 8.8.7-osm.189
+          } // 8.8.7-osm.189
           if (!a.IsSelected) // 8.8.6-osm.130
             a.IsSelected = true; // 8.8.6-osm.130
           _log.Info($"Programmstart: Reiter '{a.Title}' ausgewaehlt"); // 8.8.6-osm.130
@@ -1570,9 +1580,19 @@ namespace ZusiStart.Data
       } // 8.8.6-osm.130
     } // 8.8.6-osm.130
 
+    // 8.8.7-osm.190: das letzte Layout liegt in AvalonDockLayout.xml. AvalonDockLayout_A.xml/_B.xml stammen aus aelteren Versionen;
+    // sie gelten als eigene Layouts des Anwenders und werden nur noch ueber "Layout laden von" gelesen, nie geschrieben.
+    public const string AktuellesLayout = "Aktuell"; // 8.8.7-osm.190
+
+    private string LayoutDateiPfad(string layouttype) // 8.8.7-osm.190
+    { // 8.8.7-osm.190
+      return layouttype == AktuellesLayout ? AvalonDockLayoutFilePath + ".xml" : AvalonDockLayoutFilePath + "_" + layouttype + ".xml"; // 8.8.7-osm.190
+    } // 8.8.7-osm.190
+
     public void SaveDockLayout(string layouttype)
     {
-      string filename = AvalonDockLayoutFilePath + "_" + layouttype + ".xml";
+      //string filename = AvalonDockLayoutFilePath + "_" + layouttype + ".xml"; // 8.8.7-osm.190
+      string filename = LayoutDateiPfad(layouttype); // 8.8.7-osm.190
 
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
       serializer.Serialize(filename);
@@ -1583,7 +1603,8 @@ namespace ZusiStart.Data
     { // 8.8.6-osm.131
       try // 8.8.6-osm.131
       { // 8.8.6-osm.131
-        SaveDockLayout("A"); // 8.8.6-osm.131
+        //SaveDockLayout("A"); // 8.8.6-osm.131 // 8.8.7-osm.190
+        SaveDockLayout(AktuellesLayout); // 8.8.7-osm.190
         _log.Debug("Aktuelles Fenster-Layout gespeichert"); // 8.8.6-osm.131
       } // 8.8.6-osm.131
       catch (Exception ex) // 8.8.6-osm.131
@@ -1625,7 +1646,8 @@ namespace ZusiStart.Data
         _log.Error("Fenster-Layout konnte nicht geladen werden (" + filename + "): " + ex.Message); // 8.8.6-osm.131
         try // 8.8.6-osm.131
         { // 8.8.6-osm.131
-          LoadDockLayoutIntern("A"); // 8.8.6-osm.131
+          //LoadDockLayoutIntern("A"); // 8.8.6-osm.131 // 8.8.7-osm.190
+          LoadDockLayoutIntern(AktuellesLayout); // 8.8.7-osm.190
         } // 8.8.6-osm.131
         catch (Exception ex2) // 8.8.6-osm.131
         { // 8.8.6-osm.131
@@ -1643,13 +1665,70 @@ namespace ZusiStart.Data
 
     private void LayoutDateiEinlesen(string filename) // 8.8.6-osm.131
     { // 8.8.6-osm.131
+      List<AvalonDock.Layout.LayoutAnchorable> vorher = FensterMitInhalt(); // 8.8.7-osm.190
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.6-osm.131
       serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // 8.8.6-osm.131
+      DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
       serializer.Deserialize(filename); // 8.8.6-osm.131
       FavoritenTitelSetzen(); // 8.8.6-osm.131
-      ZusiMeterReiterSicherstellen(); // 8.8.6-osm.131
+      //ZusiMeterReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.7-osm.190
+      FehlendeFensterVerbergen(vorher); // 8.8.7-osm.190
       //SuchformularReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.6-osm.132
     } // 8.8.6-osm.131
+
+    // Aeltere Versionen haben mit "Alle Fenster oeffnen" das Suchformular teils zweimal ins Layout eingetragen - je Fenster nur den ersten Eintrag laden
+    private static void DoppelteFensterUeberspringen(XmlLayoutSerializer serializer) // 8.8.7-osm.190
+    { // 8.8.7-osm.190
+      var geladen = new HashSet<string>(); // 8.8.7-osm.190
+      serializer.LayoutSerializationCallback += (s, e) => // 8.8.7-osm.190
+      { // 8.8.7-osm.190
+        if (string.IsNullOrEmpty(e.Model.ContentId) || geladen.Add(e.Model.ContentId)) // 8.8.7-osm.190
+          return; // 8.8.7-osm.190
+        e.Cancel = true; // 8.8.7-osm.190
+        _log.Info("Fenster-Layout: doppelter Eintrag " + e.Model.ContentId + " uebersprungen"); // 8.8.7-osm.190
+      }; // 8.8.7-osm.190
+    } // 8.8.7-osm.190
+
+    private List<AvalonDock.Layout.LayoutAnchorable> FensterMitInhalt() // 8.8.7-osm.190
+    { // 8.8.7-osm.190
+      var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.7-osm.190
+      if (layout == null) return new List<AvalonDock.Layout.LayoutAnchorable>(); // 8.8.7-osm.190
+      return AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>() // 8.8.7-osm.190
+        .Where(a => a.Content != null && !string.IsNullOrEmpty(a.ContentId)).ToList(); // 8.8.7-osm.190
+    } // 8.8.7-osm.190
+
+    // Ein eigenes Layout wird genau so angezeigt, wie es gespeichert wurde. Fenster, die es damals noch nicht gab, kommen
+    // geschlossen dazu: "Alle Fenster oeffnen" findet sie, und beim naechsten Programmstart gelten sie nicht als neu.
+    private void FehlendeFensterVerbergen(List<AvalonDock.Layout.LayoutAnchorable> vorher) // 8.8.7-osm.190
+    { // 8.8.7-osm.190
+      try // 8.8.7-osm.190
+      { // 8.8.7-osm.190
+        var layout = DataManager.Instance.main_window.DockManager.Layout; // 8.8.7-osm.190
+        List<AvalonDock.Layout.LayoutAnchorable> Alle() => AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().ToList(); // 8.8.7-osm.190
+        HashSet<string> vorhanden = Alle().Where(a => !string.IsNullOrEmpty(a.ContentId)).Select(a => a.ContentId).ToHashSet(); // 8.8.7-osm.190
+        List<string> gewaehlt = Alle().Where(a => a.IsSelected && !string.IsNullOrEmpty(a.ContentId)).Select(a => a.ContentId).ToList(); // 8.8.7-osm.190
+        // erst an der ueblichen Stelle einhaengen, damit das Fenster beim spaeteren Oeffnen dort erscheint
+        ZusiMeterReiterSicherstellen(); // 8.8.7-osm.190
+        SuchformularReiterSicherstellen(); // 8.8.7-osm.190
+        foreach (var a in Alle().Where(a => !string.IsNullOrEmpty(a.ContentId) && !vorhanden.Contains(a.ContentId))) // 8.8.7-osm.190
+        { // 8.8.7-osm.190
+          a.HideAnchorable(false); // 8.8.7-osm.190
+          _log.Info($"Fenster-Layout kennt '{a.Title}' ({a.ContentId}) nicht - Fenster bleibt geschlossen"); // 8.8.7-osm.190
+        } // 8.8.7-osm.190
+        HashSet<string> jetzt = Alle().Where(a => !string.IsNullOrEmpty(a.ContentId)).Select(a => a.ContentId).ToHashSet(); // 8.8.7-osm.190
+        foreach (var a in vorher.Where(a => jetzt.Add(a.ContentId))) // 8.8.7-osm.190
+        { // 8.8.7-osm.190
+          layout.Hidden.Add(a); // 8.8.7-osm.190
+          _log.Info($"Fenster-Layout kennt '{a.Title}' ({a.ContentId}) nicht - Fenster bleibt geschlossen"); // 8.8.7-osm.190
+        } // 8.8.7-osm.190
+        foreach (var a in Alle().Where(a => !a.IsHidden && !a.IsSelected && gewaehlt.Contains(a.ContentId))) // 8.8.7-osm.190
+          a.IsSelected = true; // 8.8.7-osm.190
+      } // 8.8.7-osm.190
+      catch (Exception ex) // 8.8.7-osm.190
+      { // 8.8.7-osm.190
+        _log.Error("FehlendeFensterVerbergen: " + ex.Message); // 8.8.7-osm.190
+      } // 8.8.7-osm.190
+    } // 8.8.7-osm.190
 
     // 8.8.6-osm.105: beim Wechsel des Fenster-Layouts (z.B. A -> B beim Zugstart) ausgewaehlten Zug und aktive Reiter behalten
     public bool LayoutWirdGeladen { get; private set; } // 8.8.6-osm.105
@@ -1817,12 +1896,14 @@ namespace ZusiStart.Data
       }
       else
       {
-        string filename = AvalonDockLayoutFilePath + "_" + layouttype + ".xml";
+        //string filename = AvalonDockLayoutFilePath + "_" + layouttype + ".xml"; // 8.8.7-osm.190
+        string filename = LayoutDateiPfad(layouttype); // 8.8.7-osm.190
 
         if (System.IO.File.Exists(filename))
         {
           var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
           serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
+          DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
           serializer.Deserialize(filename);
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
@@ -1830,7 +1911,10 @@ namespace ZusiStart.Data
         }
         else
         {
-          LoadDockStandardLayout("Std_" + layouttype);
+          //LoadDockStandardLayout("Std_" + layouttype); // 8.8.7-osm.190
+          if (layouttype == AktuellesLayout) // 8.8.7-osm.190
+            _log.Info("Noch kein gespeichertes Fenster-Layout (" + filename + ") - Standardlayout wird geladen"); // 8.8.7-osm.190
+          LoadDockStandardLayout(layouttype == AktuellesLayout ? "Std_A" : "Std_" + layouttype); // 8.8.7-osm.190
         }
       }
     }
@@ -1843,6 +1927,7 @@ namespace ZusiStart.Data
       {
         var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
         serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
+        DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
         serializer.Deserialize(filename);
         FavoritenTitelSetzen(); // 8.8.5-osm.97
         ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103

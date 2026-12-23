@@ -1,4 +1,6 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.188 (2026-12-22) - Release-Skript aktualisiert die Webseite
+﻿// BuildVersion.cs - Version: 8.8.7-osm.190 (2026-12-23) - Letztes Fenster-Layout in eigener Datei, altes Layout A bleibt unveraendert
+// BuildVersion.cs - Version: 8.8.7-osm.189 (2026-12-22) - Eigenes Fenster-Layout bleibt nach dem Programmstart erhalten
+// BuildVersion.cs - Version: 8.8.7-osm.188 (2026-12-22) - Release-Skript aktualisiert die Webseite
 // BuildVersion.cs - Version: 8.8.7-osm.187 (2026-12-21) - Release 8.8.7.187
 // BuildVersion.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugwechsel waehrend laufender Fahrt: Rueckfrage, Simulationsende
 // BuildVersion.cs - Version: 8.8.7-osm.185 (2026-12-21) - Zweiter Zug: vorher Fahrplan neu starten
@@ -205,7 +207,9 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.185"; // 8.8.7-osm.185 // 8.8.7-osm.186
     //public const string Text = "8.8.7.186"; // 8.8.7-osm.186 // 8.8.7-osm.187
     //public const string Text = "8.8.7.187"; // 8.8.7-osm.187 // 8.8.7-osm.188
-    public const string Text = "8.8.7.188"; // 8.8.7-osm.188
+    //public const string Text = "8.8.7.188"; // 8.8.7-osm.188 // 8.8.7-osm.189
+    //public const string Text = "8.8.7.189"; // 8.8.7-osm.189 // 8.8.7-osm.190
+    public const string Text = "8.8.7.190"; // 8.8.7-osm.190
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -295,6 +299,8 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-21"; // 8.8.7-osm.185 // 8.8.7-osm.186
     //public const string Datum = "2026-12-21"; // 8.8.7-osm.186 // 8.8.7-osm.187
     //public const string Datum = "2026-12-21"; // 8.8.7-osm.187 // 8.8.7-osm.188
-    public const string Datum = "2026-12-22"; // 8.8.7-osm.188
+    //public const string Datum = "2026-12-22"; // 8.8.7-osm.188 // 8.8.7-osm.189
+    //public const string Datum = "2026-12-22"; // 8.8.7-osm.189 // 8.8.7-osm.190
+    public const string Datum = "2026-12-23"; // 8.8.7-osm.190
   }
 }
