@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml; "Alle Fenster oeffnen" ohne doppeltes Suchformular
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - "Alle Fenster oeffnen" dockt auch automatisch ausgeblendete Fenster wieder an
+// MainWindow.xaml.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml; "Alle Fenster oeffnen" ohne doppeltes Suchformular
 // MainWindow.xaml.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugstart waehrend laufender Zusi-Fahrt nur nach Rueckfrage
 // MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
 // MainWindow.xaml.cs - Version: 8.8.6-osm.141 (2026-12-16) - Live-Daten an den Fahrtenschreiber (ZusiLiveDaten) weiterreichen
@@ -1304,6 +1305,7 @@ namespace ZusiStart
       try
       {
         _log.Debug("Executing Show All Layout command");
+        DataManager.Instance.HintergrundFensterAndocken(); // 8.8.7-osm.192
         DataManager.Instance.ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
         DataManager.Instance.SuchformularReiterSicherstellen(); // 8.8.7-osm.190
         var layout = DockManager.Layout;

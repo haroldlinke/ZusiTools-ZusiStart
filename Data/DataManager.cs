@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml, AvalonDockLayout_A.xml wird nicht mehr veraendert; eigene Layouts ohne zusaetzliche Fenster laden
+﻿// DataManager.cs - Version: 8.8.7-osm.192 (2026-12-23) - automatisch ausgeblendete Fenster beim Laden eines Layouts und mit "Alle Fenster oeffnen" wieder andocken
+// DataManager.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml, AvalonDockLayout_A.xml wird nicht mehr veraendert; eigene Layouts ohne zusaetzliche Fenster laden
 // DataManager.cs - Version: 8.8.7-osm.189 (2026-12-22) - Programmstart: im gespeicherten Fenster-Layout geschlossene Fenster bleiben geschlossen
 // DataManager.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // DataManager.cs - Version: 8.8.6-osm.134 (2026-12-15) - nach der Zugfahrt die vorher aktiven Reiter wieder auswaehlen
@@ -1670,11 +1671,35 @@ namespace ZusiStart.Data
       serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // 8.8.6-osm.131
       DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
       serializer.Deserialize(filename); // 8.8.6-osm.131
+      HintergrundFensterAndocken(); // 8.8.7-osm.192
       FavoritenTitelSetzen(); // 8.8.6-osm.131
       //ZusiMeterReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.7-osm.190
       FehlendeFensterVerbergen(vorher); // 8.8.7-osm.190
       //SuchformularReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.6-osm.132
     } // 8.8.6-osm.131
+
+    // "Automatisch im Hintergrund" gibt es in der Titelleiste nicht mehr. Fenster, die so in einem gespeicherten Layout stecken,
+    // waeren sonst nicht erreichbar - sie kommen an ihren alten Platz zurueck.
+    public void HintergrundFensterAndocken() // 8.8.7-osm.192
+    { // 8.8.7-osm.192
+      try // 8.8.7-osm.192
+      { // 8.8.7-osm.192
+        var layout = DataManager.Instance.main_window?.DockManager?.Layout; // 8.8.7-osm.192
+        if (layout == null) return; // 8.8.7-osm.192
+        foreach (var a in AvalonDock.Layout.Extensions.Descendents(layout).OfType<AvalonDock.Layout.LayoutAnchorable>().Where(a => a.IsAutoHidden).ToList()) // 8.8.7-osm.192
+        { // 8.8.7-osm.192
+          if (!a.IsAutoHidden) // schon mit einem Nachbarn aus derselben Gruppe angedockt // 8.8.7-osm.192
+            continue; // 8.8.7-osm.192
+          var gruppe = ((AvalonDock.Layout.LayoutAnchorGroup)a.Parent).Children.Select(x => x.Title).ToList(); // 8.8.7-osm.192
+          a.ToggleAutoHide(); // 8.8.7-osm.192
+          _log.Info("Fenster aus dem Hintergrund wieder angedockt: " + string.Join(", ", gruppe)); // 8.8.7-osm.192
+        } // 8.8.7-osm.192
+      } // 8.8.7-osm.192
+      catch (Exception ex) // 8.8.7-osm.192
+      { // 8.8.7-osm.192
+        _log.Error("HintergrundFensterAndocken: " + ex.Message); // 8.8.7-osm.192
+      } // 8.8.7-osm.192
+    } // 8.8.7-osm.192
 
     // Aeltere Versionen haben mit "Alle Fenster oeffnen" das Suchformular teils zweimal ins Layout eingetragen - je Fenster nur den ersten Eintrag laden
     private static void DoppelteFensterUeberspringen(XmlLayoutSerializer serializer) // 8.8.7-osm.190
@@ -1905,6 +1930,7 @@ namespace ZusiStart.Data
           serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
           DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
           serializer.Deserialize(filename);
+          HintergrundFensterAndocken(); // 8.8.7-osm.192
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
           //SuchformularReiterSicherstellen(); // 8.8.6-osm.130 // 8.8.6-osm.132
@@ -1929,6 +1955,7 @@ namespace ZusiStart.Data
         serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
         DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
         serializer.Deserialize(filename);
+        HintergrundFensterAndocken(); // 8.8.7-osm.192
         FavoritenTitelSetzen(); // 8.8.5-osm.97
         ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
         //SuchformularReiterSicherstellen(); // 8.8.6-osm.130 // 8.8.6-osm.132
