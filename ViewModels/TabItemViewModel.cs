@@ -1,4 +1,5 @@
-﻿// TabItemViewModel.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// TabItemViewModel.cs - Version: 8.8.7-osm.194 (2026-12-23) - sprachunabhaengige Id der Reiter (Speichern im Fenster-Layout)
+// TabItemViewModel.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using GMap.NET;
 using GMap.NET.WindowsPresentation;
 using Microsoft.VisualBasic.Logging;
@@ -26,6 +27,7 @@ namespace ZusiStart.ViewModels
   public class TabViewModel : INotifyPropertyChanged
   {
     public string Title { get; set; }
+    public string? Id { get; set; } // sprachunabhaengiger Name fuer die Layoutdatei // 8.8.7-osm.194
     public string? Tooltip { get; set; }
     public string Url { get; set; } // Für Webseiten oder Pfad zur PDF
     public bool IsPdf { get; set; } // Kennzeichnet PDF-Tabs

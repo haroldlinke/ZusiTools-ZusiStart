@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - "Alle Fenster oeffnen" dockt auch automatisch ausgeblendete Fenster wieder an
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.194 (2026-12-23) - Reiter im Fenster "Information" warten beim Start auf die WebView2-Umgebung
+// MainWindow.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - "Alle Fenster oeffnen" dockt auch automatisch ausgeblendete Fenster wieder an
 // MainWindow.xaml.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml; "Alle Fenster oeffnen" ohne doppeltes Suchformular
 // MainWindow.xaml.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugstart waehrend laufender Zusi-Fahrt nur nach Rueckfrage
 // MainWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven, unbenutzte Variablen; unbenutzte Felder, ToString-Aufruf im Log
@@ -189,6 +190,7 @@ namespace ZusiStart
     //TabViewModel _oeril_sk_tab; // 8.8.6-osm.168
 
     public static CoreWebView2Environment SharedEnvironment;
+    private System.Threading.Tasks.Task? m_webViewUmgebungBereit; // 8.8.7-osm.194
 
     public static readonly RoutedUICommand CommandAbout = new RoutedUICommand("Über _ZusiStart", nameof(CommandAbout), typeof(MainWindow));
     public static readonly RoutedUICommand CommandHelp = new RoutedUICommand("_Dokumentation", nameof(CommandHelp), typeof(MainWindow));
@@ -484,7 +486,8 @@ namespace ZusiStart
     }
 
 
-    private async void InitializeWebViewEnvironment()
+    //private async void InitializeWebViewEnvironment() // 8.8.7-osm.194
+    private async System.Threading.Tasks.Task InitializeWebViewEnvironment() // 8.8.7-osm.194
     {
       _log.Debug("Initializing WebView2 environment");
       try
@@ -528,6 +531,13 @@ namespace ZusiStart
 
           TabViewModel tvm = tabItem.Header as TabViewModel;
           _log.Debug($"Selected tab: {tvm?.Title}");
+          // Programmstart: auf die gemeinsame WebView2-Umgebung warten; wurde inzwischen ein anderer Reiter gewaehlt
+          // (aus dem gespeicherten Layout), laedt dieser hier erst, wenn er geoeffnet wird
+          if (SharedEnvironment == null && m_webViewUmgebungBereit != null) // 8.8.7-osm.194
+          { // 8.8.7-osm.194
+            await m_webViewUmgebungBereit; // 8.8.7-osm.194
+            if (!ReferenceEquals(InfoTabControl.SelectedItem, tvm)) continue; // 8.8.7-osm.194
+          } // 8.8.7-osm.194
           if (!tvm.IsInitialised)
           {
 
@@ -642,7 +652,8 @@ namespace ZusiStart
       ListTimeTables.SizeChanged += (s, e) => PasseFahrplanButtonBreiteAn(); // 8.8.4-osm.33: Begrenzung auf die Listenbreite nachfuehren
       chkFahrplanListe.IsChecked = ZusiStart.Properties.Settings.Default.FP_ListeNachJahr;
       WendeFahrplanAnsichtAn(chkFahrplanListe.IsChecked == true);
-      InitializeWebViewEnvironment();
+      //InitializeWebViewEnvironment(); // 8.8.7-osm.194
+      m_webViewUmgebungBereit = InitializeWebViewEnvironment(); // 8.8.7-osm.194
       UpdateCommandTexts();
       // Bildschirmgröße ermitteln
 
