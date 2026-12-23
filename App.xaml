@@ -1,8 +1,10 @@
-﻿<Application x:Class="ZusiStart.App"
+﻿<!-- App.xaml - Version: 8.8.7-osm.191 (2026-12-23) - Weisse Symbole (Menue, Anheften, Schliessen) in der Titelleiste der Dock-Fenster -->
+<Application x:Class="ZusiStart.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ZusiStart"
              xmlns:adctrl="https://github.com/Dirkster99/AvalonDock"
+             xmlns:adprop="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
     <ResourceDictionary>
@@ -47,6 +49,111 @@
       <Style TargetType="{x:Type adctrl:LayoutAnchorableControl}">
         <Setter Property="Foreground" Value="White"/>
       </Style>
+
+      <!-- 8.8.7-osm.191: Titelleiste der Dock-Fenster mit weissen Symbolen. Vorlage wie in AvalonDock 5.1.0 (Themes/generic.xaml,
+           AnchorablePaneTitleStyle); dort sind die Symbole feste schwarze Bilder. Hier dienen die Bilder nur als Maske, die Farbe
+           kommt aus dem Stil. Unter der Maus und bei offenem Menue ist die Schaltflaeche hell, dann ist das Symbol schwarz.
+           Der blaue Hintergrund haelt Titel und Symbole auch in schwebenden und automatisch ausgeblendeten Fenstern lesbar. -->
+      <Style x:Key="DockTitelSymbol" TargetType="{x:Type Rectangle}">
+        <Setter Property="Width" Value="13"/>
+        <Setter Property="Height" Value="13"/>
+        <Setter Property="Fill" Value="White"/>
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType={x:Type ButtonBase}}}" Value="True">
+            <Setter Property="Fill" Value="Black"/>
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+
+      <Style x:Key="DockTitelMenueSymbol" TargetType="{x:Type Rectangle}" BasedOn="{StaticResource DockTitelSymbol}">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}" Value="True">
+            <Setter Property="Fill" Value="Black"/>
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+
+      <Style TargetType="{x:Type adctrl:AnchorablePaneTitle}">
+        <Setter Property="Background" Value="#FF1B3F80"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type adctrl:AnchorablePaneTitle}">
+              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <adctrl:DropDownControlArea DropDownContextMenu="{Binding Model.Root.Manager.AnchorableContextMenu, RelativeSource={RelativeSource TemplatedParent}}"
+                                              DropDownContextMenuDataContext="{Binding Path=LayoutItem, RelativeSource={RelativeSource TemplatedParent}}">
+                    <ContentPresenter Content="{Binding Model, RelativeSource={RelativeSource TemplatedParent}}"
+                                      ContentTemplate="{Binding Model.Root.Manager.AnchorableTitleTemplate, RelativeSource={RelativeSource TemplatedParent}}"
+                                      ContentTemplateSelector="{Binding Model.Root.Manager.AnchorableTitleTemplateSelector, RelativeSource={RelativeSource TemplatedParent}}"/>
+                  </adctrl:DropDownControlArea>
+
+                  <adctrl:DropDownButton Grid.Column="1" Focusable="False"
+                                         DropDownContextMenu="{Binding Model.Root.Manager.AnchorableContextMenu, RelativeSource={RelativeSource TemplatedParent}}"
+                                         DropDownContextMenuDataContext="{Binding Path=LayoutItem, RelativeSource={RelativeSource TemplatedParent}}"
+                                         Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}"
+                                         ToolTip="{x:Static adprop:Resources.Anchorable_CxMenu_Hint}">
+                  <Border Background="Transparent">
+                    <Rectangle Style="{StaticResource DockTitelMenueSymbol}">
+                      <Rectangle.OpacityMask>
+                        <ImageBrush ImageSource="pack://application:,,,/AvalonDock;component/Themes/Generic/Images/PinMenu.png"/>
+                      </Rectangle.OpacityMask>
+                    </Rectangle>
+                  </Border>
+                  </adctrl:DropDownButton>
+
+                  <Button x:Name="PART_AutoHidePin" Grid.Column="2" Focusable="False"
+                          Command="{Binding Path=LayoutItem.AutoHideCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                          Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                          ToolTip="{x:Static adprop:Resources.Anchorable_BtnAutoHide_Hint}"
+                          Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={adctrl:BoolToVisibilityConverter}}">
+                  <Border Background="Transparent">
+                    <Rectangle Style="{StaticResource DockTitelSymbol}">
+                      <Rectangle.OpacityMask>
+                        <ImageBrush ImageSource="pack://application:,,,/AvalonDock;component/Themes/Generic/Images/PinAutoHide.png"/>
+                      </Rectangle.OpacityMask>
+                    </Rectangle>
+                  </Border>
+                  </Button>
+
+                  <Button x:Name="PART_HidePin" Grid.Column="3" Focusable="False"
+                          Command="{Binding Path=LayoutItem.HideCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                          Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                          ToolTip="{x:Static adprop:Resources.Anchorable_BtnClose_Hint}"
+                          Visibility="{Binding Path=IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay, Converter={adctrl:BoolToVisibilityConverter}}">
+                  <Border Background="Transparent">
+                    <Rectangle Style="{StaticResource DockTitelSymbol}">
+                      <Rectangle.OpacityMask>
+                        <ImageBrush ImageSource="pack://application:,,,/AvalonDock;component/Themes/Generic/Images/PinClose.png"/>
+                      </Rectangle.OpacityMask>
+                    </Rectangle>
+                  </Border>
+                  </Button>
+                </Grid>
+              </Border>
+              <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding Model.IsAutoHidden, RelativeSource={RelativeSource Mode=Self}}" Value="True">
+                  <Setter TargetName="PART_AutoHidePin" Property="LayoutTransform">
+                    <Setter.Value>
+                      <RotateTransform Angle="90"/>
+                    </Setter.Value>
+                  </Setter>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Model.CanClose, RelativeSource={RelativeSource Mode=Self}}" Value="True">
+                  <Setter TargetName="PART_HidePin" Property="Command" Value="{Binding Path=LayoutItem.CloseCommand, RelativeSource={RelativeSource TemplatedParent}}"/>
+                  <Setter TargetName="PART_HidePin" Property="ToolTip" Value="{x:Static adprop:Resources.Document_Close}"/>
+                </DataTrigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- 8.8.7-osm.191 -->
 
       <!-- Fensterpositions-Button verstecken -->
       <Style TargetType="Button" x:Key="HideDockButton">
