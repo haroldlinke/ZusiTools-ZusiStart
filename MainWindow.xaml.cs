@@ -1277,7 +1277,7 @@ namespace ZusiStart
       string ordner = LayoutOrdner(); // 8.8.7-osm.190
       // solange es keine eigenen Layoutdateien gibt, den Ordner mit dem Layout aelterer Versionen (AvalonDockLayout_A.xml) zeigen
       string alterOrdner = System.IO.Path.GetDirectoryName(ordner) ?? ordner; // 8.8.7-osm.190
-      if ((!Directory.Exists(ordner) || !Directory.EnumerateFiles(ordner, "*.xml").Any()) && File.Exists(System.IO.Path.Combine(alterOrdner, "AvalonDockLayout_A.xml"))) // 8.8.7-osm.190
+      if ((!Directory.Exists(ordner) || !Directory.EnumerateFiles(ordner, "*.xml").Any()) && System.IO.File.Exists(System.IO.Path.Combine(alterOrdner, "AvalonDockLayout_A.xml"))) // 8.8.7-osm.190
         ordner = alterOrdner; // 8.8.7-osm.190
       var dlg = new Microsoft.Win32.OpenFileDialog // 8.8.6-osm.131
       { // 8.8.6-osm.131

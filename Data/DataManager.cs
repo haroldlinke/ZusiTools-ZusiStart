@@ -1668,12 +1668,26 @@ namespace ZusiStart.Data
       List<AvalonDock.Layout.LayoutAnchorable> vorher = FensterMitInhalt(); // 8.8.7-osm.190
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.6-osm.131
       serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // 8.8.6-osm.131
+      DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
       serializer.Deserialize(filename); // 8.8.6-osm.131
       FavoritenTitelSetzen(); // 8.8.6-osm.131
       //ZusiMeterReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.7-osm.190
       FehlendeFensterVerbergen(vorher); // 8.8.7-osm.190
       //SuchformularReiterSicherstellen(); // 8.8.6-osm.131 // 8.8.6-osm.132
     } // 8.8.6-osm.131
+
+    // Aeltere Versionen haben mit "Alle Fenster oeffnen" das Suchformular teils zweimal ins Layout eingetragen - je Fenster nur den ersten Eintrag laden
+    private static void DoppelteFensterUeberspringen(XmlLayoutSerializer serializer) // 8.8.7-osm.190
+    { // 8.8.7-osm.190
+      var geladen = new HashSet<string>(); // 8.8.7-osm.190
+      serializer.LayoutSerializationCallback += (s, e) => // 8.8.7-osm.190
+      { // 8.8.7-osm.190
+        if (string.IsNullOrEmpty(e.Model.ContentId) || geladen.Add(e.Model.ContentId)) // 8.8.7-osm.190
+          return; // 8.8.7-osm.190
+        e.Cancel = true; // 8.8.7-osm.190
+        _log.Info("Fenster-Layout: doppelter Eintrag " + e.Model.ContentId + " uebersprungen"); // 8.8.7-osm.190
+      }; // 8.8.7-osm.190
+    } // 8.8.7-osm.190
 
     private List<AvalonDock.Layout.LayoutAnchorable> FensterMitInhalt() // 8.8.7-osm.190
     { // 8.8.7-osm.190
@@ -1889,6 +1903,7 @@ namespace ZusiStart.Data
         {
           var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
           serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
+          DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
           serializer.Deserialize(filename);
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
@@ -1912,6 +1927,7 @@ namespace ZusiStart.Data
       {
         var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
         serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
+        DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
         serializer.Deserialize(filename);
         FavoritenTitelSetzen(); // 8.8.5-osm.97
         ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
