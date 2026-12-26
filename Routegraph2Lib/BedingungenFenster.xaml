@@ -4,6 +4,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Bedingungen für fahrstr_gen" Width="1040" Height="680" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterOwner" Background="White">
+  <Window.Resources>
+    <!-- gewaehlte Zeile auch ohne Tastaturfokus erkennbar (Vorgabe ist fast weiss) -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#BBD9F7"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="Black"/>
+  </Window.Resources>
   <DockPanel>
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_Datei">
@@ -34,7 +39,7 @@
       <TextBlock x:Name="m_pfad" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </Grid>
 
-    <GroupBox DockPanel.Dock="Top" Header="Einstellungen für fahrstr_gen" Margin="8,6,8,0">
+    <GroupBox DockPanel.Dock="Top" Header="Einstellungen für fahrstr__gen" Margin="8,6,8,0">
       <WrapPanel x:Name="m_kopf" Margin="4">
         <TextBlock Text="Fahrstraßentypen" VerticalAlignment="Center" Margin="0,0,6,0"/>
         <ComboBox x:Name="m_typen" IsEditable="True" Width="150" Margin="0,2,16,2" LostKeyboardFocus="Kopf_LostFocus" SelectionChanged="Typen_SelectionChanged"
@@ -54,9 +59,9 @@
 
     <Grid x:Name="m_inhalt" Margin="4,6,4,0">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="2*" MinWidth="240"/>
+        <ColumnDefinition Width="1*" MinWidth="240"/>
         <ColumnDefinition Width="Auto"/>
-        <ColumnDefinition Width="3*" MinWidth="320"/>
+        <ColumnDefinition Width="1*" MinWidth="320"/>
       </Grid.ColumnDefinitions>
 
       <GroupBox x:Name="m_listeRahmen" Header="Bedingungen" Margin="4,0">
@@ -79,7 +84,14 @@
               </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Fahrstraße" Binding="{Binding Name}" Width="*"/>
+              <DataGridTextColumn Header="Fahrstraße" Binding="{Binding Name}" Width="*">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                    <Setter Property="Margin" Value="2,0,6,0"/>
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
               <DataGridTextColumn Header="Weichen" Binding="{Binding Weichen}" Width="60"/>
               <DataGridTextColumn Header="Prüfung" Binding="{Binding Pruefung}" Width="95"/>
             </DataGrid.Columns>

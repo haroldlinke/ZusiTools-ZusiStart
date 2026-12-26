@@ -3,6 +3,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="White">
+  <UserControl.Resources>
+    <!-- gewaehlte Zeile auch ohne Tastaturfokus erkennbar (Vorgabe ist fast weiss) -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#BBD9F7"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="Black"/>
+  </UserControl.Resources>
   <Border BorderBrush="LightGray" BorderThickness="1,0,0,0">
     <DockPanel Margin="6,4">
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">

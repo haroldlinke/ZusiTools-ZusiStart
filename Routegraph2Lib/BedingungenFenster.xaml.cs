@@ -33,6 +33,7 @@ namespace ZusiCLIProject.Routegraph2
           BedingungsStatus.PasstNicht => ("passt nicht", "Kein Fahrweg erfüllt die Bedingung, fahrstr_gen beachtet sie nicht.", true),
           _ => ("unbekannt", "Start oder Ziel nicht gefunden: Signal umbenannt, anderer Fahrstraßentyp oder Nachbarmodul nicht geladen.", true),
         };
+        Erklaerung = name + "\n" + Erklaerung; // lange Namen sind in der Liste gekuerzt
       }
       public string Name { get; }
       public int Weichen { get; }
