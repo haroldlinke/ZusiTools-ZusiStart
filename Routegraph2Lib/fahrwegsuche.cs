@@ -1,0 +1,409 @@
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder - alle moeglichen Fahrwege ab einem Startsignal
+//
+// Sucht von einem Startsignal aus alle Fahrwege bis zum jeweils naechsten Hauptsignal, unabhaengig davon, welche
+// Fahrstrassen in der .st3 stehen. Regeln und Reihenfolge entsprechen fahrstr_gen (github.com/zusitools/fahrstr_gen), damit
+// die daraus gebildeten Bedingungen dort dasselbe bewirken:
+//   - an jeder Weiche werden alle Straenge verfolgt, der Vorzugsstrang zuerst; der zuerst gefundene Weg zu einem Ziel ist
+//     der "Standard", den fahrstr_gen ohne Bedingung nimmt
+//   - Ereignis "Keine Zug-/Rangier-/Anzeigefahrstrasse einrichten" beendet den Weg
+//   - Weichen und Zielsignale ohne Referenzpunkt ergeben keine Fahrstrasse (Hinweis fuer den Modulbauer)
+//   - Weichen an Modulgrenzen werden nicht verknuepft und stehen deshalb nicht fuer Bedingungen zur Verfuegung
+// Aufgleispunkte als Start werden nicht unterstuetzt.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ZusiCLIProject.Routegraph2.Modell;
+
+namespace ZusiCLIProject.Routegraph2
+{
+  /// <summary>Fahrstrassentypen als Bitfeld wie in der Signalmatrix (HsigBegriff.FahrstrTyp).</summary>
+  public static class FahrstrTyp
+  {
+    public const int Rangier = 2;
+    public const int Zug = 4;
+    public const int Anzeige = 8;
+  }
+
+  //---------------------------------------------------------------------
+  /// <summary>Weiche in einem Fahrweg mit der noetigen Lage (1 = Vorzugsstrang).</summary>
+  public sealed class FahrwegWeiche
+  {
+    public FahrwegWeiche(Strecke.ElementInfo ort, Strecke.Referenz referenz, int lage, bool zusaetzlich = false)
+    {
+      Zusaetzlich = zusaetzlich;
+      Ort = ort;
+      Referenz = referenz;
+      Lage = lage;
+    }
+
+    /// <summary>Weichenelement, Richtung zur Verzweigung hin.</summary>
+    public Strecke.ElementInfo Ort { get; }
+    public Strecke.Referenz Referenz { get; }
+    public int Lage { get; }
+    /// <summary>Per Ereignis "Weiche in Fahrstrasse verknuepfen" aufgenommen, wird selbst nicht befahren.</summary>
+    public bool Zusaetzlich { get; }
+
+    public string Modul => Ort.ParentBuffer.Strecke?.Pfad ?? "";
+    public string Name => NameVon(Referenz);
+
+    /// <summary>Name der Weiche aus dem Referenzpunkt ("Weiche W985" -> "W985"), sonst "Ref n".</summary>
+    public static string NameVon(Strecke.Referenz referenz)
+    {
+      string name = (referenz.Info ?? "").Trim();
+      if (name.StartsWith("Weiche", StringComparison.OrdinalIgnoreCase))
+        name = name.Substring(6).TrimStart(':', ' ').Trim();
+      return name.Length > 0 ? name : "Ref " + referenz.Nr;
+    }
+
+    public bool GleicheStellung(FahrwegWeiche andere)
+      => Referenz.Nr == andere.Referenz.Nr && Lage == andere.Lage && string.Equals(Modul, andere.Modul, StringComparison.OrdinalIgnoreCase);
+  }
+
+  //---------------------------------------------------------------------
+  public sealed class Fahrweg
+  {
+    public Strecke.ElementInfo Start { get; init; } = null!;
+    public Strecke.ElementInfo Ziel { get; init; } = null!;
+    public int Typ { get; init; }
+    /// <summary>Elemente zwischen Start und Ziel (ohne Start, mit Ziel).</summary>
+    public IReadOnlyList<Strecke.ElementInfo> Pfad { get; init; } = Array.Empty<Strecke.ElementInfo>();
+    public IReadOnlyList<FahrwegWeiche> Weichen { get; init; } = Array.Empty<FahrwegWeiche>();
+    /// <summary>Laenge in m (ohne Startelement, mit Zielelement).</summary>
+    public double Laenge { get; init; }
+    /// <summary>Signalgeschwindigkeit in m/s je Abschnitt (Trennung an allein stehenden Zs 3); negativ = nicht eingeschraenkt.</summary>
+    public IReadOnlyList<float> Abschnitte { get; init; } = Array.Empty<float>();
+    /// <summary>Kleinste Hoechstgeschwindigkeit der befahrenen Elemente in m/s (0 = nirgends angegeben) und deren Stelle.</summary>
+    public float VmaxGleis { get; init; }
+    public Strecke.ElementInfo? VmaxGleisOrt { get; init; }
+
+    /// <summary>Nummer unter den Wegen zum selben Ziel in Suchreihenfolge (1 = Standard).</summary>
+    public int Nummer { get; internal set; }
+    /// <summary>Anzahl der Wege zum selben Ziel.</summary>
+    public int AnzahlZumZiel { get; internal set; }
+    public bool IstStandard => Nummer == 1;
+    /// <summary>Schnellster Weg zu diesem Ziel (nur wenn es auch langsamere gibt).</summary>
+    public bool IstSchnellster { get; internal set; }
+
+    public string StartName => Start.Signale[0].Beschreibung;
+    public string ZielName => Ziel.Signale[0].Beschreibung;
+    /// <summary>Name wie in fahrstr_gen, zugleich Schluessel der Bedingungsdatei (EinzelFahrstrName).</summary>
+    public string Name => StartName + " -> " + ZielName;
+
+    /// <summary>Kleinste Signalgeschwindigkeit aller Abschnitte in m/s; negativ = nicht angegeben.</summary>
+    public float VmaxSignal
+    {
+      get
+      {
+        var angegeben = Abschnitte.Where(v => v >= 0).ToList();
+        return angegeben.Count == 0 ? -1 : angegeben.Min();
+      }
+    }
+
+    /// <summary>Wert fuer die Rangfolge: Signalgeschwindigkeit, ersatzweise Gleisgeschwindigkeit.</summary>
+    public float Rang => VmaxSignal >= 0 ? VmaxSignal : (VmaxGleis > 0 ? VmaxGleis : float.MaxValue);
+
+    /// <summary>Weichen, die nicht im Vorzugsstrang liegen.</summary>
+    public int Abzweigend => Weichen.Count(w => w.Lage != 1 && !w.Zusaetzlich);
+
+    public static int KmH(float ms) => (int)Math.Round(ms * 3.6);
+  }
+
+  //---------------------------------------------------------------------
+  public sealed class FahrwegErgebnis
+  {
+    public Strecke.ElementInfo Start { get; init; } = null!;
+    public int Typ { get; init; }
+    public List<Fahrweg> Fahrwege { get; } = new();
+    /// <summary>Auffaelligkeiten im Modul (z.B. Weiche ohne Referenzpunkt).</summary>
+    public List<string> Hinweise { get; } = new();
+    /// <summary>true: Obergrenze erreicht, die Liste ist unvollstaendig.</summary>
+    public bool Unvollstaendig { get; internal set; }
+  }
+
+  //---------------------------------------------------------------------
+  public static class FahrwegSuche
+  {
+    private const int RefWeiche = 3;
+    private const int RefSignal = 4;
+
+    private const int ErSignalgeschwindigkeit = 1;
+    private const int ErKeineZugfahrstrasse = 21;
+    private const int ErKeineRangierfahrstrasse = 22;
+    private const int ErWeicheVerknuepfen = 36;
+    private const int ErKeineAnzeigefahrstrasse = 45;
+    private const int ErLzbEnde = 3002;
+    private const int ErEndeWeichenbereich = 1000002;
+
+    /// <summary>Obergrenzen je Startsignal (Bahnhoefe mit sehr vielen Kombinationen oder Fehler im Modul).</summary>
+    public const int MaxFahrwege = 2000;
+    private const int MaxSchritte = 5_000_000;
+
+    /// <summary>Kann an diesem Element (in dieser Richtung) eine Fahrstrasse des Typs beginnen?</summary>
+    public static bool IstStart(Strecke.ElementInfo er, int typ)
+      => er.Signale.Count > 0 && er.Signale[0].IstStartsignal(typ) && er.ParentBuffer.Strecke?.ReferenzAn(er, RefSignal) != null;
+
+    /// <summary>Alle Startsignale eines Moduls.</summary>
+    public static IEnumerable<Strecke.ElementInfo> Startsignale(Strecke strecke, int typ)
+    {
+      foreach (var e in strecke.Streckenelemente)
+      {
+        if (IstStart(e.BlueDirectionInfo, typ))
+          yield return e.BlueDirectionInfo;
+        if (IstStart(e.GreenDirectionInfo, typ))
+          yield return e.GreenDirectionInfo;
+      }
+    }
+
+    /// <summary>Referenzpunkt der Weiche an diesem Element (Richtung zur Verzweigung), sonst null.</summary>
+    public static Strecke.Referenz? WeichenReferenz(Strecke.ElementInfo er)
+      => er.NachfolgerBuffer.Length > 1 ? er.ParentBuffer.Strecke?.ReferenzAn(er, RefWeiche) : null;
+
+    public static FahrwegErgebnis Suche(Strecke.ElementInfo start, int typ, Func<bool>? abbrechen = null)
+    {
+      var ergebnis = new FahrwegErgebnis { Start = start, Typ = typ };
+      if (start.Signale.Count == 0)
+        return ergebnis;
+      var lauf = new Lauf(ergebnis, abbrechen);
+      lauf.Los();
+      Bewerte(ergebnis);
+      return ergebnis;
+    }
+
+    private static void Bewerte(FahrwegErgebnis ergebnis)
+    {
+      foreach (var gruppe in ergebnis.Fahrwege.GroupBy(f => f.Ziel))
+      {
+        var wege = gruppe.ToList(); // Suchreihenfolge bleibt erhalten
+        for (int i = 0; i < wege.Count; i++)
+        {
+          wege[i].Nummer = i + 1;
+          wege[i].AnzahlZumZiel = wege.Count;
+        }
+        var beste = wege.Max(f => (f.Rang, f.VmaxGleis));
+        bool unterschiede = wege.Any(f => (f.Rang, f.VmaxGleis) != beste);
+        foreach (var f in wege)
+          f.IstSchnellster = unterschiede && (f.Rang, f.VmaxGleis) == beste;
+      }
+    }
+
+    //-------------------------------------------------------------------
+    // Zustand, der an jeder Verzweigung kopiert wird
+    private struct Stand
+    {
+      public double Laenge;
+      public float V;               // Signalgeschwindigkeit des laufenden Abschnitts
+      public bool EndeWeichen;      // Ereignis "Ende Weichenbereich" schon durchfahren
+      public float VGleis;
+      public Strecke.ElementInfo? VGleisOrt;
+    }
+
+    private sealed class Lauf
+    {
+      private readonly FahrwegErgebnis m_ergebnis;
+      private readonly Func<bool>? m_abbrechen;
+      private readonly int m_typ;
+      private readonly List<Strecke.ElementInfo> m_pfad = new();
+      private readonly HashSet<Strecke.ElementInfo> m_besucht = new();  // Schutz vor Gleisschleifen ohne Signal
+      private readonly List<FahrwegWeiche> m_weichen = new();
+      private readonly List<float> m_abschnitte = new();                // abgeschlossene Abschnitte
+      private readonly HashSet<string> m_gemeldet = new();
+      private int m_schritte;
+      private bool m_ende;
+
+      public Lauf(FahrwegErgebnis ergebnis, Func<bool>? abbrechen)
+      {
+        m_ergebnis = ergebnis;
+        m_abbrechen = abbrechen;
+        m_typ = ergebnis.Typ;
+      }
+
+      public void Los()
+      {
+        var start = m_ergebnis.Start;
+        m_besucht.Add(start);
+        // "Ende Weichenbereich" wirkt schon im Startelement
+        Verzweige(start, new Stand { V = -1, EndeWeichen = start.HatEreignis(ErEndeWeichenbereich) });
+      }
+
+      private void Hinweis(string text)
+      {
+        if (m_gemeldet.Add(text))
+          m_ergebnis.Hinweise.Add(text);
+      }
+
+      private static string Ort(Strecke.ElementInfo er)
+        => $"Element {er.ParentBuffer.Nummer} ({System.IO.Path.GetFileName((er.ParentBuffer.Strecke?.Pfad ?? "").Replace('\\', '/'))})";
+
+      // alle Nachfolger von er verfolgen
+      private void Verzweige(Strecke.ElementInfo er, Stand stand)
+      {
+        var nachfolger = er.NachfolgerBuffer;
+        if (nachfolger.Length == 0)
+          return;
+        Strecke.Referenz? weiche = null;
+        if (nachfolger.Length > 1)
+        {
+          weiche = WeichenReferenz(er);
+          if (weiche == null)
+          {
+            Hinweis("Weiche ohne Referenzpunkt: " + Ort(er) + " – darüber sind keine Fahrstraßen möglich.");
+            return;
+          }
+        }
+        for (int i = 0; i < nachfolger.Length && !m_ende; i++)
+        {
+          int index = er.ParentBuffer.Priotausch ? nachfolger.Length - 1 - i : i;
+          var naechster = nachfolger[index];
+          if (naechster == null)
+          {
+            if (er.ParentBuffer.NachNormModul != null || er.ParentBuffer.NachGegenModul != null)
+              Hinweis("Nachbarmodul nicht geladen: Der Fahrweg endet an " + Ort(er) + ".");
+            continue;
+          }
+          int pfad = m_pfad.Count, weichen = m_weichen.Count, abschnitte = m_abschnitte.Count;
+          if (weiche != null && ReferenceEquals(naechster.ParentBuffer.Strecke, er.ParentBuffer.Strecke))
+            m_weichen.Add(new FahrwegWeiche(er, weiche, index + 1));
+          Verfolge(er, naechster, stand);
+          for (int p = pfad; p < m_pfad.Count; p++)
+            m_besucht.Remove(m_pfad[p]);
+          m_pfad.RemoveRange(pfad, m_pfad.Count - pfad);
+          m_weichen.RemoveRange(weichen, m_weichen.Count - weichen);
+          m_abschnitte.RemoveRange(abschnitte, m_abschnitte.Count - abschnitte);
+        }
+      }
+
+      // vom Element er (Vorgaenger vorher) weiter bis zum Zielsignal, zur naechsten Weiche oder zum Gleisende
+      private void Verfolge(Strecke.ElementInfo vorher, Strecke.ElementInfo er, Stand stand)
+      {
+        while (true)
+        {
+          if (++m_schritte > MaxSchritte || ((m_schritte & 1023) == 0 && m_abbrechen != null && m_abbrechen()))
+          {
+            m_ergebnis.Unvollstaendig = true;
+            m_ende = true;
+            return;
+          }
+          if (Gesperrt(er))
+            return;
+          if (!m_besucht.Add(er))
+          {
+            Hinweis("Gleisschleife ohne Hauptsignal an " + Ort(er) + ".");
+            return;
+          }
+          m_pfad.Add(er);
+          stand.Laenge += Laenge(er.ParentBuffer);
+          if (er.vMax > 0 && (stand.VGleis <= 0 || er.vMax < stand.VGleis))
+          {
+            stand.VGleis = er.vMax;
+            stand.VGleisOrt = er;
+          }
+
+          if (er.Ereignisse != null)
+          {
+            foreach (var e in er.Ereignisse)
+            {
+              if (e.Er == ErSignalgeschwindigkeit && !stand.EndeWeichen && e.Wert > 0 && (stand.V < 0 || e.Wert < stand.V))
+                stand.V = (float)e.Wert;
+              else if (e.Er == ErWeicheVerknuepfen && int.TryParse(e.Beschr, out int lage) && lage > 0
+                       && er.ParentBuffer.Strecke?.ReferenzNr((int)Math.Round(e.Wert)) is { Destination: { } ort } referenz)
+                m_weichen.Add(new FahrwegWeiche(ort, referenz, lage, zusaetzlich: true));
+            }
+            stand.EndeWeichen |= er.HatEreignis(ErEndeWeichenbereich); // wirkt erst ab dem naechsten Element
+          }
+
+          // stumpf befahrene Weiche
+          var zurueck = er.GegenrichtungBuffer;
+          if (zurueck.NachfolgerBuffer.Length > 1)
+          {
+            var weiche = WeichenReferenz(zurueck);
+            if (weiche == null)
+            {
+              Hinweis("Weiche ohne Referenzpunkt: " + Ort(er) + " – darüber sind keine Fahrstraßen möglich.");
+              return;
+            }
+            int index = Array.IndexOf(zurueck.NachfolgerBuffer, vorher.GegenrichtungBuffer);
+            if (index < 0)
+            {
+              Hinweis($"Weiche an {Ort(er)} ist mit Element {vorher.ParentBuffer.Nummer} nur in einer Richtung verknüpft – darüber sind keine Fahrstraßen möglich.");
+              return;
+            }
+            if (ReferenceEquals(vorher.ParentBuffer.Strecke, er.ParentBuffer.Strecke))
+              m_weichen.Add(new FahrwegWeiche(zurueck, weiche, index + 1));
+          }
+
+          var signal = er.Signale.Count > 0 ? er.Signale[0] : null;
+          if (signal != null && signal.IstHauptsignal(m_typ))
+          {
+            if (er.ParentBuffer.Strecke?.ReferenzAn(er, RefSignal) == null)
+              Hinweis("Zielsignal ohne Referenzpunkt: " + signal.Beschreibung + ", " + Ort(er) + " – dorthin sind keine Fahrstraßen möglich.");
+            else
+              Fertig(er, signal, stand);
+            return;
+          }
+          if (signal != null && signal.IstZusatzsignal(m_typ))
+          {
+            m_abschnitte.Add(stand.V);
+            stand.V = -1;
+          }
+
+          var nachfolger = er.NachfolgerBuffer;
+          if (nachfolger.Length != 1 || nachfolger[0] == null)
+          {
+            Verzweige(er, stand);
+            return;
+          }
+          vorher = er;
+          er = nachfolger[0]!;
+        }
+      }
+
+      private bool Gesperrt(Strecke.ElementInfo er)
+      {
+        if (er.Ereignisse == null)
+          return false;
+        return m_typ switch
+        {
+          FahrstrTyp.Rangier => er.HatEreignis(ErKeineRangierfahrstrasse),
+          FahrstrTyp.Anzeige => er.HatEreignis(ErKeineZugfahrstrasse) || er.HatEreignis(ErKeineAnzeigefahrstrasse) || er.HatEreignis(ErLzbEnde),
+          _ => er.HatEreignis(ErKeineZugfahrstrasse),
+        };
+      }
+
+      private void Fertig(Strecke.ElementInfo ziel, SignalInfo signal, Stand stand)
+      {
+        // eine Einschraenkung gilt auch fuer die folgenden Abschnitte weiter
+        var abschnitte = new List<float>(m_abschnitte) { stand.V };
+        for (int i = 1; i < abschnitte.Count; i++)
+          if (abschnitte[i] < 0 || (abschnitte[i - 1] >= 0 && abschnitte[i - 1] < abschnitte[i]))
+            abschnitte[i] = abschnitte[i - 1];
+        if (signal.Zielgeschwindigkeit != 0)
+          abschnitte[^1] = signal.Zielgeschwindigkeit; // Vorgabe des Zielsignals geht vor
+        m_ergebnis.Fahrwege.Add(new Fahrweg
+        {
+          Start = m_ergebnis.Start,
+          Ziel = ziel,
+          Typ = m_typ,
+          Pfad = m_pfad.ToArray(),
+          Weichen = m_weichen.ToArray(),
+          Laenge = stand.Laenge,
+          Abschnitte = abschnitte,
+          VmaxGleis = stand.VGleis,
+          VmaxGleisOrt = stand.VGleisOrt,
+        });
+        if (m_ergebnis.Fahrwege.Count >= MaxFahrwege)
+        {
+          m_ergebnis.Unvollstaendig = true;
+          m_ende = true;
+        }
+      }
+
+      private static double Laenge(Strecke.Element e)
+      {
+        double dx = e.BlueLocation.X - e.GreenLocation.X;
+        double dy = e.BlueLocation.Y - e.GreenLocation.Y;
+        double dz = e.BlueLocation.Z - e.GreenLocation.Z;
+        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+      }
+    }
+  }
+}

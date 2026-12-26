@@ -1,0 +1,101 @@
+﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstraßen-Finder" im Routegraph -->
+<UserControl x:Class="ZusiCLIProject.Routegraph2.FahrstrassenFinderLeiste"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White">
+  <Border BorderBrush="LightGray" BorderThickness="1,0,0,0">
+    <DockPanel Margin="6,4">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+        <Button DockPanel.Dock="Right" Content="✕" Width="22" Click="Schliessen_Click" ToolTip="Fahrstraßen-Finder schließen"/>
+        <TextBlock Text="Fahrstraßen-Finder" FontWeight="Bold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid DockPanel.Dock="Top">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="Art" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <ComboBox x:Name="m_art" Grid.Column="1" Margin="0,2" SelectionChanged="Art_SelectionChanged">
+          <ComboBoxItem Content="Zugfahrstraßen" Tag="4" IsSelected="True"/>
+          <ComboBoxItem Content="Anzeigefahrstraßen (LZB, ETCS)" Tag="8"/>
+          <ComboBoxItem Content="Rangierfahrstraßen" Tag="2"/>
+        </ComboBox>
+        <TextBlock Grid.Row="1" Text="Modul" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,2">
+          <Button DockPanel.Dock="Right" Content="Anfügen ..." Padding="6,1" Margin="4,0,0,0" Click="Anfuegen_Click"
+                  ToolTip="Weitere Module zum angezeigten Routegraph hinzufügen, z. B. eigene Module im Bau. Mehrfachauswahl ist möglich."/>
+          <Button DockPanel.Dock="Right" Content="Laden ..." Padding="6,1" Margin="4,0,0,0" Click="Laden_Click"
+                  ToolTip="Ein oder mehrere Module allein laden; der angezeigte Routegraph wird ersetzt."/>
+          <ComboBox x:Name="m_modul" DisplayMemberPath="Name" SelectionChanged="Modul_SelectionChanged">
+            <ComboBox.ItemsPanel>
+              <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+            </ComboBox.ItemsPanel>
+          </ComboBox>
+        </DockPanel>
+        <TextBlock Grid.Row="2" Text="Startsignal" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <ComboBox x:Name="m_start" Grid.Row="2" Grid.Column="1" Margin="0,2" DisplayMemberPath="Name"
+                  SelectionChanged="Start_SelectionChanged"
+                  ToolTip="Startsignal wählen oder im Gleisplan anklicken. Tippen springt zum passenden Namen.">
+          <ComboBox.ItemsPanel>
+            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+          </ComboBox.ItemsPanel>
+        </ComboBox>
+        <TextBlock Grid.Row="3" Text="Ziel" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <ComboBox x:Name="m_ziel" Grid.Row="3" Grid.Column="1" Margin="0,2" DisplayMemberPath="Name"
+                  SelectionChanged="Ziel_SelectionChanged"
+                  ToolTip="Nur Wege zu diesem Ziel zeigen. Ein Klick auf ein blaues Zielsignal im Gleisplan wählt es ebenfalls."/>
+      </Grid>
+      <StackPanel DockPanel.Dock="Bottom">
+        <TextBlock x:Name="m_status" TextWrapping="Wrap" Margin="0,4" Foreground="DimGray"/>
+        <Expander x:Name="m_hinweise" Header="Hinweise zum Modul" Visibility="Collapsed" Margin="0,0,0,4">
+          <TextBox x:Name="m_hinweisText" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="0"/>
+        </Expander>
+        <WrapPanel>
+          <Button x:Name="m_uebernehmen" Content="In Bedingungsdatei übernehmen" Padding="8,3" Margin="0,0,6,4" Click="Uebernehmen_Click"
+                  ToolTip="Gewählten Fahrweg für fahrstr_gen festlegen (Eingabetaste). Eingetragen werden so wenige Weichen wie möglich."/>
+          <Button x:Name="m_bedingungen" Content="Bedingungen ..." Padding="8,3" Margin="0,0,6,4" Click="Bedingungen_Click"
+                  ToolTip="Alle Bedingungen des Moduls ansehen, prüfen und ändern"/>
+          <Button x:Name="m_speichern" Content="Speichern" Padding="8,3" Margin="0,0,0,4" Click="Speichern_Click"
+                  ToolTip="Bedingungsdatei neben der Streckendatei speichern"/>
+        </WrapPanel>
+      </StackPanel>
+      <DataGrid x:Name="m_liste" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
+                HeadersVisibility="Column" CanUserAddRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE" Margin="0,4,0,0" RowHeight="22"
+                SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick" PreviewKeyDown="Liste_PreviewKeyDown">
+        <DataGrid.RowStyle>
+          <Style TargetType="DataGridRow">
+            <Setter Property="ToolTip" Value="{Binding Tooltip}"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Gewaehlt}" Value="True">
+                <Setter Property="FontWeight" Value="Bold"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </DataGrid.RowStyle>
+        <DataGrid.GroupStyle>
+          <GroupStyle>
+            <GroupStyle.HeaderTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" FontWeight="Bold" Margin="2,6,0,2"/>
+              </DataTemplate>
+            </GroupStyle.HeaderTemplate>
+          </GroupStyle>
+        </DataGrid.GroupStyle>
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Vmax Signal" Binding="{Binding VmaxSignal}" Width="80"/>
+          <DataGridTextColumn Header="Vmax Gleis" Binding="{Binding VmaxGleis}" Width="75"/>
+          <DataGridTextColumn Header="Länge" Binding="{Binding Laenge}" Width="65"/>
+          <DataGridTextColumn Header="Abzweigend" Binding="{Binding Abzweigend}" Width="80"/>
+          <DataGridTextColumn Header="Hinweis" Binding="{Binding Hinweis}" Width="*"/>
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+  </Border>
+</UserControl>

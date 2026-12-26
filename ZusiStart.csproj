@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.csproj - Version: 8.8.7-osm.180 (2026-12-19) - Version 8.8.7 -->
+﻿<!-- ZusiStart.csproj - Version: 8.8.7-osm.195 (2026-12-26) - ZusiKlassenLib 8.1.2 -->
+<!-- ZusiStart.csproj - Version: 8.8.7-osm.180 (2026-12-19) - Version 8.8.7 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.168 (2026-12-18) - Nullable-Warnungen abgeschaltet (Nullable annotations) -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.167 (2026-12-17) - ZusiKlassenLib 8.1.1 -->
 <!-- ZusiStart.csproj - Version: 8.8.6-osm.140 (2026-12-16) - ZusiMeterLib 8.1.16 -->
@@ -81,7 +82,8 @@
     <!--<PackageReference Include="ZusiKlassenLib" Version="8.0.16" />--> <!-- 8.8.6-osm.109 -->
     <!-- 8.8.6-osm.109: ZusiKlassenLib 8.1.0 enthaelt alles aus dem bisherigen Ordner ZusiKlassenlib2 (Ordner entfernt) -->
     <!--<PackageReference Include="ZusiKlassenLib" Version="8.1.0" />--> <!-- 8.8.6-osm.109 --> <!-- 8.8.6-osm.167 -->
-    <PackageReference Include="ZusiKlassenLib" Version="8.1.1" /> <!-- 8.8.6-osm.167 -->
+    <!--<PackageReference Include="ZusiKlassenLib" Version="8.1.1" />--> <!-- 8.8.6-osm.167 --> <!-- 8.8.7-osm.195 -->
+    <PackageReference Include="ZusiKlassenLib" Version="8.1.2" /> <!-- 8.8.7-osm.195 -->
     <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.2" />--> <!-- 8.8.6-osm.108 -->
     <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.3" />--> <!-- 8.8.6-osm.108 --> <!-- 8.8.6-osm.130 -->
     <!--<PackageReference Include="ZusiMeterGaugesLib" Version="8.0.7" />--> <!-- 8.8.6-osm.130 --> <!-- 8.8.6-osm.133 -->

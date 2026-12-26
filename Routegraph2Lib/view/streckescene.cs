@@ -1,4 +1,5 @@
-﻿// streckescene.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+﻿// streckescene.cs - Version: 8.8.7-osm.195 (2026-12-26) - SetzeFinderMarken(): farbige Kreise fuer den Fahrstrassen-Finder
+// streckescene.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // streckescene.cs
 // Version: 8.8.4-osm.78 (2026-11-30) - Betriebsstellen-Beschriftungen gemerkt, FaerbeBetriebsstellen() faerbt die des ausgewaehlten Zuges rot
 // Version: 8.8.4-osm.74 (2026-11-30) - Gleissegmente je Modul und Stift in einem GleisSammelItem zusammengefasst (wenige statt zehntausender WPF-Elemente)
@@ -681,6 +682,29 @@ namespace ZusiCLIProject.Routegraph2
       AddChild(m_detailMarker, null!);
     }
 
+    // 8.8.7-osm.195: Kreise des Fahrstrassen-Finders (Start, Ziele, Weichen)
+    private readonly List<PixelKreis> m_finderMarken = new();
+
+    /// <summary>8.8.7-osm.195: ersetzt die Markierungen des Fahrstrassen-Finders (null = nur entfernen).</summary>
+    public void SetzeFinderMarken(IEnumerable<(Point Punkt, Color Farbe, double RadiusPixel)>? marken, double lod)
+    {
+      foreach (var alt in m_finderMarken)
+      {
+        Children.Remove(alt);
+        IgnoreTransformations.Remove(alt);
+      }
+      m_finderMarken.Clear();
+      if (marken == null)
+        return;
+      foreach (var (punkt, farbe, radius) in marken)
+      {
+        var kreis = new PixelKreis(punkt, radius, farbe);
+        kreis.SetLod(lod);
+        AddChild(kreis, null!);
+        m_finderMarken.Add(kreis);
+      }
+    }
+
     /// <summary>Begrenzungsrechteck eines Fahrstrassen-Pfads in Szenenkoordinaten (Rect.Empty, wenn leer).</summary>
     public Rect BegrenzungFuerPfad(IEnumerable<Strecke.ElementInfo> pfad)
     {
@@ -746,12 +770,15 @@ namespace ZusiCLIProject.Routegraph2
     private readonly double m_radiusPixel;
     private Geometry m_geometrie = Geometry.Empty;                    // 8.8.4-osm.70
     protected override Geometry DefiningGeometry => m_geometrie;     // 8.8.4-osm.70
-    public PixelKreis(Point mitte, double radiusPixel)
+    //public PixelKreis(Point mitte, double radiusPixel) // 8.8.7-osm.195
+    public PixelKreis(Point mitte, double radiusPixel, Color? farbe = null) // 8.8.7-osm.195
     {
       m_mitte = mitte;
       m_radiusPixel = radiusPixel;
-      Fill = new SolidColorBrush(Color.FromArgb(110, 255, 0, 0));
-      Stroke = new SolidColorBrush(Color.FromArgb(220, 180, 0, 0));
+      //Fill = new SolidColorBrush(Color.FromArgb(110, 255, 0, 0)); // 8.8.7-osm.195
+      //Stroke = new SolidColorBrush(Color.FromArgb(220, 180, 0, 0)); // 8.8.7-osm.195
+      Fill = new SolidColorBrush(farbe ?? Color.FromArgb(110, 255, 0, 0)); // 8.8.7-osm.195
+      Stroke = new SolidColorBrush(farbe is { } f ? Color.FromArgb(230, f.R, f.G, f.B) : Color.FromArgb(220, 180, 0, 0)); // 8.8.7-osm.195
       IsHitTestVisible = false;
       SetLod(1.0);
     }
