@@ -1,4 +1,12 @@
 ﻿
+8.8.7.196 - 26.12.2026
+Neu:
+- Routegraph:
+  - Der Fahrstraßen-Finder zeigt zu jedem Fahrweg, wie viele andere Verbindungen er sperrt, und kennzeichnet den Weg mit den wenigsten Ausschlüssen.
+  - Die Fahrwege lassen sich wahlweise nach Vmax oder nach den wenigsten Ausschlüssen ordnen, auf Wunsch werden auch Rangierfahrstraßen mitgezählt.
+  - Die gesperrten Verbindungen des gewählten Fahrwegs stehen in einer Liste, ausgewählte erscheinen im Gleisplan in einer zweiten Farbe.
+  - Der Fahrstraßen-Finder weist auf Stellen hin, an denen sich Fahrwege ohne gemeinsames Register überschneiden.
+
 8.8.7.195 - 26.12.2026
 Hinweise:
 - Beim ersten Erstellen des Routegraphen nach dem Update werden alle Streckenmodule einmal neu eingelesen; das dauert länger als sonst.

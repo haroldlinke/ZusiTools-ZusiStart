@@ -1,4 +1,5 @@
-﻿// streckescene.cs - Version: 8.8.7-osm.195 (2026-12-26) - SetzeFinderMarken(): farbige Kreise fuer den Fahrstrassen-Finder
+﻿// streckescene.cs - Version: 8.8.7-osm.196 (2026-12-26) - SetzeFinderWege(): gesperrte Verbindungen des Fahrstrassen-Finders
+// streckescene.cs - Version: 8.8.7-osm.195 (2026-12-26) - SetzeFinderMarken(): farbige Kreise fuer den Fahrstrassen-Finder
 // streckescene.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // streckescene.cs
 // Version: 8.8.4-osm.78 (2026-11-30) - Betriebsstellen-Beschriftungen gemerkt, FaerbeBetriebsstellen() faerbt die des ausgewaehlten Zuges rot
@@ -628,27 +629,7 @@ namespace ZusiCLIProject.Routegraph2
       VerbirgFahrstrasse();
       if (pfad.Count == 0)
         return;
-      var geo = new StreamGeometry();
-      using (var ctx = geo.Open())
-      {
-        bool angefangen = false;
-        foreach (var er in pfad)
-        {
-          var off = OffsetVon(er.ParentBuffer.Strecke);
-          var start = er.GegenrichtungBuffer.Endpunkt;
-          var ende = er.Endpunkt;
-          var p1 = new Point(start.X + off.X, start.Y + off.Y);
-          if (!angefangen)
-          {
-            ctx.BeginFigure(p1, false, false);
-            angefangen = true;
-          }
-          else
-            ctx.LineTo(p1, true, true);
-          ctx.LineTo(new Point(ende.X + off.X, ende.Y + off.Y), true, true);
-        }
-      }
-      geo.Freeze();
+      var geo = PfadGeometrie(new[] { pfad }); // 8.8.7-osm.196: ausgelagert
       m_fahrstrasseHervorhebung = new PixelBreitenPfad(geo, 8.0, new SolidColorBrush(Color.FromArgb(200, 255, 200, 0)));
       m_fahrstrasseHervorhebung.SetLod(lod);
       AddChild(m_fahrstrasseHervorhebung, null!);
@@ -680,6 +661,55 @@ namespace ZusiCLIProject.Routegraph2
       m_detailMarker = new PixelKreis(punkt.Value, 12.0);
       m_detailMarker.SetLod(lod);
       AddChild(m_detailMarker, null!);
+    }
+
+    // 8.8.7-osm.196: aus ZeigeFahrstrasse ausgelagert, mehrere Pfade in einer Geometrie
+    private StreamGeometry PfadGeometrie(IEnumerable<IReadOnlyList<Strecke.ElementInfo>> pfade)
+    {
+      var geo = new StreamGeometry();
+      using (var ctx = geo.Open())
+      {
+        foreach (var pfad in pfade)
+        {
+          bool angefangen = false;
+          foreach (var er in pfad)
+          {
+            var off = OffsetVon(er.ParentBuffer.Strecke);
+            var start = er.GegenrichtungBuffer.Endpunkt;
+            var ende = er.Endpunkt;
+            var p1 = new Point(start.X + off.X, start.Y + off.Y);
+            if (!angefangen)
+            {
+              ctx.BeginFigure(p1, false, false);
+              angefangen = true;
+            }
+            else
+              ctx.LineTo(p1, true, true);
+            ctx.LineTo(new Point(ende.X + off.X, ende.Y + off.Y), true, true);
+          }
+        }
+      }
+      geo.Freeze();
+      return geo;
+    }
+
+    private PixelBreitenPfad? m_finderWege; // 8.8.7-osm.196
+
+    /// <summary>8.8.7-osm.196: zeichnet weitere Fahrwege des Fahrstrassen-Finders in einer eigenen Farbe (null = nur entfernen).</summary>
+    public void SetzeFinderWege(IEnumerable<IReadOnlyList<Strecke.ElementInfo>>? pfade, Color farbe, double lod)
+    {
+      if (m_finderWege != null)
+      {
+        Children.Remove(m_finderWege);
+        IgnoreTransformations.Remove(m_finderWege);
+        m_finderWege = null;
+      }
+      var liste = pfade?.ToList();
+      if (liste == null || liste.Count == 0)
+        return;
+      m_finderWege = new PixelBreitenPfad(PfadGeometrie(liste), 5.0, new SolidColorBrush(farbe));
+      m_finderWege.SetLod(lod);
+      AddChild(m_finderWege, null!);
     }
 
     // 8.8.7-osm.195: Kreise des Fahrstrassen-Finders (Start, Ziele, Weichen)

@@ -1,4 +1,5 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.195 (2026-12-26) - 8.0.6: Fahrstrassen-Finder; ZusiKlassenLib 8.1.2 -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.196 (2026-12-26) - 8.0.7: Fahrstrassen-Finder zaehlt Ausschluesse -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.195 (2026-12-26) - 8.0.6: Fahrstrassen-Finder; ZusiKlassenLib 8.1.2 -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.6-osm.177 (2026-12-19) - 8.0.5: Export (PDF/SVG/PNG/JPG) -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.6-osm.167 (2026-12-17) - ZusiKlassenLib 8.1.1 -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.6-osm.151 (2026-12-16) - 8.0.4: begradigung.cs (Gleisbild-Band im Bildfahrplan) -->
@@ -17,7 +18,8 @@
     <RootNamespace>ZusiCLIProject.Routegraph2</RootNamespace>
     <!-- <Version>8.0.4</Version> 8.8.6-osm.151 / 8.8.6-osm.177 -->
     <!-- <Version>8.0.5</Version> 8.8.6-osm.177 / 8.8.7-osm.195 -->
-    <Version>8.0.6</Version> <!-- 8.8.7-osm.195 -->
+    <!-- <Version>8.0.6</Version> 8.8.7-osm.195 / 8.8.7-osm.196 -->
+    <Version>8.0.7</Version> <!-- 8.8.7-osm.196 -->
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>

@@ -1,4 +1,5 @@
-﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstraßen-Finder" im Routegraph -->
+﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.196 (2026-12-26) - Ausschlüsse: Rangfolge, Spalte „Sperrt“, gesperrte Verbindungen -->
+<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstraßen-Finder" im Routegraph -->
 <UserControl x:Class="ZusiCLIProject.Routegraph2.FahrstrassenFinderLeiste"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -24,6 +25,7 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/> <!-- 8.8.7-osm.196 -->
         </Grid.RowDefinitions>
         <TextBlock Text="Art" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <ComboBox x:Name="m_art" Grid.Column="1" Margin="0,2" SelectionChanged="Art_SelectionChanged">
@@ -55,8 +57,35 @@
         <ComboBox x:Name="m_ziel" Grid.Row="3" Grid.Column="1" Margin="0,2" DisplayMemberPath="Name"
                   SelectionChanged="Ziel_SelectionChanged"
                   ToolTip="Nur Wege zu diesem Ziel zeigen. Ein Klick auf ein blaues Zielsignal im Gleisplan wählt es ebenfalls."/>
+        <!-- 8.8.7-osm.196 -->
+        <TextBlock Grid.Row="4" Text="Zuerst" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <DockPanel Grid.Row="4" Grid.Column="1" Margin="0,2">
+          <CheckBox x:Name="m_mitRangier" DockPanel.Dock="Right" Content="Rangierfahrstraßen mitzählen" VerticalAlignment="Center" Margin="8,0,0,0"
+                    Click="MitRangier_Click" ToolTip="Bei den Ausschlüssen auch gesperrte Rangierfahrstraßen zählen, sonst nur Zugfahrstraßen."/>
+          <ComboBox x:Name="m_rang" SelectedIndex="0" SelectionChanged="Rang_SelectionChanged"
+                    ToolTip="Reihenfolge der Wege zu jedem Ziel. Bei Gleichstand zählt der jeweils andere Wert, dann die Länge.">
+            <ComboBoxItem Content="Höchste Vmax"/>
+            <ComboBoxItem Content="Wenigste Ausschlüsse"/>
+          </ComboBox>
+        </DockPanel>
       </Grid>
       <StackPanel DockPanel.Dock="Bottom">
+        <!-- 8.8.7-osm.196 -->
+        <Expander x:Name="m_ausschlussBereich" Header="Gesperrte Verbindungen" Visibility="Collapsed" Margin="0,4,0,0">
+          <ListBox x:Name="m_ausschlussListe" Height="150" SelectionMode="Extended" SelectionChanged="AusschlussListe_SelectionChanged"
+                   MouseDoubleClick="AusschlussListe_MouseDoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   VirtualizingPanel.IsVirtualizing="True">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis">
+                  <TextBlock.ToolTip>
+                    <TextBlock><Run Text="{Binding Text, Mode=OneWay}"/><LineBreak/><Run Text="{Binding Tooltip, Mode=OneWay}"/></TextBlock>
+                  </TextBlock.ToolTip>
+                </TextBlock>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Expander>
         <TextBlock x:Name="m_status" TextWrapping="Wrap" Margin="0,4" Foreground="DimGray"/>
         <Expander x:Name="m_hinweise" Header="Hinweise zum Modul" Visibility="Collapsed" Margin="0,0,0,4">
           <TextBox x:Name="m_hinweisText" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="0"/>
@@ -98,6 +127,14 @@
           <DataGridTextColumn Header="Vmax Gleis" Binding="{Binding VmaxGleis}" Width="75"/>
           <DataGridTextColumn Header="Länge" Binding="{Binding Laenge}" Width="65"/>
           <DataGridTextColumn Header="Abzweigend" Binding="{Binding Abzweigend}" Width="80"/>
+          <!-- 8.8.7-osm.196 -->
+          <DataGridTextColumn Header="Sperrt" Binding="{Binding Ausschluesse}" Width="65">
+            <DataGridTextColumn.HeaderStyle>
+              <Style TargetType="DataGridColumnHeader">
+                <Setter Property="ToolTip" Value="Andere Verbindungen, die nicht gleichzeitig möglich sind. In Klammern: nur der eingerichtete Weg ist gesperrt, ein anderer wäre frei. Verbindungen mit demselben Start oder Ziel zählen nicht."/>
+              </Style>
+            </DataGridTextColumn.HeaderStyle>
+          </DataGridTextColumn>
           <DataGridTextColumn Header="Hinweis" Binding="{Binding Hinweis}" Width="*"/>
         </DataGrid.Columns>
       </DataGrid>
