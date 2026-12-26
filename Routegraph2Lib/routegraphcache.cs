@@ -1,4 +1,5 @@
-﻿// routegraphcache.cs - Version: 8.8.4-osm.73 (2026-11-30) - neu: Zwischenspeicher (Cache) pro Streckenmodul fuer den Routegraph
+﻿// routegraphcache.cs - Version: 8.8.7-osm.195 (2026-12-26) - Format 2: Signalmatrix, Register, Vorzugsstrang (Fahrstrassen-Finder)
+// routegraphcache.cs - Version: 8.8.4-osm.73 (2026-11-30) - neu: Zwischenspeicher (Cache) pro Streckenmodul fuer den Routegraph
 //
 // Fuer jede gelesene .st3-Datei wird das Routegraph-Modell (Strecke ohne Fahrstrassen, vor dem Verknuepfen mit
 // anderen Modulen) als kompakte Binaerdatei abgelegt:
@@ -26,7 +27,8 @@ namespace ZusiCLIProject.Routegraph2.Modell
 
     private const string Kennung = "ZSRG";
     /// <summary>Bei jeder Aenderung am Format oder am Datenmodell erhoehen - alte Cache-Dateien werden dann verworfen.</summary>
-    private const int FormatVersion = 1;
+    //private const int FormatVersion = 1; // 8.8.7-osm.195
+    private const int FormatVersion = 2; // 8.8.7-osm.195
     /// <summary>Platzhalter fuer einen Nachfolger, der im Modul nicht existiert (wird beim Laden wieder zu null).</summary>
     private const int FehlendesElement = int.MinValue;
 
@@ -222,6 +224,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
         w.Write((byte)e.Stromsystem);
         w.Write(e.Drahthoehe);
         w.Write(e.Anschluss);
+        w.Write(e.Priotausch); // 8.8.7-osm.195
         SchreibeRichtung(w, e.BlueDirectionInfo, texte);
         SchreibeRichtung(w, e.GreenDirectionInfo, texte);
         // Nachfolger im selben Modul (nach dem Lesen nur in NachfolgerNorm/-Gegen enthalten)
@@ -268,6 +271,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
           Stromsystem = (Strecke.Element.Stromsysteme)r.ReadByte(),
           Drahthoehe = r.ReadSingle(),
           Anschluss = r.ReadInt32(),
+          Priotausch = r.ReadBoolean(), // 8.8.7-osm.195
         };
         LiesRichtung(r, e.BlueDirectionInfo, texte);
         LiesRichtung(r, e.GreenDirectionInfo, texte);
@@ -309,6 +313,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
     {
       w.Write(info.vMax);
       w.Write(info.Km);
+      w.Write7BitEncodedInt(info.Register); // 8.8.7-osm.195
       w.Write7BitEncodedInt(info.Signale.Count);
       foreach (var s in info.Signale)
       {
@@ -316,6 +321,16 @@ namespace ZusiCLIProject.Routegraph2.Modell
         texte.Schreibe(w, s.NameBetriebsstelle ?? "");
         texte.Schreibe(w, s.Stellwerk ?? "");
         w.Write7BitEncodedInt(s.SignalTyp);
+        // 8.8.7-osm.195: Signalmatrix
+        w.Write7BitEncodedInt(s.Flags);
+        w.Write((byte)((s.HatErsatzsignal ? 1 : 0) | (s.IstVorsignal ? 2 : 0)));
+        w.Write(s.Zielgeschwindigkeit);
+        w.Write7BitEncodedInt(s.Zeilen.Length);
+        foreach (var z in s.Zeilen)
+        {
+          w.Write7BitEncodedInt(z.Typ);
+          w.Write(z.Geschwindigkeit);
+        }
       }
       // 0 = keine Ereignisliste (null), sonst Anzahl + 1
       w.Write7BitEncodedInt(info.Ereignisse == null ? 0 : info.Ereignisse.Count + 1);
@@ -334,16 +349,32 @@ namespace ZusiCLIProject.Routegraph2.Modell
     {
       info.vMax = r.ReadSingle();
       info.Km = r.ReadDouble();
+      info.Register = r.Read7BitEncodedInt(); // 8.8.7-osm.195
       int signale = r.Read7BitEncodedInt();
       for (int i = 0; i < signale; i++)
       {
-        info.Signale.Add(new SignalInfo
+        //info.Signale.Add(new SignalInfo // 8.8.7-osm.195
+        var s = new SignalInfo // 8.8.7-osm.195
         {
           Signalname = texte.Lies(r),
           NameBetriebsstelle = texte.Lies(r),
           Stellwerk = texte.Lies(r),
           SignalTyp = r.Read7BitEncodedInt(),
-        });
+          Flags = r.Read7BitEncodedInt(), // 8.8.7-osm.195
+        };
+        // 8.8.7-osm.195: Signalmatrix
+        int merkmale = r.ReadByte();
+        s.HatErsatzsignal = (merkmale & 1) != 0;
+        s.IstVorsignal = (merkmale & 2) != 0;
+        s.Zielgeschwindigkeit = r.ReadSingle();
+        int zeilen = r.Read7BitEncodedInt();
+        if (zeilen > 0)
+        {
+          s.Zeilen = new SignalZeile[zeilen];
+          for (int z = 0; z < zeilen; z++)
+            s.Zeilen[z] = new SignalZeile(r.Read7BitEncodedInt(), r.ReadSingle());
+        }
+        info.Signale.Add(s);
       }
       int ereignisse = r.Read7BitEncodedInt() - 1;
       if (ereignisse >= 0)

@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
+﻿// modell.cs - Version: 8.8.7-osm.195 (2026-12-26) - Signalmatrix, Register und Vorzugsstrang fuer den Fahrstrassen-Finder; eigenes Datenverzeichnis
+// modell.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // modell.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // modell.cs - Version: 8.8.4-osm.73 (2026-11-30) - Zwischenspeicher pro Streckenmodul (routegraphcache.cs), Abschliessen() ausgelagert
 // modell.cs - Version: 8.8.4-osm.69 (2026-11-28) - Fahrstrassen der Module (beim Laden bis 300 Module, sonst bei Bedarf nachgelesen)
@@ -41,7 +42,55 @@ namespace ZusiCLIProject.Routegraph2.Modell
     public string NameBetriebsstelle { get; set; } = "";
     public string Stellwerk { get; set; } = "";
     public int SignalTyp { get; set; }
+
+    // 8.8.7-osm.195: Angaben aus der Signalmatrix fuer den Fahrstrassen-Finder (fahrwegsuche.cs)
+    /// <summary>Attribut SignalFlags (u.a. 16 = Kennlicht Nachfolgesignal, 32 = Kennlicht Vorgaengersignal).</summary>
+    public int Flags { get; set; }
+    /// <summary>Zeilen der Signalmatrix (Fahrstrassentypen als Bitfeld, Geschwindigkeit in m/s).</summary>
+    public SignalZeile[] Zeilen { get; set; } = Array.Empty<SignalZeile>();
+    public bool HatErsatzsignal { get; set; }
+    /// <summary>Das Signal reagiert auf das naechste Hauptsignal (Spalte mit Geschwindigkeit ungleich -1).</summary>
+    public bool IstVorsignal { get; set; }
+    /// <summary>Ereignis "Signalgeschwindigkeit" in der Matrix in m/s (gilt fuer Fahrstrassen, die hier enden); 0 = keines.</summary>
+    public float Zielgeschwindigkeit { get; set; }
+
+    public string Beschreibung => NameBetriebsstelle + " " + Signalname; // wie fahrstr_gen (Name der Fahrstrasse)
+
+    /// <summary>Hauptsignal fuer den Fahrstrassentyp (Zeile mit Geschwindigkeit 0)?</summary>
+    public bool IstHauptsignal(int typ) => Zeilen.Any(z => (z.Typ & typ) != 0 && z.Geschwindigkeit == 0);
+
+    /// <summary>Allein stehendes Zusatzsignal (Zs 3) fuer den Fahrstrassentyp?</summary>
+    public bool IstZusatzsignal(int typ) => !IstVorsignal && !IstHauptsignal(typ) && Zeilen.Any(z => (z.Typ & typ) != 0 && z.Geschwindigkeit > 0);
+
+    /// <summary>Kann hier eine Fahrstrasse des Typs beginnen?</summary>
+    public bool IstStartsignal(int typ) => IstHauptsignal(2 | 4 | 8) && Zeilen.Any(z => (z.Typ & typ) != 0 && (HatErsatzsignal || z.Geschwindigkeit != 0));
+
+    /// <summary>Geschwindigkeit der Zeile, die das Signal fuer die gewuenschte Geschwindigkeit zeigt (negativ = ohne
+    /// Einschraenkung); null, wenn es keine passende Zeile gibt. Regeln wie fahrstr_gen (get_hsig_zeile).</summary>
+    public float? ZeigtGeschwindigkeit(int typ, float gewuenscht)
+    {
+      float? kleiner = null, groesser = null;
+      foreach (var z in Zeilen)
+      {
+        if ((z.Typ & typ) == 0 || z.Geschwindigkeit == 0 || z.Geschwindigkeit == -2 || z.Geschwindigkeit == -999)
+          continue;
+        if (!Kleiner(gewuenscht, z.Geschwindigkeit))
+        {
+          if (kleiner == null || Kleiner(kleiner.Value, z.Geschwindigkeit))
+            kleiner = z.Geschwindigkeit;
+        }
+        else if (groesser == null || Kleiner(z.Geschwindigkeit, groesser.Value))
+          groesser = z.Geschwindigkeit;
+      }
+      return kleiner ?? groesser;
+    }
+
+    // negativ = ohne Einschraenkung (unendlich)
+    private static bool Kleiner(float a, float b) => a >= 0 && (b < 0 || a < b);
   }
+
+  /// <summary>8.8.7-osm.195: Zeile der Signalmatrix (HsigBegriff).</summary>
+  public readonly record struct SignalZeile(int Typ, float Geschwindigkeit);
 
   //---------------------------------------------------------------------
   /// <summary>Ereignis eines Streckenelements (Attribut "Er" usw.), z.B. Bahnsteiganfang 1000007.</summary>
@@ -101,6 +150,9 @@ namespace ZusiCLIProject.Routegraph2.Modell
       public float vMax { get; set; }
 
       public double Km { get; set; }
+
+      /// <summary>Registernummer (0 = kein Register). // 8.8.7-osm.195</summary>
+      public int Register { get; set; } // 8.8.7-osm.195
 
       public List<SignalInfo> Signale { get; } = new();
 
@@ -177,6 +229,9 @@ namespace ZusiCLIProject.Routegraph2.Modell
 
       /// <summary>Bit i (Norm) bzw. 8+i (Gegen) = 1: Nachfolger i wird in Gegenrichtung befahren.</summary>
       public int Anschluss { get; set; }
+
+      /// <summary>Vorzugsstrang der Weiche getauscht (Attribut PriotauschNorm). // 8.8.7-osm.195</summary>
+      public bool Priotausch { get; set; } // 8.8.7-osm.195
 
       /// <summary>Neigung = Hoehenunterschied / Elementlaenge (wie routegraph2).</summary>
       public float Neigung
@@ -270,6 +325,21 @@ namespace ZusiCLIProject.Routegraph2.Modell
     public Element? ElementNr(int nr) => _elementNachNr.TryGetValue(nr, out var e) ? e : null;
     public Referenz? ReferenzNr(int nr) => _referenzNachNr.TryGetValue(nr, out var r) ? r : null;
 
+    // 8.8.7-osm.195: Referenzpunkte nach Element, Richtung und Typ (erst bei Bedarf aufgebaut, siehe fahrwegsuche.cs)
+    private Dictionary<(int Element, bool Norm, int Typ), Referenz>? _referenzNachOrt;
+    public Referenz? ReferenzAn(ElementInfo er, int typ)
+    {
+      var ort = _referenzNachOrt;
+      if (ort == null)
+      {
+        ort = new Dictionary<(int, bool, int), Referenz>();
+        foreach (var r in Referenzen)
+          ort.TryAdd((r.ElementNr, r.StrNorm, r.Typ), r); // der erste zaehlt
+        _referenzNachOrt = ort;
+      }
+      return ort.TryGetValue((er.ParentBuffer.Nummer, er.IstNorm, typ), out var result) ? result : null;
+    }
+
     internal void Indexiere()
     {
       _elementNachNr.Clear();
@@ -335,6 +405,14 @@ namespace ZusiCLIProject.Routegraph2.Modell
           result.Add(p);
       }
       return result.ToArray();
+    }
+
+    /// <summary>Eigenes (privates) Datenverzeichnis; "" wenn nicht vorhanden. // 8.8.7-osm.195</summary>
+    public static string EigenesVerzeichnis() // 8.8.7-osm.195
+    {
+      string? p = null;
+      try { p = ZusiKlassenLib.Zusi.DataPath[ZusiKlassenLib.DataPathType.DataDir]; } catch (Exception) { }
+      return !string.IsNullOrEmpty(p) && Directory.Exists(p) ? p.TrimEnd('\\', '/') : "";
     }
 
     /// <summary>Erste vorhandene Datei zu einem relativen Pfad in den angegebenen Verzeichnissen (sonst Pfad im ersten Verzeichnis).</summary>
@@ -503,6 +581,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
           Stromsystem = (Strecke.Element.Stromsysteme)Math.Max(0, se.Volt),
           Drahthoehe = ParseFloat(se.Drahthoehe),
           Anschluss = ParseInt(se.Anschluss),
+          Priotausch = ParseInt(se.PriotauschNorm) != 0, // 8.8.7-osm.195
         };
         UebernimmRichtung(se.InfoNormRichtung, e.BlueDirectionInfo);
         UebernimmRichtung(se.InfoGegenRichtung, e.GreenDirectionInfo);
@@ -569,6 +648,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
         return;
       ziel.vMax = (float)info.VMax;
       ziel.Km = info.Km;
+      ziel.Register = ParseInt(info.Reg); // 8.8.7-osm.195
       var sig = info.Signal;
       if (sig != null)
       {
@@ -578,6 +658,14 @@ namespace ZusiCLIProject.Routegraph2.Modell
           NameBetriebsstelle = sig.NameBetriebsstelle ?? "",
           Stellwerk = sig.Stellwerk ?? "",
           SignalTyp = (int)sig.SignalType,
+          // 8.8.7-osm.195: Signalmatrix fuer den Fahrstrassen-Finder
+          Flags = (int)sig.Flags,
+          Zeilen = sig.HsigBegriffe.Count == 0 ? Array.Empty<SignalZeile>()
+                   : sig.HsigBegriffe.Select(h => new SignalZeile(h.FahrstrTyp, (float)h.HsigGeschw)).ToArray(),
+          HatErsatzsignal = sig.Ersatzsignale.Count > 0,
+          IstVorsignal = sig.HsigBegriffe.Count > 0 && sig.VsigBegriffe.Any(v => v.VsigGeschw != -1),
+          Zielgeschwindigkeit = (float)(sig.MatrixEintraege.SelectMany(m => m.Ereignisse)
+                                           .FirstOrDefault(er => er.Er == 1 && er.Beschr != "vsig" && er.Wert != 0)?.Wert ?? 0.0),
         });
       }
       if (info.Ereignisse.Count > 0)

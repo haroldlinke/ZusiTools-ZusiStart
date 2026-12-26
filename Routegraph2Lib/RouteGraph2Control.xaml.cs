@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.114 (2026-12-09) - Vollbild auch ohne Dock-Fenster (Routegraph direkt im Fenster, ZusiMeter)
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - Fahrstrassen-Finder eingebunden (RouteGraph2Control.Finder.cs)
+// RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.114 (2026-12-09) - Vollbild auch ohne Dock-Fenster (Routegraph direkt im Fenster, ZusiMeter)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.113 (2026-12-08) - Reiter springt beim Anklicken nicht mehr heraus, auch wenn er schon gewaehlt ist; Abdocken erst bei echter Mausbewegung
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.112 (2026-12-08) - Reiter nach dem Erzeugen des Fahrplan-Routegraphen wieder abdockbar
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.111 (2026-12-08) - LetzterFahrplan oeffentlich (Gleisbelegung aus dem Routegraph-Kontextmenue)
@@ -141,6 +142,7 @@ namespace ZusiCLIProject.Routegraph2
       Dispatcher.ShutdownStarted += (s, e) => SpeichereAnsicht();                          // 8.8.4-osm.76
       RoutegraphCache.Aktiv = CacheMenuItem.IsChecked;                                     // 8.8.4-osm.73
       m_streckeView.RechtsKlick += StreckeView_RechtsKlick;                               // 8.8.4-osm.67
+      InitFinder();                                                                        // 8.8.7-osm.195
       BaueLinienMenue(LinienFahrplanMenu, false); // 8.8.4-osm.17
       BaueLinienMenue(LinienZusiMenu, true);      // 8.8.4-osm.17
       m_zeigeBetriebsstellen = BetriebsstellennamenMenuItem.IsChecked;
@@ -1644,13 +1646,17 @@ namespace ZusiCLIProject.Routegraph2
     }
 
     /** Zeigt einen Dialog zum Oeffnen einer Strecke mit passendem Startverzeichnis und liefert den Dateinamen zurueck. */
-    private IEnumerable<string>? ZeigeStreckeOeffnenDialog()
+    //private IEnumerable<string>? ZeigeStreckeOeffnenDialog() // 8.8.7-osm.195
+    private IEnumerable<string>? ZeigeStreckeOeffnenDialog(string startOrdner = "") // 8.8.7-osm.195
     {
       var dialog = new ZusiCLIProject.FileLibrary.CommonGUI.OpenFileDialogDualFolder();
       dialog.Filter = "Strecken oder Fahrpläne|*.fpn;*.st3|Strecken|*.st3|Fahrpläne|*.fpn";
       dialog.Multiselect = true;
       dialog.Title = "Strecke oder Fahrplan öffnen...";
       dialog.BasepathsForAutomaticLinkCreation = ZusiDaten.Verzeichnisse(); // 8.8.4-osm.65
+      if (startOrdner.Length > 0) // 8.8.7-osm.195
+        dialog.InitialFolder = startOrdner; // 8.8.7-osm.195
+      else // 8.8.7-osm.195
       if (ZusiDaten.Verzeichnisse().Length > 0) // 8.8.4-osm.65
         dialog.InitialFolder = ZusiDaten.Verzeichnisse().First(); // 8.8.4-osm.65
       dialog.ShowDialog();
@@ -2038,6 +2044,8 @@ namespace ZusiCLIProject.Routegraph2
     private void FahrstrassenMenuItem_Changed(object sender, RoutedEventArgs e)
     {
       m_fahrstrassenPanel.Visibility = FahrstrassenMenuItem.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+      if (FahrstrassenMenuItem.IsChecked)
+        FahrstrassenFinderMenuItem.IsChecked = false; // 8.8.7-osm.195: beide benutzen dieselbe Seitenleiste
       if (FahrstrassenMenuItem.IsChecked && FahrstrassenListeVeraltet())
         AktualisiereFahrstrassenListe();
     }
@@ -2048,6 +2056,11 @@ namespace ZusiCLIProject.Routegraph2
     // nach jedem Neuzeichnen: Liste bei geaendertem Netz neu aufbauen, sonst die Hervorhebung wieder anbringen
     private void NachDarstellungFahrstrassen()
     {
+      if (FinderAktiv) // 8.8.7-osm.195
+      {
+        NachDarstellungFinder();
+        return;
+      }
       if (FahrstrassenListeVeraltet())
       {
         m_aktiveFahrstrasse = -1;

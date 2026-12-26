@@ -1,4 +1,5 @@
 ﻿// streckeview.cs
+// Version: 8.8.7-osm.195 (2026-12-26) - Ereignis LinksKlick (Linksklick ohne Verschieben) fuer den Fahrstrassen-Finder
 // Version: 8.8.6-osm.177 (2026-12-19) - KarteAlsBild(): OSM-Hintergrund des sichtbaren Bereichs als Bild (Export), MeterJeBildpunkt()
 // Version: 8.8.4-osm.79 (2026-12-01) - Zoom in Prozent (0 % = Gesamtansicht, 100 % = MaxLod) fuer Zoomregler und Zoomtasten
 // Version: 8.8.4-osm.76 (2026-11-30) - SetzeAnsicht(): Bildmitte und Zoom setzen (letzte Ansicht wiederherstellen)
@@ -338,9 +339,16 @@ namespace ZusiCLIProject.Routegraph2
         this.m_rechteMaustasteGedrueckt = false;
         this.m_linkeMaustasteGedrueckt = true;
         this.m_dragStart = e.GetPosition(this);
+        this.m_linksKlickStart = e.GetPosition(this); // 8.8.7-osm.195
+        this.m_linksKlickQuelle = e.OriginalSource;    // 8.8.7-osm.195
         e.Handled = true;
       }
     }
+
+    // 8.8.7-osm.195: Linksklick ohne Verschieben (Position in View-Koordinaten)
+    public event Action<System.Windows.Point>? LinksKlick;
+    private System.Windows.Point? m_linksKlickStart;
+    private object? m_linksKlickQuelle;
 
     // 8.8.4-osm.67: Rechtsklick ohne Verschieben (Position in View-Koordinaten)
     public event Action<System.Windows.Point>? RechtsKlick;
@@ -458,6 +466,17 @@ namespace ZusiCLIProject.Routegraph2
         m_rechtsKlickQuelle = null;
         if (!verschoben && !eigenesMenue)
           RechtsKlick?.Invoke(pos);
+      }
+      // 8.8.7-osm.195: ebenso Linksklick (Fahrstrassen-Finder)
+      if (e.ChangedButton == System.Windows.Input.MouseButton.Left && m_linksKlickStart.HasValue)
+      {
+        var pos = e.GetPosition(this);
+        bool verschoben = (pos - m_linksKlickStart.Value).Length > 4;
+        bool eigenesMenue = m_linksKlickQuelle is FrameworkElement fe && fe.ContextMenu != null;
+        m_linksKlickStart = null;
+        m_linksKlickQuelle = null;
+        if (!verschoben && !eigenesMenue)
+          LinksKlick?.Invoke(pos);
       }
       this.m_rechteMaustasteGedrueckt = false;
       this.m_linkeMaustasteGedrueckt = false;
