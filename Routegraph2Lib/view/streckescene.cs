@@ -707,9 +707,14 @@ namespace ZusiCLIProject.Routegraph2
       var liste = pfade?.ToList();
       if (liste == null || liste.Count == 0)
         return;
-      m_finderWege = new PixelBreitenPfad(PfadGeometrie(liste), 5.0, new SolidColorBrush(farbe));
+      m_finderWege = new PixelBreitenPfad(PfadGeometrie(liste), 11.0, new SolidColorBrush(farbe));
       m_finderWege.SetLod(lod);
       AddChild(m_finderWege, null!);
+      if (m_fahrstrasseHervorhebung != null) // der gewaehlte Weg liegt obenauf, die gesperrten bleiben als Rand sichtbar
+      {
+        Children.Remove(m_fahrstrasseHervorhebung);
+        Children.Add(m_fahrstrasseHervorhebung);
+      }
     }
 
     // 8.8.7-osm.195: Kreise des Fahrstrassen-Finders (Start, Ziele, Weichen)

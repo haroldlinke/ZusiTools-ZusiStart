@@ -75,6 +75,28 @@
           <ListBox x:Name="m_ausschlussListe" Height="150" SelectionMode="Extended" SelectionChanged="AusschlussListe_SelectionChanged"
                    MouseDoubleClick="AusschlussListe_MouseDoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    VirtualizingPanel.IsVirtualizing="True">
+            <ListBox.ItemContainerStyle>
+              <!-- eigene Vorlage, weil die Vorgabe die Auswahl ohne Tastaturfokus fast weiß zeichnet -->
+              <Style TargetType="ListBoxItem">
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                      <Border x:Name="Rahmen" Background="Transparent" Padding="4,1">
+                        <ContentPresenter/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Rahmen" Property="Background" Value="#E8F2FC"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                          <Setter TargetName="Rahmen" Property="Background" Value="#BBD9F7"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis">
@@ -128,10 +150,10 @@
           <DataGridTextColumn Header="Länge" Binding="{Binding Laenge}" Width="65"/>
           <DataGridTextColumn Header="Abzweigend" Binding="{Binding Abzweigend}" Width="80"/>
           <!-- 8.8.7-osm.196 -->
-          <DataGridTextColumn Header="Sperrt" Binding="{Binding Ausschluesse}" Width="65">
+          <DataGridTextColumn Header="Sperrt" Binding="{Binding Ausschluesse}" Width="80">
             <DataGridTextColumn.HeaderStyle>
               <Style TargetType="DataGridColumnHeader">
-                <Setter Property="ToolTip" Value="Andere Verbindungen, die nicht gleichzeitig möglich sind. In Klammern: nur der eingerichtete Weg ist gesperrt, ein anderer wäre frei. Verbindungen mit demselben Start oder Ziel zählen nicht."/>
+                <Setter Property="ToolTip" Value="Andere Verbindungen, die nicht gleichzeitig möglich sind. In Klammern: nur der eingerichtete Weg ist gesperrt, ein anderer wäre frei. ★ = wenigste Ausschlüsse zu diesem Ziel. Verbindungen mit demselben Start oder Ziel zählen nicht."/>
               </Style>
             </DataGridTextColumn.HeaderStyle>
           </DataGridTextColumn>

@@ -24,7 +24,7 @@ namespace ZusiCLIProject.Routegraph2
     //public FahrwegZeile(Fahrweg weg, string gruppe, bool gewaehlt, bool perBedingung) // 8.8.7-osm.196
     public FahrwegZeile(Fahrweg weg, string gruppe, bool gewaehlt, bool perBedingung, AusschlussZahl? ausschluesse, bool wenigsteAusschluesse) // 8.8.7-osm.196
     {
-      Ausschluesse = ausschluesse?.ToString() ?? "…"; // 8.8.7-osm.196
+      Ausschluesse = (wenigsteAusschluesse ? "★ " : "") + (ausschluesse?.ToString() ?? "…"); // 8.8.7-osm.196
       Weg = weg;
       Gewaehlt = gewaehlt;
       Gruppe = gruppe;
@@ -35,15 +35,13 @@ namespace ZusiCLIProject.Routegraph2
       var hinweise = new List<string>();
       if (weg.IstSchnellster)
         hinweise.Add("★ schnellster");
-      if (wenigsteAusschluesse) // 8.8.7-osm.196
-        hinweise.Add("★ wenigste Ausschlüsse"); // 8.8.7-osm.196
       if (weg.IstStandard && weg.AnzahlZumZiel > 1)
         hinweise.Add("Standard");
       if (perBedingung)
         hinweise.Add("Bedingung");
       Hinweis = string.Join(", ", hinweise);
       //Tooltip = ErzeugeTooltip(); // 8.8.7-osm.196
-      Tooltip = (Hinweis.Length > 0 ? Hinweis + "\n" : "") + ErzeugeTooltip() + (ausschluesse == null ? "" : "\n" + ausschluesse.Value.Erklaerung); // 8.8.7-osm.196
+      Tooltip = (Hinweis.Length > 0 ? Hinweis + "\n" : "") + ErzeugeTooltip() + (ausschluesse == null ? "" : "\n" + ausschluesse.Value.Erklaerung) + (wenigsteAusschluesse ? "\n★ wenigste Ausschlüsse zu diesem Ziel" : ""); // 8.8.7-osm.196
     }
 
     public Fahrweg Weg { get; }
@@ -54,7 +52,7 @@ namespace ZusiCLIProject.Routegraph2
     public string VmaxGleis { get; }
     public string Laenge { get; }
     public string Abzweigend { get; }
-    /// <summary>Gesperrte Verbindungen, "…" solange noch gerechnet wird.</summary>
+    /// <summary>Gesperrte Verbindungen (★ = am wenigsten), "…" solange noch gerechnet wird.</summary>
     public string Ausschluesse { get; } // 8.8.7-osm.196
     public string Hinweis { get; }
     public string Tooltip { get; }
@@ -132,7 +130,19 @@ namespace ZusiCLIProject.Routegraph2
 
   // 8.8.7-osm.196
   /// <summary>Zeile der Liste gesperrter Verbindungen.</summary>
-  public sealed record AusschlussZeile(string Text, string Tooltip, Fahrweg Weg);
+  public sealed class AusschlussZeile // kein record: die ListBox wuerde gleiche Zeilen der naechsten Liste ausgewaehlt lassen
+  {
+    public AusschlussZeile(string text, string tooltip, Fahrweg weg)
+    {
+      Text = text;
+      Tooltip = tooltip;
+      Weg = weg;
+    }
+
+    public string Text { get; }
+    public string Tooltip { get; }
+    public Fahrweg Weg { get; }
+  }
 
   /// <summary>Signal in einer Auswahlliste.</summary>
   public sealed record SignalZeileAuswahl(string Name, Strecke.ElementInfo? Ort)

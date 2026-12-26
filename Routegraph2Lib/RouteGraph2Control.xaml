@@ -183,7 +183,7 @@
         </DockPanel>
       </Border>
       <!-- 8.8.7-osm.195: teilt sich die rechte Spalte mit der Fahrstrassen-Seitenleiste -->
-      <local:FahrstrassenFinderLeiste x:Name="m_finder" Grid.Column="1" Width="540" Margin="0,22,0,0" Visibility="Collapsed"/>
+      <local:FahrstrassenFinderLeiste x:Name="m_finder" Grid.Column="1" Width="565" Margin="0,22,0,0" Visibility="Collapsed"/>
       <local:StreckeView x:Name="m_streckeView" Margin="0,22,0,0" Background="Transparent"/>
       <!-- 8.8.4-osm.18: Hintergrund-Streifen fuer die Legende; die Karte beginnt darunter (Margin wird im Code gesetzt) -->
       <Border x:Name="m_legendeStreifen" Visibility="Collapsed" Margin="0,22,0,0" Height="26" VerticalAlignment="Top"
