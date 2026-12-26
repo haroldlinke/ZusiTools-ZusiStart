@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder (Klick auf Signale, Hervorhebung, Fenster "Bedingungen")
+﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.196 (2026-12-26) - gesperrte Verbindungen in zweiter Farbe zeigen
+// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder (Klick auf Signale, Hervorhebung, Fenster "Bedingungen")
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,6 +16,7 @@ namespace ZusiCLIProject.Routegraph2
     private static readonly Color FinderFarbeStart = Color.FromArgb(150, 0, 170, 0);
     private static readonly Color FinderFarbeZiel = Color.FromArgb(110, 0, 90, 255);
     private static readonly Color FinderFarbeWeiche = Color.FromArgb(170, 230, 90, 0);
+    private static readonly Color FinderFarbeAusschluss = Color.FromArgb(150, 200, 0, 160); // 8.8.7-osm.196
 
     private Fahrweg? m_finderWeg;                 // hervorgehobener Weg (aus Seitenleiste oder Fenster)
     private Streckennetz? m_finderNetz;
@@ -29,7 +31,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       m_streckeView.LinksKlick += StreckeView_LinksKlick;
       m_finder.AnzeigeGeaendert += () => ZeigeFinderWeg(m_finder.Auswahl);
-      m_finder.Zoomen += ZoomeAufFahrweg;
+      //m_finder.Zoomen += ZoomeAufFahrweg; // 8.8.7-osm.196
+      m_finder.Zoomen += weg => ZoomeAufFahrweg(weg, zeigen: m_finder.Auswahl); // 8.8.7-osm.196: bei gesperrten Verbindungen bleibt der gewaehlte Weg hervorgehoben
       m_finder.StartZeigen += er =>
       {
         if (m_streckeScene != null)
@@ -95,6 +98,8 @@ namespace ZusiCLIProject.Routegraph2
       if (weg != null && !weg.IstStandard) // Weichen, die diesen Weg ausmachen
         marken.AddRange(BedingungsDatei.KennzeichnendeWeichen(weg, m_finder.Verwaltung.Suche(weg.Start, weg.Typ).Fahrwege.Where(f => ReferenceEquals(f.Ziel, weg.Ziel)))
                                        .Select(w => (m_streckeScene.PunktInSzene(w.Ort), FinderFarbeWeiche, 6.0)));
+      if (ReferenceEquals(weg, m_finder.Auswahl)) // 8.8.7-osm.196: gesperrte Verbindungen
+        m_streckeScene.SetzeFinderWege(m_finder.GezeigteAusschluesse.Select(f => f.Pfad), FinderFarbeAusschluss, lod); // 8.8.7-osm.196
       m_streckeScene.SetzeFinderMarken(marken, lod);
       m_finderScene = m_streckeScene;
     }
@@ -102,10 +107,12 @@ namespace ZusiCLIProject.Routegraph2
     private void LoescheFinderMarkierungen()
     {
       m_finderScene?.SetzeFinderMarken(null, 1.0); // auch in einer inzwischen ausgetauschten Szene
+      m_finderScene?.SetzeFinderWege(null, default, 1.0); // 8.8.7-osm.196
       m_finderScene = null;
     }
 
-    private void ZoomeAufFahrweg(Fahrweg weg)
+    //private void ZoomeAufFahrweg(Fahrweg weg) // 8.8.7-osm.196
+    private void ZoomeAufFahrweg(Fahrweg weg, Fahrweg? zeigen) // 8.8.7-osm.196
     {
       if (m_streckeScene == null)
         return;
@@ -113,7 +120,8 @@ namespace ZusiCLIProject.Routegraph2
       bereich.Union(m_streckeScene.PunktInSzene(weg.Start));
       bereich.Inflate(50, 50);
       m_streckeView.ZeigeBereich(bereich);
-      ZeigeFinderWeg(weg);
+      //ZeigeFinderWeg(weg); // 8.8.7-osm.196
+      ZeigeFinderWeg(zeigen); // 8.8.7-osm.196
     }
 
     //-------------------------------------------------------------------
@@ -232,7 +240,8 @@ namespace ZusiCLIProject.Routegraph2
       {
         m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = Window.GetWindow(this) };
         m_bedingungenFenster.FahrwegZeigen += ZeigeFinderWeg;
-        m_bedingungenFenster.Zoomen += ZoomeAufFahrweg;
+        //m_bedingungenFenster.Zoomen += ZoomeAufFahrweg; // 8.8.7-osm.196
+        m_bedingungenFenster.Zoomen += weg => ZoomeAufFahrweg(weg, zeigen: weg); // 8.8.7-osm.196
         m_bedingungenFenster.Closed += (s, e) =>
         {
           m_bedingungenFenster = null;

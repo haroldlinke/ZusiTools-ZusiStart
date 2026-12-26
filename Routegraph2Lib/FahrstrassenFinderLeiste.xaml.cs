@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstrassen-Finder" im Routegraph
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.196 (2026-12-26) - Ausschluesse: Spalte "Sperrt", Rangfolge, Liste der gesperrten Verbindungen
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstrassen-Finder" im Routegraph
 //
 // Startsignal waehlen (Liste oder Klick im Gleisplan), alle Fahrwege mit Vmax durchblaettern (Pfeiltasten) und den
 // gewuenschten in die Bedingungsdatei von fahrstr_gen uebernehmen (Eingabetaste). Das Zeichnen im Gleisplan macht
@@ -20,8 +21,10 @@ namespace ZusiCLIProject.Routegraph2
   /// <summary>Anzeigetexte eines Fahrwegs (Finder und Fenster "Bedingungen").</summary>
   public sealed class FahrwegZeile
   {
-    public FahrwegZeile(Fahrweg weg, string gruppe, bool gewaehlt, bool perBedingung)
+    //public FahrwegZeile(Fahrweg weg, string gruppe, bool gewaehlt, bool perBedingung) // 8.8.7-osm.196
+    public FahrwegZeile(Fahrweg weg, string gruppe, bool gewaehlt, bool perBedingung, AusschlussZahl? ausschluesse, bool wenigsteAusschluesse) // 8.8.7-osm.196
     {
+      Ausschluesse = (wenigsteAusschluesse ? "★ " : "") + (ausschluesse?.ToString() ?? "…"); // 8.8.7-osm.196
       Weg = weg;
       Gewaehlt = gewaehlt;
       Gruppe = gruppe;
@@ -37,7 +40,8 @@ namespace ZusiCLIProject.Routegraph2
       if (perBedingung)
         hinweise.Add("Bedingung");
       Hinweis = string.Join(", ", hinweise);
-      Tooltip = ErzeugeTooltip();
+      //Tooltip = ErzeugeTooltip(); // 8.8.7-osm.196
+      Tooltip = (Hinweis.Length > 0 ? Hinweis + "\n" : "") + ErzeugeTooltip() + (ausschluesse == null ? "" : "\n" + ausschluesse.Value.Erklaerung) + (wenigsteAusschluesse ? "\n★ wenigste Ausschlüsse zu diesem Ziel" : ""); // 8.8.7-osm.196
     }
 
     public Fahrweg Weg { get; }
@@ -48,6 +52,8 @@ namespace ZusiCLIProject.Routegraph2
     public string VmaxGleis { get; }
     public string Laenge { get; }
     public string Abzweigend { get; }
+    /// <summary>Gesperrte Verbindungen (★ = am wenigsten), "…" solange noch gerechnet wird.</summary>
+    public string Ausschluesse { get; } // 8.8.7-osm.196
     public string Hinweis { get; }
     public string Tooltip { get; }
     public string Zusammenfassung => $"{VmaxSignal} km/h, {Laenge}" + (Hinweis.Length > 0 ? ", " + Hinweis : "");
@@ -75,8 +81,10 @@ namespace ZusiCLIProject.Routegraph2
       return string.Join("\n", zeilen);
     }
 
-    /// <summary>Zeilen fuer eine Liste von Fahrwegen; je Ziel der schnellste Weg zuerst.</summary>
-    public static List<FahrwegZeile> Erzeuge(IEnumerable<Fahrweg> fahrwege, BedingungsDatei? datei)
+    /// <summary>Zeilen fuer eine Liste von Fahrwegen; je Ziel der schnellste Weg oder der mit den wenigsten Ausschluessen zuerst.</summary>
+    //public static List<FahrwegZeile> Erzeuge(IEnumerable<Fahrweg> fahrwege, BedingungsDatei? datei) // 8.8.7-osm.196
+    public static List<FahrwegZeile> Erzeuge(IEnumerable<Fahrweg> fahrwege, BedingungsDatei? datei, // 8.8.7-osm.196
+                                             Func<Fahrweg, AusschlussZahl?>? ausschluesse = null, bool nachAusschluessen = false) // 8.8.7-osm.196
     {
       var result = new List<FahrwegZeile>();
       var gruppen = new HashSet<string>();
@@ -90,11 +98,50 @@ namespace ZusiCLIProject.Routegraph2
         var bedingung = datei?.Weichen(wege[0].Name);
         var wirksam = BedingungsDatei.Wirksam(wege, bedingung);
         bool erfuellt = bedingung != null && BedingungsDatei.Filtere(wege, bedingung).Count > 0;
-        result.AddRange(wege.OrderByDescending(f => f.Rang).ThenByDescending(f => f.VmaxGleis).ThenBy(f => f.Abzweigend).ThenBy(f => f.Nummer)
-                            .Select(f => new FahrwegZeile(f, titel, ReferenceEquals(f, wirksam), erfuellt && ReferenceEquals(f, wirksam))));
+        //result.AddRange(wege.OrderByDescending(f => f.Rang).ThenByDescending(f => f.VmaxGleis).ThenBy(f => f.Abzweigend).ThenBy(f => f.Nummer) // 8.8.7-osm.196
+        //                    .Select(f => new FahrwegZeile(f, titel, ReferenceEquals(f, wirksam), erfuellt && ReferenceEquals(f, wirksam)))); // 8.8.7-osm.196
+        // 8.8.7-osm.196: bei Gleichstand zaehlt der jeweils andere Wert, dann die Laenge
+        var zahlen = wege.ToDictionary(f => f, f => ausschluesse?.Invoke(f));
+        var wenigste = zahlen.Values.Min();
+        bool unterschiede = zahlen.Values.Any(z => z != null && !z.Equals(wenigste));
+        var sortiert = nachAusschluessen
+          ? wege.OrderBy(f => zahlen[f] ?? default).ThenByDescending(f => f.Rang).ThenByDescending(f => f.VmaxGleis)
+          : wege.OrderByDescending(f => f.Rang).ThenByDescending(f => f.VmaxGleis).ThenBy(f => zahlen[f] ?? default);
+        result.AddRange(sortiert.ThenBy(f => f.Laenge).ThenBy(f => f.Nummer)
+                                .Select(f => new FahrwegZeile(f, titel, ReferenceEquals(f, wirksam), erfuellt && ReferenceEquals(f, wirksam),
+                                                              zahlen[f], unterschiede && zahlen[f].Equals(wenigste))));
       }
       return result;
     }
+  }
+
+  // 8.8.7-osm.196
+  /// <summary>Zahl der Verbindungen, die ein Fahrweg sperrt; kleiner = besser.</summary>
+  /// <param name="Gesperrt">Kein Weg der Verbindung ist mehr frei.</param>
+  /// <param name="NurUmweg">Der eingerichtete Weg ist gesperrt, ein anderer waere frei.</param>
+  public readonly record struct AusschlussZahl(int Gesperrt, int NurUmweg) : IComparable<AusschlussZahl>, IComparable
+  {
+    public int CompareTo(AusschlussZahl other) => (Gesperrt, NurUmweg).CompareTo((other.Gesperrt, other.NurUmweg));
+    public int CompareTo(object? obj) => obj is AusschlussZahl z ? CompareTo(z) : 1;
+    public override string ToString() => NurUmweg == 0 ? Gesperrt.ToString() : $"{Gesperrt} (+{NurUmweg})";
+    public string Erklaerung => $"Sperrt {Gesperrt} andere Verbindungen ganz" +
+      (NurUmweg == 0 ? "." : $", bei {NurUmweg} weiteren den eingerichteten Weg (ein anderer Weg wäre frei).");
+  }
+
+  // 8.8.7-osm.196
+  /// <summary>Zeile der Liste gesperrter Verbindungen.</summary>
+  public sealed class AusschlussZeile // kein record: die ListBox wuerde gleiche Zeilen der naechsten Liste ausgewaehlt lassen
+  {
+    public AusschlussZeile(string text, string tooltip, Fahrweg weg)
+    {
+      Text = text;
+      Tooltip = tooltip;
+      Weg = weg;
+    }
+
+    public string Text { get; }
+    public string Tooltip { get; }
+    public Fahrweg Weg { get; }
   }
 
   /// <summary>Signal in einer Auswahlliste.</summary>
@@ -131,6 +178,9 @@ namespace ZusiCLIProject.Routegraph2
     private Strecke.ElementInfo? m_zielFilter;
     private bool m_intern;      // Auswahl wird gerade im Code gesetzt
     private string m_meldung = "";
+    private AusschlussRechner? m_rechner;                 // 8.8.7-osm.196
+    private AusschlussErgebnis? m_ausschluesse;           // 8.8.7-osm.196: zu m_ergebnis, null = wird noch berechnet
+    private CancellationTokenSource? m_ausschlussAbbruch; // 8.8.7-osm.196
 
     // zum Wiederfinden nach "Aktualisieren" (Module neu gelesen, andere Objekte)
     private (string Modul, string Name, int Nr, bool Norm)? m_gemerkterStart;
@@ -144,6 +194,8 @@ namespace ZusiCLIProject.Routegraph2
 
     public BedingungsVerwaltung Verwaltung { get; } = new();
     public Fahrweg? Auswahl => (m_liste.SelectedItem as FahrwegZeile)?.Weg;
+    /// <summary>In der Liste der gesperrten Verbindungen ausgewaehlte Fahrwege.</summary>
+    public IEnumerable<Fahrweg> GezeigteAusschluesse => m_ausschlussListe.SelectedItems.OfType<AusschlussZeile>().Select(z => z.Weg); // 8.8.7-osm.196
     public Strecke.ElementInfo? Start => m_ergebnis?.Start;
     public int Typ => m_art.SelectedItem is ComboBoxItem i && int.TryParse(i.Tag as string, out int t) ? t : FahrstrTyp.Zug;
     public Strecke? Modul => (m_modul.SelectedItem as ModulZeile)?.Strecke;
@@ -161,6 +213,8 @@ namespace ZusiCLIProject.Routegraph2
       m_zielFilter = null;
       m_meldung = "";
       Verwaltung.SetzeNetz(netz);
+      BrichAusschluesseAb(); // 8.8.7-osm.196
+      m_rechner = new AusschlussRechner(netz); // 8.8.7-osm.196
       m_intern = true;
       m_modul.ItemsSource = Verwaltung.Module();
       m_intern = false;
@@ -211,6 +265,7 @@ namespace ZusiCLIProject.Routegraph2
       m_ziel.SelectedIndex = 0;
       m_intern = false;
 
+      BerechneAusschluesse(); // 8.8.7-osm.196
       ZeigeListe(null);
       if (zeigen)
         StartZeigen?.Invoke(start);
@@ -254,6 +309,7 @@ namespace ZusiCLIProject.Routegraph2
 
     private void LeereErgebnis()
     {
+      BrichAusschluesseAb(); // 8.8.7-osm.196
       m_ergebnis = null;
       m_zielFilter = null;
       m_meldung = "";
@@ -272,7 +328,8 @@ namespace ZusiCLIProject.Routegraph2
       {
         var strecke = m_ergebnis.Start.ParentBuffer.Strecke;
         zeilen = FahrwegZeile.Erzeuge(m_ergebnis.Fahrwege.Where(f => m_zielFilter == null || ReferenceEquals(f.Ziel, m_zielFilter)),
-                                      strecke == null ? null : Verwaltung.Datei(strecke));
+                                      //strecke == null ? null : Verwaltung.Datei(strecke)); // 8.8.7-osm.196
+                                      strecke == null ? null : Verwaltung.Datei(strecke), ZahlVon, m_rang.SelectedIndex == 1); // 8.8.7-osm.196
       }
       var ansicht = new ListCollectionView(zeilen);
       ansicht.GroupDescriptions.Add(new PropertyGroupDescription(nameof(FahrwegZeile.Gruppe)));
@@ -282,8 +339,131 @@ namespace ZusiCLIProject.Routegraph2
       m_intern = false;
       if (m_liste.SelectedItem != null)
         m_liste.ScrollIntoView(m_liste.SelectedItem);
+      ZeigeAusschlussListe(); // 8.8.7-osm.196
       ZeigeStatus();
       AnzeigeGeaendert?.Invoke();
+    }
+
+    //-------------------------------------------------------------------
+    // 8.8.7-osm.196: Ausschluesse
+    private void BrichAusschluesseAb()
+    {
+      m_ausschlussAbbruch?.Cancel();
+      m_ausschlussAbbruch = null;
+      m_ausschluesse = null;
+    }
+
+    // im Hintergrund, weil dafuer die Fahrwege aller Startsignale der Umgebung gesucht werden
+    private async void BerechneAusschluesse()
+    {
+      BrichAusschluesseAb();
+      if (m_rechner is not { } rechner || m_ergebnis is not { } ergebnis || ergebnis.Fahrwege.Count == 0)
+        return;
+      var quelle = m_ausschlussAbbruch = new CancellationTokenSource();
+      int typen = FahrstrTyp.Zug | (m_mitRangier.IsChecked == true ? FahrstrTyp.Rangier : 0);
+      var sw = Stopwatch.StartNew();
+      try
+      {
+        var ausschluesse = await Task.Run(() => rechner.Berechne(ergebnis, typen, quelle.Token));
+        if (quelle.IsCancellationRequested)
+          return; // inzwischen anderes Startsignal
+        m_ausschluesse = ausschluesse;
+        Log.Info($"Fahrstrassen-Finder: Ausschluesse gegen {ausschluesse.AnzahlVerbindungen} Verbindungen, {sw.ElapsedMilliseconds} ms");
+        bool fokus = m_liste.IsKeyboardFocusWithin;
+        ZeigeListe(m_liste.SelectedIndex > 0 ? Auswahl : null); // wer noch nichts gewaehlt hat, bekommt den besten Weg
+        if (fokus)
+          FokusAufListe();
+      }
+      catch (OperationCanceledException)
+      {
+      }
+      catch (Exception ex)
+      {
+        Log.Error("Fahrstrassen-Finder: Ausschluesse nicht berechnet", ex);
+        if (!quelle.IsCancellationRequested)
+          ZeigeMeldung("Die Ausschlüsse konnten nicht berechnet werden, Einzelheiten stehen in der Logdatei.");
+      }
+    }
+
+    private IReadOnlyList<Ausschluss> AusschluesseVon(Fahrweg? weg)
+      => weg != null && m_ausschluesse?.JeFahrweg.TryGetValue(weg, out var liste) == true ? liste : Array.Empty<Ausschluss>();
+
+    private AusschlussZahl? ZahlVon(Fahrweg weg)
+    {
+      if (m_ausschluesse == null)
+        return null;
+      var liste = AusschluesseVon(weg);
+      return new AusschlussZahl(liste.Count(a => a.Gesperrt), liste.Count(a => !a.Gesperrt && a.KonfliktMit(EingerichteterWeg(a.Verbindung)) != null));
+    }
+
+    // Weg, den fahrstr_gen mit den aktuellen Bedingungen fuer diese Verbindung nimmt
+    private Fahrweg EingerichteterWeg(Verbindung verbindung)
+    {
+      if (verbindung.Wege.Count == 1)
+        return verbindung.Wege[0];
+      var bedingung = verbindung.Start.ParentBuffer.Strecke is { } strecke ? Verwaltung.Datei(strecke)?.Weichen(verbindung.Name) : null;
+      return BedingungsDatei.Wirksam(verbindung.Wege, bedingung) ?? verbindung.Wege[0];
+    }
+
+    // gesperrte Verbindungen des gewaehlten Fahrwegs
+    private void ZeigeAusschlussListe()
+    {
+      var zeilen = new List<AusschlussZeile>();
+      foreach (var a in AusschluesseVon(Auswahl).OrderByDescending(a => a.Gesperrt)
+                 .ThenBy(a => BedingungsVerwaltung.SortierSchluessel(a.Verbindung.Name), StringComparer.CurrentCultureIgnoreCase))
+      {
+        var weg = EingerichteterWeg(a.Verbindung);
+        if (a.KonfliktMit(weg) is not { } konflikt)
+          continue; // betrifft nur einen Weg, der gar nicht eingerichtet wird
+        string text = a.Verbindung.Name + (a.Verbindung.Typ == FahrstrTyp.Rangier ? " (Rangier)" : "") + (a.Gesperrt ? "" : " – anderer Weg frei");
+        zeilen.Add(new AusschlussZeile(text, "Grund: " + konflikt.Text + (konflikt.Register ? "" : "\nOhne gemeinsames Register: Zusi verhindert das nicht."), weg));
+      }
+      m_intern = true;
+      m_ausschlussListe.ItemsSource = zeilen;
+      m_intern = false;
+      m_ausschlussBereich.Header = m_ausschluesse == null ? "Gesperrte Verbindungen" : $"Gesperrte Verbindungen ({zeilen.Count})";
+      m_ausschlussBereich.Visibility = m_ergebnis?.Fahrwege.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // Stellen, an denen sich Fahrwege ohne gemeinsames Register in die Quere kommen
+    private List<string> FehlendeRegister()
+    {
+      const int Hoechstens = 10;
+      if (m_ausschluesse == null)
+        return new List<string>();
+      var stellen = m_ausschluesse.JeFahrweg.Values.SelectMany(l => l)
+        .SelectMany(a => a.Verbindung.Wege.Select(a.KonfliktMit)).OfType<Konflikt>().Where(k => !k.Register).Select(k => k.Text).Distinct().ToList();
+      var result = stellen.Take(Hoechstens).Select(s => $"Gemeinsames Register fehlt, Zusi schließt die Fahrstraßen nicht gegenseitig aus: {s}.").ToList();
+      if (stellen.Count > Hoechstens)
+        result.Add($"... und {stellen.Count - Hoechstens} weitere Stellen ohne gemeinsames Register.");
+      return result;
+    }
+
+    private void Rang_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+      if (!IsInitialized)
+        return;
+      ZeigeListe(null);
+      FokusAufListe();
+    }
+
+    private void MitRangier_Click(object sender, RoutedEventArgs e)
+    {
+      var auswahl = Auswahl;
+      BerechneAusschluesse();
+      ZeigeListe(auswahl);
+    }
+
+    private void AusschlussListe_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+      if (!m_intern)
+        AnzeigeGeaendert?.Invoke();
+    }
+
+    private void AusschlussListe_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+      if (m_ausschlussListe.SelectedItem is AusschlussZeile zeile)
+        Zoomen?.Invoke(zeile.Weg);
     }
 
     private void ZeigeStatus()
@@ -300,6 +480,7 @@ namespace ZusiCLIProject.Routegraph2
         texte.Add("Keine Fahrwege gefunden.");
       else
         texte.Add($"{m_ergebnis.Fahrwege.Count} Wege zu {Ziele.Count()} Zielen" + (m_ergebnis.Unvollstaendig ? " (abgebrochen, unvollständig)" : "") +
+                  (m_ausschluesse?.Unvollstaendig == true ? ", Ausschlüsse unvollständig" : "") + // 8.8.7-osm.196
                   ". Fett: diesen Weg richtet fahrstr_gen ein. Doppelklick zoomt auf den Weg.");
       if (strecke != null)
       {
@@ -309,9 +490,13 @@ namespace ZusiCLIProject.Routegraph2
           texte.Add(fehler);
       }
       m_status.Text = string.Join("\n", texte);
-      m_hinweise.Visibility = m_ergebnis?.Hinweise.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-      m_hinweise.Header = $"Hinweise zum Modul ({m_ergebnis?.Hinweise.Count ?? 0})";
-      m_hinweisText.Text = m_ergebnis == null ? "" : string.Join("\n", m_ergebnis.Hinweise);
+      //m_hinweise.Visibility = m_ergebnis?.Hinweise.Count > 0 ? Visibility.Visible : Visibility.Collapsed; // 8.8.7-osm.196
+      //m_hinweise.Header = $"Hinweise zum Modul ({m_ergebnis?.Hinweise.Count ?? 0})"; // 8.8.7-osm.196
+      //m_hinweisText.Text = m_ergebnis == null ? "" : string.Join("\n", m_ergebnis.Hinweise); // 8.8.7-osm.196
+      var hinweise = m_ergebnis == null ? new List<string>() : m_ergebnis.Hinweise.Concat(FehlendeRegister()).ToList(); // 8.8.7-osm.196
+      m_hinweise.Visibility = hinweise.Count > 0 ? Visibility.Visible : Visibility.Collapsed; // 8.8.7-osm.196
+      m_hinweise.Header = $"Hinweise zum Modul ({hinweise.Count})"; // 8.8.7-osm.196
+      m_hinweisText.Text = string.Join("\n", hinweise); // 8.8.7-osm.196
 
       m_uebernehmen.IsEnabled = Auswahl != null;
       m_bedingungen.IsEnabled = Modul != null;
@@ -368,6 +553,7 @@ namespace ZusiCLIProject.Routegraph2
       if (m_intern)
         return;
       m_meldung = "";
+      ZeigeAusschlussListe(); // 8.8.7-osm.196
       ZeigeStatus();
       AnzeigeGeaendert?.Invoke();
     }
