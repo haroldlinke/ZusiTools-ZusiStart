@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.205 (2026-12-27) - Hinweisfenster trennt Signal- und Streckengeschwindigkeit
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche im Hinweisfenster
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenue der Fahrwege, eigenes Fenster
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.196 (2026-12-26) - Ausschluesse: Spalte "Sperrt", Rangfolge, Liste der gesperrten Verbindungen
@@ -72,8 +73,17 @@ namespace ZusiCLIProject.Routegraph2
       float? zeigt = Weg.Start.Signale[0].ZeigtGeschwindigkeit(Weg.Typ, Weg.Abschnitte[0]);
       if (zeigt != null && zeigt != Weg.Abschnitte[0])
         zeilen.Add(zeigt < 0 ? "Das Startsignal zeigt keine Geschwindigkeitsbeschränkung." : $"Das Startsignal zeigt {Fahrweg.KmH(zeigt.Value)} km/h.");
+      //if (Weg.VmaxGleisOrt != null) // 8.8.7-osm.205
+      //  zeilen.Add($"Langsamstes Gleis: {VmaxGleis} km/h an Element {Weg.VmaxGleisOrt.ParentBuffer.Nummer}"); // 8.8.7-osm.205
+      // 8.8.7-osm.205: zwei verschiedene Angaben im Modul; in Weichen fehlt die Streckengeschwindigkeit meist
+      if (Weg.VmaxSignal >= 0)
+        zeilen.Add($"Für die Fahrstraße gilt die Signalgeschwindigkeit: {VmaxSignal} km/h");
       if (Weg.VmaxGleisOrt != null)
-        zeilen.Add($"Langsamstes Gleis: {VmaxGleis} km/h an Element {Weg.VmaxGleisOrt.ParentBuffer.Nummer}");
+      {
+        int ohne = Weg.Pfad.Count(er => er.vMax <= 0);
+        zeilen.Add($"Niedrigste eingetragene Streckengeschwindigkeit: {VmaxGleis} km/h an Element {Weg.VmaxGleisOrt.ParentBuffer.Nummer}"
+                   + (ohne > 0 ? $" ({ohne} von {Weg.Pfad.Count} Elementen ohne Angabe)" : ""));
+      }
       if (Weg.Weichen.Count > 0)
       {
         //zeilen.Add("Weichen:"); // 8.8.7-osm.201
