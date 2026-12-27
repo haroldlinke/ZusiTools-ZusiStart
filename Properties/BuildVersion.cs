@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.202 (2026-12-27) - Fahrstrassen-Finder: gerade durchfahrene Kreuzungsweichen
+﻿// BuildVersion.cs - Version: 8.8.7-osm.203 (2026-12-27) - Fahrstrassen-Finder: abzweigend befahrene Weichen am Gleisverlauf erkennen
+// BuildVersion.cs - Version: 8.8.7-osm.202 (2026-12-27) - Fahrstrassen-Finder: gerade durchfahrene Kreuzungsweichen
 // BuildVersion.cs - Version: 8.8.7-osm.201 (2026-12-27) - Fahrstrassen-Finder: Geschwindigkeit je Weiche
 // BuildVersion.cs - Version: 8.8.7-osm.200 (2026-12-27) - Release 8.8.7.200
 // BuildVersion.cs - Version: 8.8.7-osm.199 (2026-12-27) - Handbuch: Fahrstrassen-Finder, Menue Werkzeuge
@@ -233,7 +234,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.199"; // 8.8.7-osm.199 // 8.8.7-osm.200
     //public const string Text = "8.8.7.200"; // 8.8.7-osm.200 // 8.8.7-osm.201
     //public const string Text = "8.8.7.201"; // 8.8.7-osm.201 // 8.8.7-osm.202
-    public const string Text = "8.8.7.202"; // 8.8.7-osm.202
+    //public const string Text = "8.8.7.202"; // 8.8.7-osm.202 // 8.8.7-osm.203
+    public const string Text = "8.8.7.203"; // 8.8.7-osm.203
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -337,6 +339,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.199 // 8.8.7-osm.200
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.200 // 8.8.7-osm.201
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.201 // 8.8.7-osm.202
-    public const string Datum = "2026-12-27"; // 8.8.7-osm.202
+    //public const string Datum = "2026-12-27"; // 8.8.7-osm.202 // 8.8.7-osm.203
+    public const string Datum = "2026-12-27"; // 8.8.7-osm.203
   }
 }

@@ -1,4 +1,5 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.202 (2026-12-27) - gerade durchfahrene Kreuzungsweichen am Gleisverlauf erkennen
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
+// fahrwegsuche.cs - Version: 8.8.7-osm.202 (2026-12-27) - gerade durchfahrene Kreuzungsweichen am Gleisverlauf erkennen
 // fahrwegsuche.cs - Version: 8.8.7-osm.201 (2026-12-27) - Ereignisse "Signalgeschwindigkeit" den Weichen des Fahrwegs zuordnen
 // fahrwegsuche.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder - alle moeglichen Fahrwege ab einem Startsignal
 //
@@ -45,6 +46,50 @@ namespace ZusiCLIProject.Routegraph2
     /// <summary>Per Ereignis "Weiche in Fahrstrasse verknuepfen" aufgenommen, wird selbst nicht befahren.</summary>
     public bool Zusaetzlich { get; }
 
+    // 8.8.7-osm.203
+    private const double MaxKnickGerade = 1.5 * Math.PI / 180; // schlanke Weichen zweigen mit gut 2 Grad ab
+    private const double MaxVergleich = 100; // m
+    private bool? m_abzweigend;
+
+    /// <summary>true: der befahrene Strang zweigt ab. Welche Lage geradeaus fuehrt, ist je Weiche verschieden, deshalb zaehlt der
+    /// Gleisverlauf; nur wenn er nicht eindeutig ist (Bogenweichen), gilt Lage 1 als gerade.</summary>
+    public bool Abzweigend => m_abzweigend ??= BestimmeAbzweigend();
+
+    private bool BestimmeAbzweigend()
+    {
+      var straenge = Ort.NachfolgerBuffer;
+      if (straenge.Length < 2 || Lage < 1 || Lage > straenge.Length)
+        return Lage != 1;
+      double eigener = GeradeBis(straenge[Lage - 1]);
+      double anderer = straenge.Where((_, i) => i != Lage - 1).Max(GeradeBis);
+      if (eigener >= MaxVergleich || eigener > anderer * 1.5)
+        return false;
+      return anderer > eigener * 1.5 || Lage != 1;
+    }
+
+    // Weg in m, auf dem der Strang die Richtung der Weiche beibehaelt; endet spaetestens an der naechsten Weiche
+    private double GeradeBis(Strecke.ElementInfo? er)
+    {
+      double richtung = Richtung(Ort), weg = 0;
+      while (er != null && weg < MaxVergleich)
+      {
+        if (Math.Abs(Math.IEEERemainder(Richtung(er) - richtung, 2 * Math.PI)) > MaxKnickGerade)
+          return weg;
+        weg += Math.Max(er.ParentBuffer.Laenge, 0.1);
+        if (er.NachfolgerBuffer.Length != 1 || er.GegenrichtungBuffer.NachfolgerBuffer.Length > 1)
+          break;
+        er = er.NachfolgerBuffer[0];
+      }
+      return MaxVergleich;
+    }
+
+    private static double Richtung(Strecke.ElementInfo er)
+    {
+      var e = er.ParentBuffer;
+      double winkel = Math.Atan2(e.BlueLocation.Y - e.GreenLocation.Y, e.BlueLocation.X - e.GreenLocation.X);
+      return er.IstNorm ? winkel : winkel + Math.PI;
+    }
+
     public string Modul => Ort.ParentBuffer.Strecke?.Pfad ?? "";
     public string Name => NameVon(Referenz);
 
@@ -75,8 +120,6 @@ namespace ZusiCLIProject.Routegraph2
     private const double MaxAbstandWeiche = 50;
     /// <summary>Laengster Strang zwischen zwei Weichen in m, fuer den ein Ereignis an einem Ende reicht.</summary>
     private const double MaxVerbindung = 300;
-    /// <summary>Groesste Richtungsaenderung einer gerade durchfahrenen Kreuzungsweiche; schlanke Weichen zweigen mit gut 3 Grad ab.</summary>
-    private const double MaxKnickGerade = 1.5 * Math.PI / 180; // 8.8.7-osm.202
     private List<(FahrwegWeiche Weiche, int Index, bool Spitz)>? m_weichenfolge; // Index in Pfad, -1 = Startelement
     private double[]? m_wegBis; // Weg bis zum Beginn des Elements in Pfad
     private IReadOnlyList<GeschwindigkeitsEreignis>? m_geschwindigkeitsEreignisse;
@@ -90,36 +133,12 @@ namespace ZusiCLIProject.Routegraph2
     {
       var ereignisse = GeschwindigkeitsEreignisse;
       var eigenes = Kleinstes(weiche);
-      if (eigenes != null || Gegenstueck(weiche) is not { } anderes || (weiche.Lage == 1 && anderes.Name != weiche.Name))
+      if (eigenes != null || Gegenstueck(weiche) is not { } anderes || (!weiche.Abzweigend && anderes.Name != weiche.Name)) // 8.8.7-osm.203
         return eigenes;
       return Kleinstes(anderes);
 
       GeschwindigkeitsEreignis? Kleinstes(FahrwegWeiche w)
         => ereignisse.Where(e => ReferenceEquals(e.Weiche, w)).OrderBy(e => e.V).ThenByDescending(e => e.Zaehlt).FirstOrDefault();
-    }
-
-    // 8.8.7-osm.202: nach dem Gleisverlauf statt nach Name und Lage
-    /// <summary>true: Kreuzungsweiche wird gerade durchfahren, dort steht normalerweise kein Ereignis. Namen (24 oder 24a bis 24d) und
-    /// Lagen sind je Modul verschieden, deshalb zaehlt der Gleisverlauf zwischen den beiden Weichen.</summary>
-    public bool KreuztGerade(FahrwegWeiche weiche)
-    {
-      if (Gegenstueck(weiche) is not { } anderes)
-        return false;
-      int a = m_weichenfolge!.FindIndex(w => ReferenceEquals(w.Weiche, weiche));
-      int b = m_weichenfolge.FindIndex(w => ReferenceEquals(w.Weiche, anderes));
-      int von = m_weichenfolge[Math.Min(a, b)].Index, bis = m_weichenfolge[Math.Max(a, b)].Index;
-      double richtung = Richtung(von < 0 ? Start : Pfad[von]);
-      for (int i = von + 1; i <= bis; i++)
-        if (Math.Abs(Math.IEEERemainder(Richtung(Pfad[i]) - richtung, 2 * Math.PI)) > MaxKnickGerade)
-          return false;
-      return true;
-
-      static double Richtung(Strecke.ElementInfo er)
-      {
-        var e = er.ParentBuffer;
-        double winkel = Math.Atan2(e.BlueLocation.Y - e.GreenLocation.Y, e.BlueLocation.X - e.GreenLocation.X);
-        return er.IstNorm ? winkel : winkel + Math.PI;
-      }
     }
 
     // Weiche am anderen Ende des befahrenen Strangs: hinter einer spitz befahrenen die naechste, wenn sie stumpf befahren wird, und umgekehrt
@@ -223,8 +242,9 @@ namespace ZusiCLIProject.Routegraph2
     /// <summary>Wert fuer die Rangfolge: Signalgeschwindigkeit, ersatzweise Gleisgeschwindigkeit.</summary>
     public float Rang => VmaxSignal >= 0 ? VmaxSignal : (VmaxGleis > 0 ? VmaxGleis : float.MaxValue);
 
-    /// <summary>Weichen, die nicht im Vorzugsstrang liegen.</summary>
-    public int Abzweigend => Weichen.Count(w => w.Lage != 1 && !w.Zusaetzlich);
+    /// <summary>Weichen, die abzweigend befahren werden.</summary>
+    //public int Abzweigend => Weichen.Count(w => w.Lage != 1 && !w.Zusaetzlich); // 8.8.7-osm.203
+    public int Abzweigend => Weichen.Count(w => w.Abzweigend && !w.Zusaetzlich); // 8.8.7-osm.203
 
     public static int KmH(float ms) => (int)Math.Round(ms * 3.6);
   }

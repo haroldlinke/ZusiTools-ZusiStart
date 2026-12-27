@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche im Hinweisfenster
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche im Hinweisfenster
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenue der Fahrwege, eigenes Fenster
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.196 (2026-12-26) - Ausschluesse: Spalte "Sperrt", Rangfolge, Liste der gesperrten Verbindungen
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstrassen-Finder" im Routegraph
@@ -96,7 +97,7 @@ namespace ZusiCLIProject.Routegraph2
       if (weiche.Zusaetzlich)
         return text + " (nicht befahren)";
       if (weg.VmaxWeiche(weiche) is not { } ereignis)
-        return text + (weiche.Lage == 1 || weg.KreuztGerade(weiche) ? "" : ": keine Geschwindigkeit angegeben"); // im geraden Strang ueblich
+        return text + (weiche.Abzweigend ? ": keine Geschwindigkeit angegeben" : ""); // im geraden Strang ueblich // 8.8.7-osm.203
       text += $": {Fahrweg.KmH(ereignis.V)} km/h (Element {ereignis.Ort.ParentBuffer.Nummer}"
               + (ereignis.Weiche!.Name == weiche.Name ? ")" : $", bei {ereignis.Weiche.Name})");
       if (!ereignis.Zaehlt)

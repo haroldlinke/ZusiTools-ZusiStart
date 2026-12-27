@@ -1,4 +1,5 @@
-﻿// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche
+﻿// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
+// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche
 // BedingungenFenster.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Bedingungsdatei von fahrstr_gen bearbeiten
 //
 // Liste aller Bedingungen eines Moduls mit Pruefung gegen die tatsaechlich moeglichen Fahrwege; Bedingungen anlegen,
@@ -238,7 +239,7 @@ namespace ZusiCLIProject.Routegraph2
           Weiche = BedingungsWeiche.Von(w),
           Gewaehlt = gewaehlt.Any(b => b.PasstZu(w)),
           //Text = $"{w.Name}, Lage {w.Lage}{(w.Lage == 1 ? "" : " (abzweigend)")}{modul}", // 8.8.7-osm.201
-          Text = $"{w.Name}, Lage {w.Lage}{(w.Lage == 1 ? "" : " (abzweigend)")}{(Weg?.VmaxWeiche(w) is { } v ? $", {Fahrweg.KmH(v.V)} km/h" : "")}{modul}", // 8.8.7-osm.201
+          Text = $"{w.Name}, Lage {w.Lage}{(w.Abzweigend ? " (abzweigend)" : "")}{(Weg?.VmaxWeiche(w) is { } v ? $", {Fahrweg.KmH(v.V)} km/h" : "")}{modul}", // 8.8.7-osm.201 // 8.8.7-osm.203
           Erklaerung = $"Element {w.Ort.ParentBuffer.Nummer}, Referenzpunkt {w.Referenz.Nr}",
         });
       }
