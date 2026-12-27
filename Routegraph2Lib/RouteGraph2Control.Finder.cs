@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.197 (2026-12-27) - Finder in eigenem Fenster
+﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
+// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.197 (2026-12-27) - Finder in eigenem Fenster
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.196 (2026-12-26) - gesperrte Verbindungen in zweiter Farbe zeigen
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder (Klick auf Signale, Hervorhebung, Fenster "Bedingungen")
 using System;
@@ -99,7 +100,8 @@ namespace ZusiCLIProject.Routegraph2
       else if (weg != null)
         marken.Add((m_streckeScene.PunktInSzene(weg.Ziel), FinderFarbeZiel, 10));
       if (weg != null && !weg.IstStandard) // Weichen, die diesen Weg ausmachen
-        marken.AddRange(BedingungsDatei.KennzeichnendeWeichen(weg, m_finder.Verwaltung.Suche(weg.Start, weg.Typ).Fahrwege.Where(f => ReferenceEquals(f.Ziel, weg.Ziel)))
+        //marken.AddRange(BedingungsDatei.KennzeichnendeWeichen(weg, m_finder.Verwaltung.Suche(weg.Start, weg.Typ).Fahrwege.Where(f => ReferenceEquals(f.Ziel, weg.Ziel))) // 8.8.7-osm.207
+        marken.AddRange(m_finder.Verwaltung.KennzeichnendeWeichen(weg) // 8.8.7-osm.207
                                        .Select(w => (m_streckeScene.PunktInSzene(w.Ort), FinderFarbeWeiche, 6.0)));
       if (ReferenceEquals(weg, m_finder.Auswahl)) // 8.8.7-osm.196: gesperrte Verbindungen
         m_streckeScene.SetzeFinderWege(m_finder.GezeigteAusschluesse.Select(f => f.Pfad), FinderFarbeAusschluss, lod); // 8.8.7-osm.196

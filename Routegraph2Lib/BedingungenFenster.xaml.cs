@@ -1,4 +1,5 @@
-﻿// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
+﻿// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
+// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // BedingungenFenster.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche
 // BedingungenFenster.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Bedingungsdatei von fahrstr_gen bearbeiten
 //
@@ -105,6 +106,7 @@ namespace ZusiCLIProject.Routegraph2
       ModulGewechselt();
       if (fahrweg != null)
       {
+        fahrweg = fahrweg.Einzelwege.FirstOrDefault(t => !t.IstStandard) ?? fahrweg.Einzelwege[0]; // 8.8.7-osm.207: Bedingungen gibt es nur je Abschnitt
         WaehleFahrstrasse(fahrweg.Start, fahrweg.Ziel, fahrweg.Typ);
         if (Datei?.Enthaelt(fahrweg.Name) != true)
           m_wege.SelectedItem = m_wege.Items.OfType<FahrwegZeile>().FirstOrDefault(z => ReferenceEquals(z.Weg, fahrweg));
@@ -191,7 +193,9 @@ namespace ZusiCLIProject.Routegraph2
     private void FuelleStarts(Strecke.ElementInfo? auswahl)
     {
       m_intern = true;
-      var starts = Modul == null ? new List<SignalZeileAuswahl>() : SignalZeileAuswahl.Erzeuge(m_verwaltung.Startsignale(Modul, Typ));
+      //var starts = Modul == null ? new List<SignalZeileAuswahl>() : SignalZeileAuswahl.Erzeuge(m_verwaltung.Startsignale(Modul, Typ)); // 8.8.7-osm.207
+      var signale = Modul == null ? Enumerable.Empty<Strecke.ElementInfo>() : m_verwaltung.Startsignale(Modul, Typ); // 8.8.7-osm.207
+      var starts = SignalZeileAuswahl.Erzeuge(auswahl == null ? signale : signale.Union(new[] { auswahl })); // 8.8.7-osm.207: auch Kennlichtsignale
       m_start.ItemsSource = starts;
       m_start.SelectedItem = starts.FirstOrDefault(s => ReferenceEquals(s.Ort, auswahl));
       m_intern = false;

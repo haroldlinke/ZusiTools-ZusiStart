@@ -1,4 +1,5 @@
-﻿// ausschluesse.cs - Version: 8.8.7-osm.196 (2026-12-26) - neu: Fahrstrassen-Finder - welche anderen Verbindungen sperrt ein Fahrweg?
+﻿// ausschluesse.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
+// ausschluesse.cs - Version: 8.8.7-osm.196 (2026-12-26) - neu: Fahrstrassen-Finder - welche anderen Verbindungen sperrt ein Fahrweg?
 //
 // Zusi schliesst Fahrstrassen ueber Register aus: Ein verknuepftes Register muss beim Einstellen frei sein und wird dabei
 // belegt (zusiwiki, Ereignis 34). Verknuepft sind wie in fahrstr_gen die Register aller befahrenen Elemente in Fahrtrichtung
@@ -11,6 +12,9 @@
 //
 // Gezaehlt werden Verbindungen (Startsignal -> Zielsignal), nicht einzelne Wege. Verbindungen mit demselben Start oder Ziel
 // bleiben aussen vor: Sie sind bei jeder Wegwahl gesperrt.
+//
+// 8.8.7-osm.207: Eine Verbindung reicht immer nur bis zum naechsten Hauptsignal. Fahrstrassen ueber Kennlichtsignale werden als
+// Gegner nicht eigens gezaehlt, weil jeder Konflikt mit ihnen auch einer mit einem ihrer Abschnitte ist.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -140,7 +144,8 @@ namespace ZusiCLIProject.Routegraph2
       if (m_index.TryGetValue((strecke, typ), out var index))
         return index;
       index = new ModulIndex();
-      foreach (var start in FahrwegSuche.Startsignale(strecke, typ))
+      //foreach (var start in FahrwegSuche.Startsignale(strecke, typ)) // 8.8.7-osm.207
+      foreach (var start in FahrwegSuche.Startsignale(strecke, typ).Union(KennlichtFahrstrassen.Zwischensignale(strecke, typ))) // 8.8.7-osm.207
       {
         var suche = FahrwegSuche.Suche(start, typ, () => abbruch.IsCancellationRequested);
         abbruch.ThrowIfCancellationRequested(); // abgebrochene Suche nicht merken
@@ -215,8 +220,12 @@ namespace ZusiCLIProject.Routegraph2
         if (index.JeWeiche.TryGetValue(weiche.Ort, out var liste))
           Merke(liste.Where(w => w.Lage != weiche.Lage).Select(w => w.Weg), new Konflikt(false, $"Weiche {weiche.Name} in anderer Lage"));
 
+      // 8.8.7-osm.207: bei Kennlicht-Fahrstrassen zaehlt jedes Zwischensignal als Start und Ziel
+      var starts = weg.Einzelwege.Select(t => t.Start).ToHashSet();
+      var ziele = weg.Einzelwege.Select(t => t.Ziel).ToHashSet();
       return konflikte.GroupBy(k => index.Wege[k.Key].Verbindung).OrderBy(g => g.Key)
-        .Where(g => !ReferenceEquals(index.Verbindungen[g.Key].Start, weg.Start) && !ReferenceEquals(index.Verbindungen[g.Key].Ziel, weg.Ziel))
+        //.Where(g => !ReferenceEquals(index.Verbindungen[g.Key].Start, weg.Start) && !ReferenceEquals(index.Verbindungen[g.Key].Ziel, weg.Ziel)) // 8.8.7-osm.207
+        .Where(g => !starts.Contains(index.Verbindungen[g.Key].Start) && !ziele.Contains(index.Verbindungen[g.Key].Ziel)) // 8.8.7-osm.207
         .Select(g =>
         {
           var verbindung = index.Verbindungen[g.Key];
