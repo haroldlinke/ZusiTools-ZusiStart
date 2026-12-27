@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.196 (2026-12-26) - gesperrte Verbindungen in zweiter Farbe zeigen
+﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.197 (2026-12-27) - Finder in eigenem Fenster
+// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.196 (2026-12-26) - gesperrte Verbindungen in zweiter Farbe zeigen
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder (Klick auf Signale, Hervorhebung, Fenster "Bedingungen")
 using System;
 using System.Collections.Generic;
@@ -41,6 +42,7 @@ namespace ZusiCLIProject.Routegraph2
       m_finder.Schliessen += () => FahrstrassenFinderMenuItem.IsChecked = false;
       m_finder.BedingungenOeffnen += OeffneBedingungen;
       m_finder.ModuleLaden += LadeFinderModule;
+      m_finder.FensterUmschalten += FinderFensterUmschalten; // 8.8.7-osm.197
       m_finder.Verwaltung.Geaendert += UeberwacheProgrammende;
     }
 
@@ -55,6 +57,7 @@ namespace ZusiCLIProject.Routegraph2
       }
       else
       {
+        m_finderFenster?.Close(); // 8.8.7-osm.197
         LoescheFinderMarkierungen();
         WendeFahrstrassenHervorhebungAn();
       }
@@ -238,7 +241,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (m_bedingungenFenster == null)
       {
-        m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = Window.GetWindow(this) };
+        //m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = Window.GetWindow(this) }; // 8.8.7-osm.197
+        m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = FinderBesitzer() }; // 8.8.7-osm.197: im Vollbild sonst verdeckt
         m_bedingungenFenster.FahrwegZeigen += ZeigeFinderWeg;
         //m_bedingungenFenster.Zoomen += ZoomeAufFahrweg; // 8.8.7-osm.196
         m_bedingungenFenster.Zoomen += weg => ZoomeAufFahrweg(weg, zeigen: weg); // 8.8.7-osm.196

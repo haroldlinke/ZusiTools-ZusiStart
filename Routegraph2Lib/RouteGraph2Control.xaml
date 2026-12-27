@@ -1,4 +1,5 @@
-﻿<!-- RouteGraph2Control.xaml - Version: 8.8.7-osm.196 (2026-12-26) - Fahrstraßen-Finder breiter (Spalte „Sperrt“) -->
+﻿<!-- RouteGraph2Control.xaml - Version: 8.8.7-osm.197 (2026-12-27) - Menü „Werkzeuge“, kürzere Menüpunkte zum Erzeugen -->
+<!-- RouteGraph2Control.xaml - Version: 8.8.7-osm.196 (2026-12-26) - Fahrstraßen-Finder breiter (Spalte „Sperrt“) -->
 <!-- RouteGraph2Control.xaml - Version: 8.8.7-osm.195 (2026-12-26) - Seitenleiste und Menuepunkt "Fahrstraßen-Finder" -->
 <!-- RouteGraph2Control.xaml - Version: 8.8.6-osm.177 (2026-12-19) - Menue "Exportieren" (PDF, SVG, PNG, JPG) -->
 <!-- RouteGraph2Control.xaml - Version: 8.8.4-osm.87 (2026-12-01) - "Gleisfunktion/Keine Gleisfunktion" heisst "Gleise ohne Gleisfunktion zeigen" -->
@@ -32,10 +33,13 @@
     <Menu Background="Transparent" Visibility="Visible" Grid.Column="0" Grid.Row="0">
       <!-- <MenuItem Header="Generate RouteGraph" Click="OnGenerateRouteGraph"/> 8.8.4-osm.72 -->
       <!-- <MenuItem Header="Erstelle Routegraph für Fahrplan" Click="OnGenerateRouteGraph"/>  8.8.4-osm.72 / 8.8.4-osm.81 -->
-      <MenuItem Header="Erstelle Routegraph für Fahrplan" Click="OnGenerateRouteGraph" Name="ErstelleFahrplanMenuItem"/>  <!-- 8.8.4-osm.81 -->
+      <!-- <MenuItem Header="Erstelle Routegraph für Fahrplan" Click="OnGenerateRouteGraph" Name="ErstelleFahrplanMenuItem"/>  8.8.4-osm.81 / 8.8.7-osm.197 -->
+      <MenuItem Header="Routegraph für Fahrplan" Click="OnGenerateRouteGraph" Name="ErstelleFahrplanMenuItem"
+                ToolTip="Zeichnet die Strecken des gewählten Fahrplans."/>  <!-- 8.8.7-osm.197 -->
       <!-- 8.8.4-osm.3: alle Strecken des Zusi-Streckenverzeichnisses (Routes) zeichnen -->
       <!-- <MenuItem Header="Generate ZUSI Routegraph" Click="OnGenerateZusiRouteGraph" 8.8.4-osm.72 -->
-      <MenuItem Header="Erstelle Routegraph für gesamtes ZUSI Streckennetz" Click="OnGenerateZusiRouteGraph"
+      <!-- <MenuItem Header="Erstelle Routegraph für gesamtes ZUSI Streckennetz" Click="OnGenerateZusiRouteGraph" 8.8.7-osm.197 -->
+      <MenuItem Header="Routegraph für alle Strecken" Click="OnGenerateZusiRouteGraph"
                 ToolTip="Zeichnet alle Strecken aus dem Zusi-Verzeichnis Routes (offizielle und eigene Daten). Das erste Laden kann mehrere Minuten dauern, danach wird das Netz für diese Sitzung zwischengespeichert."/>
       <!-- 8.8.4-osm.4 -->
       <MenuItem Header="ZUSI Routegraph neu laden" Name="ReloadZusiMenuItem" Click="OnReloadZusiRouteGraph" Visibility="Collapsed"
@@ -72,7 +76,7 @@
         <!-- 8.8.4-osm.81 -->
         <MenuItem Header="Routegraph für einzelnen Fahrplan" IsCheckable="True" Name="FahrplanRoutegraphMenuItem"
                   Checked="FahrplanRoutegraphMenuItem_Changed" Unchecked="FahrplanRoutegraphMenuItem_Changed"
-                  ToolTip="Aus: Der Menüpunkt &quot;Erstelle Routegraph für Fahrplan&quot; wird ausgeblendet und bei der Fahrplanwahl wird kein Fahrplan-Routegraph erzeugt - sinnvoll, wenn man mit dem gesamten Streckennetz arbeitet."/>
+                  ToolTip="Aus: Der Menüpunkt &quot;Routegraph für Fahrplan&quot; wird ausgeblendet und bei der Fahrplanwahl wird kein Fahrplan-Routegraph erzeugt - sinnvoll, wenn man mit dem gesamten Streckennetz arbeitet."/>
         <!-- 8.8.4-osm.9 -->
         <MenuItem Header="Routegraph automatisch erzeugen" IsCheckable="True" Name="AutoErzeugenMenuItem"
                   Checked="AutoErzeugenMenuItem_Changed" Unchecked="AutoErzeugenMenuItem_Changed"
@@ -102,16 +106,7 @@
         <MenuItem Header="Bahnsteige" IsCheckable="True" Name="BahnsteigeMenuItem"
                   Checked="BahnsteigeMenuItem_Changed" Unchecked="BahnsteigeMenuItem_Changed"
                   ToolTip="Zeichnet die Bahnsteige (graue Flächen vom Bahnsteiganfang bis -ende) und die Bahnsteigmitten (Dreiecke)."/>
-        <!-- 8.8.4-osm.69 -->
-        <MenuItem Header="Fahrstraßen" IsCheckable="True" Name="FahrstrassenMenuItem"
-                  Checked="FahrstrassenMenuItem_Changed" Unchecked="FahrstrassenMenuItem_Changed"
-                  ToolTip="Seitenleiste mit allen Fahrstraßen der geladenen Module, gruppiert nach Betriebsstelle. Auswahl hebt den Weg hervor, Doppelklick zoomt darauf."/>
-        <!-- 8.8.7-osm.195 -->
-        <MenuItem Header="Fahrstraßen-Finder" IsCheckable="True" Name="FahrstrassenFinderMenuItem"
-                  Checked="FahrstrassenFinderMenuItem_Changed" Unchecked="FahrstrassenFinderMenuItem_Changed"
-                  ToolTip="Für Streckenbauer: Startsignal anklicken, alle möglichen Fahrwege mit Vmax durchblättern und den gewünschten in die Bedingungsdatei von fahrstr_gen übernehmen."/>
-        <MenuItem Header="Fahrstraßen-Details..." Click="FahrstrassenDetails_Click"
-                  ToolTip="Zeigt Signale, Weichen, Register und Auflösepunkte der gewählten Fahrstraße sowie Vorgänger und Nachfolger."/>
+        <!-- 8.8.7-osm.197: Fahrstraßen, Fahrstraßen-Finder und Fahrstraßen-Details stehen jetzt im Menü "Werkzeuge" -->
         <!-- 8.8.4-osm.17: Untermenues werden im Code aufgebaut -->
         <MenuItem Header="Linien im Fahrplan-Routegraph" Name="LinienFahrplanMenu"/>
         <MenuItem Header="Linien im ZUSI-Routegraph" Name="LinienZusiMenu"/>
@@ -136,6 +131,19 @@
           <MenuItem Header="70 %" Tag="0.7" IsCheckable="True" Click="OsmDeckkraft_Click"/>
           <MenuItem Header="100 %" Tag="1.0" IsCheckable="True" Click="OsmDeckkraft_Click"/>
         </MenuItem>
+      </MenuItem>
+      <!-- 8.8.7-osm.197 -->
+      <MenuItem Header="Werkzeuge" Name="WerkzeugeMenu">
+        <!-- 8.8.4-osm.69 -->
+        <MenuItem Header="Fahrstraßen" IsCheckable="True" Name="FahrstrassenMenuItem"
+                  Checked="FahrstrassenMenuItem_Changed" Unchecked="FahrstrassenMenuItem_Changed"
+                  ToolTip="Seitenleiste mit allen Fahrstraßen der geladenen Module, gruppiert nach Betriebsstelle. Auswahl hebt den Weg hervor, Doppelklick zoomt darauf."/>
+        <!-- 8.8.7-osm.195 -->
+        <MenuItem Header="Fahrstraßen-Finder" IsCheckable="True" Name="FahrstrassenFinderMenuItem"
+                  Checked="FahrstrassenFinderMenuItem_Changed" Unchecked="FahrstrassenFinderMenuItem_Changed"
+                  ToolTip="Für Streckenbauer: Startsignal anklicken, alle möglichen Fahrwege mit Vmax durchblättern und den gewünschten in die Bedingungsdatei von fahrstr_gen übernehmen."/>
+        <MenuItem Header="Fahrstraßen-Details..." Click="FahrstrassenDetails_Click"
+                  ToolTip="Zeigt Signale, Weichen, Register und Auflösepunkte der gewählten Fahrstraße sowie Vorgänger und Nachfolger."/>
       </MenuItem>
       <!-- 8.8.6-osm.177: sichtbaren Ausschnitt exportieren -->
       <MenuItem Header="Exportieren" Name="ExportierenMenu">

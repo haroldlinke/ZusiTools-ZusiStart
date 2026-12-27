@@ -1,4 +1,5 @@
-﻿// ZusiStartRoutegraphHost.cs - Version: 8.8.6-osm.114 (2026-12-09) - Kontextmenue der Betriebsstellen einschalten
+﻿// ZusiStartRoutegraphHost.cs - Version: 8.8.7-osm.197 (2026-12-27) - Einstellung RG_FinderFenster
+// ZusiStartRoutegraphHost.cs - Version: 8.8.6-osm.114 (2026-12-09) - Kontextmenue der Betriebsstellen einschalten
 // ZusiStartRoutegraphHost.cs - Version: 8.8.6-osm.110 (2026-12-08) - neu: Anbindung des Routegraphen (Bibliothek Routegraph2Lib) an ZusiStart
 // Ersetzt die direkten Zugriffe des bisherigen Ordners Routegraph2 auf Einstellungen, DataManager und Hauptfenster von ZusiStart.
 using System.Windows;
@@ -32,6 +33,7 @@ namespace ZusiStart.Data
     public bool RG_GleiseOhneGleisfunktion { get => S.RG_GleiseOhneGleisfunktion; set => S.RG_GleiseOhneGleisfunktion = value; }
     public bool RG_Bahnsteige { get => S.RG_Bahnsteige; set => S.RG_Bahnsteige = value; }
     public bool RG_AutoErzeugen { get => S.RG_AutoErzeugen; set => S.RG_AutoErzeugen = value; }
+    public string RG_FinderFenster { get => S.RG_FinderFenster; set => S.RG_FinderFenster = value; } // 8.8.7-osm.197
     public void Save() => S.Save();
   }
 

@@ -1,4 +1,5 @@
-﻿// bedingungsverwaltung.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Bedingungsdateien der geladenen Module und Fahrwegsuche (gemeinsam fuer Finder und Fenster "Bedingungen")
+﻿// bedingungsverwaltung.cs - Version: 8.8.7-osm.197 (2026-12-27) - Bedingung eines Fahrwegs entfernen
+// bedingungsverwaltung.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Bedingungsdateien der geladenen Module und Fahrwegsuche (gemeinsam fuer Finder und Fenster "Bedingungen")
 //
 // Eine Bedingung gehoert in die Datei des Moduls, in dem das Startsignal steht (fahrstr_gen erzeugt je Modul die dort
 // beginnenden Fahrstrassen). Nicht gespeicherte Aenderungen bleiben auch beim erneuten Laden der Module erhalten.
@@ -169,6 +170,21 @@ namespace ZusiCLIProject.Routegraph2
 
     public BedingungsStatus Status(Strecke strecke, BedingungsDatei datei, string name)
       => BedingungsDatei.Pruefe(WegeMitName(strecke, name, TypenAus(datei.FahrstrTypen)), datei.Weichen(name) ?? new List<BedingungsWeiche>());
+
+    // 8.8.7-osm.197
+    public bool HatBedingung(Fahrweg fahrweg)
+      => fahrweg.Start.ParentBuffer.Strecke is { } strecke && Datei(strecke)?.Enthaelt(fahrweg.Name) == true;
+
+    // 8.8.7-osm.197
+    /// <summary>Entfernt die Bedingung fuer Start und Ziel dieses Fahrwegs und liefert eine Meldung fuer den Anwender.</summary>
+    public string Entferne(Fahrweg fahrweg)
+    {
+      if (!HatBedingung(fahrweg))
+        return "Für diese Verbindung gibt es keine Bedingung.";
+      Datei(fahrweg.Start.ParentBuffer.Strecke!)!.Entferne(fahrweg.Name);
+      MeldeAenderung();
+      return "Bedingung entfernt: fahrstr_gen nimmt wieder den Standardweg.";
+    }
 
     /// <summary>Traegt den Fahrweg als Bedingung ein (oder entfernt eine unnoetige) und liefert eine Meldung fuer den Anwender.</summary>
     public string Uebernimm(Fahrweg fahrweg)

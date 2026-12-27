@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.196 (2026-12-26) - Ausschluesse: Spalte "Sperrt", Rangfolge, Liste der gesperrten Verbindungen
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenue der Fahrwege, eigenes Fenster
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.196 (2026-12-26) - Ausschluesse: Spalte "Sperrt", Rangfolge, Liste der gesperrten Verbindungen
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstrassen-Finder" im Routegraph
 //
 // Startsignal waehlen (Liste oder Klick im Gleisplan), alle Fahrwege mit Vmax durchblaettern (Pfeiltasten) und den
@@ -173,6 +174,8 @@ namespace ZusiCLIProject.Routegraph2
     public event Action? Schliessen;
     /// <summary>Module laden; true = an den angezeigten Routegraph anfuegen.</summary>
     public event Action<bool>? ModuleLaden;
+    /// <summary>In eigenes Fenster auslagern oder zurueckholen.</summary>
+    public event Action? FensterUmschalten; // 8.8.7-osm.197
 
     private FahrwegErgebnis? m_ergebnis;
     private Strecke.ElementInfo? m_zielFilter;
@@ -190,6 +193,7 @@ namespace ZusiCLIProject.Routegraph2
       InitializeComponent();
       Verwaltung.Geaendert += () => ZeigeListe(Auswahl);
       ZeigeStatus();
+      ZeigeAusgelagert(false); // 8.8.7-osm.197
     }
 
     public BedingungsVerwaltung Verwaltung { get; } = new();
@@ -511,6 +515,8 @@ namespace ZusiCLIProject.Routegraph2
       {
         if (m_liste.SelectedItem == null)
           return;
+        if (m_ausgelagert && Window.GetWindow(this) is { IsActive: false } fenster) // 8.8.7-osm.197: Klick im Gleisplan, Finder in eigenem Fenster
+          fenster.Activate(); // 8.8.7-osm.197
         m_liste.Focus();
         m_liste.CurrentCell = new DataGridCellInfo(m_liste.SelectedItem, m_liste.Columns[0]); // Pfeiltasten beginnen hier
       }));
@@ -572,6 +578,66 @@ namespace ZusiCLIProject.Routegraph2
         e.Handled = true;
       }
     }
+
+    //-------------------------------------------------------------------
+    // 8.8.7-osm.197: Kontextmenue der Fahrwege, eigenes Fenster
+    // Rechtsklick waehlt die Zeile; auf Ueberschriften und leerer Flaeche gibt es kein Menue
+    private void Liste_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+      if (ZeileVon(e.OriginalSource) is { } zeile)
+      {
+        m_liste.SelectedItem = zeile.Item;
+        FokusAufListe();
+      }
+    }
+
+    private void Liste_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+      bool perTaste = e.CursorLeft < 0 && e.CursorTop < 0;
+      if (Auswahl == null || (!perTaste && ZeileVon(e.OriginalSource) == null))
+      {
+        e.Handled = true;
+        return;
+      }
+      m_menueEntfernen.IsEnabled = Verwaltung.HatBedingung(Auswahl);
+    }
+
+    private static DataGridRow? ZeileVon(object quelle)
+    {
+      var element = quelle as DependencyObject;
+      while (element != null && element is not DataGridRow)
+        element = element is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+      return element as DataGridRow;
+    }
+
+    private void BedingungEntfernen_Click(object sender, RoutedEventArgs e)
+    {
+      if (Auswahl is not { } weg)
+        return;
+      string text = Verwaltung.Entferne(weg); // baut ueber Geaendert die Liste neu auf
+      Log.Info($"Fahrstrassen-Finder: {weg.Name}: {text}");
+      ZeigeMeldung(text);
+      FokusAufListe();
+    }
+
+    private void ZoomeAufWeg_Click(object sender, RoutedEventArgs e)
+    {
+      if (Auswahl != null)
+        Zoomen?.Invoke(Auswahl);
+    }
+
+    private bool m_ausgelagert;
+
+    /// <summary>Beschriftung der Fenstertaste anpassen.</summary>
+    public void ZeigeAusgelagert(bool imFenster)
+    {
+      m_ausgelagert = imFenster;
+      m_fensterTaste.Content = imFenster ? "Zurück in den Routegraph" : "Eigenes Fenster";
+      m_fensterTaste.ToolTip = imFenster ? "Finder wieder rechts im Routegraph anzeigen (auch mit dem X des Fensters)"
+                                         : "Finder als eigenes Fenster anzeigen, z. B. auf einem zweiten Bildschirm. Der Gleisplan bekommt dann die volle Breite.";
+    }
+
+    private void FensterTaste_Click(object sender, RoutedEventArgs e) => FensterUmschalten?.Invoke();
 
     private void Uebernehmen_Click(object sender, RoutedEventArgs e) => Uebernimm();
 
