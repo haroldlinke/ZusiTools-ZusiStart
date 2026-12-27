@@ -1,4 +1,5 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.201 (2026-12-27) - Ereignisse "Signalgeschwindigkeit" den Weichen des Fahrwegs zuordnen
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.202 (2026-12-27) - gerade durchfahrene Kreuzungsweichen am Gleisverlauf erkennen
+// fahrwegsuche.cs - Version: 8.8.7-osm.201 (2026-12-27) - Ereignisse "Signalgeschwindigkeit" den Weichen des Fahrwegs zuordnen
 // fahrwegsuche.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder - alle moeglichen Fahrwege ab einem Startsignal
 //
 // Sucht von einem Startsignal aus alle Fahrwege bis zum jeweils naechsten Hauptsignal, unabhaengig davon, welche
@@ -74,6 +75,8 @@ namespace ZusiCLIProject.Routegraph2
     private const double MaxAbstandWeiche = 50;
     /// <summary>Laengster Strang zwischen zwei Weichen in m, fuer den ein Ereignis an einem Ende reicht.</summary>
     private const double MaxVerbindung = 300;
+    /// <summary>Groesste Richtungsaenderung einer gerade durchfahrenen Kreuzungsweiche; schlanke Weichen zweigen mit gut 3 Grad ab.</summary>
+    private const double MaxKnickGerade = 1.5 * Math.PI / 180; // 8.8.7-osm.202
     private List<(FahrwegWeiche Weiche, int Index, bool Spitz)>? m_weichenfolge; // Index in Pfad, -1 = Startelement
     private double[]? m_wegBis; // Weg bis zum Beginn des Elements in Pfad
     private IReadOnlyList<GeschwindigkeitsEreignis>? m_geschwindigkeitsEreignisse;
@@ -95,9 +98,29 @@ namespace ZusiCLIProject.Routegraph2
         => ereignisse.Where(e => ReferenceEquals(e.Weiche, w)).OrderBy(e => e.V).ThenByDescending(e => e.Zaehlt).FirstOrDefault();
     }
 
-    /// <summary>true: Kreuzungsweiche wird gerade durchfahren, dort steht normalerweise kein Ereignis.</summary>
+    // 8.8.7-osm.202: nach dem Gleisverlauf statt nach Name und Lage
+    /// <summary>true: Kreuzungsweiche wird gerade durchfahren, dort steht normalerweise kein Ereignis. Namen (24 oder 24a bis 24d) und
+    /// Lagen sind je Modul verschieden, deshalb zaehlt der Gleisverlauf zwischen den beiden Weichen.</summary>
     public bool KreuztGerade(FahrwegWeiche weiche)
-      => Gegenstueck(weiche) is { } anderes && anderes.Name == weiche.Name && anderes.Lage == weiche.Lage;
+    {
+      if (Gegenstueck(weiche) is not { } anderes)
+        return false;
+      int a = m_weichenfolge!.FindIndex(w => ReferenceEquals(w.Weiche, weiche));
+      int b = m_weichenfolge.FindIndex(w => ReferenceEquals(w.Weiche, anderes));
+      int von = m_weichenfolge[Math.Min(a, b)].Index, bis = m_weichenfolge[Math.Max(a, b)].Index;
+      double richtung = Richtung(von < 0 ? Start : Pfad[von]);
+      for (int i = von + 1; i <= bis; i++)
+        if (Math.Abs(Math.IEEERemainder(Richtung(Pfad[i]) - richtung, 2 * Math.PI)) > MaxKnickGerade)
+          return false;
+      return true;
+
+      static double Richtung(Strecke.ElementInfo er)
+      {
+        var e = er.ParentBuffer;
+        double winkel = Math.Atan2(e.BlueLocation.Y - e.GreenLocation.Y, e.BlueLocation.X - e.GreenLocation.X);
+        return er.IstNorm ? winkel : winkel + Math.PI;
+      }
+    }
 
     // Weiche am anderen Ende des befahrenen Strangs: hinter einer spitz befahrenen die naechste, wenn sie stumpf befahren wird, und umgekehrt
     private FahrwegWeiche? Gegenstueck(FahrwegWeiche weiche)

@@ -1,4 +1,5 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.201 (2026-12-27) - 8.0.10: Geschwindigkeit je Weiche im Fahrstraßen-Finder -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.202 (2026-12-27) - 8.0.11: gerade durchfahrene Kreuzungsweichen -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.201 (2026-12-27) - 8.0.10: Geschwindigkeit je Weiche im Fahrstraßen-Finder -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.198 (2026-12-27) - 8.0.9: Vollbild, Esc und gewählter Reiter -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.197 (2026-12-27) - 8.0.8: Fahrstrassen-Finder in eigenem Fenster -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.196 (2026-12-26) - 8.0.7: Fahrstrassen-Finder zaehlt Ausschluesse -->
@@ -25,7 +26,8 @@
     <!-- <Version>8.0.7</Version> 8.8.7-osm.196 / 8.8.7-osm.197 -->
     <!-- <Version>8.0.8</Version> 8.8.7-osm.197 / 8.8.7-osm.198 -->
     <!-- <Version>8.0.9</Version> 8.8.7-osm.198 / 8.8.7-osm.201 -->
-    <Version>8.0.10</Version> <!-- 8.8.7-osm.201 -->
+    <!-- <Version>8.0.10</Version> 8.8.7-osm.201 / 8.8.7-osm.202 -->
+    <Version>8.0.11</Version> <!-- 8.8.7-osm.202 -->
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>
