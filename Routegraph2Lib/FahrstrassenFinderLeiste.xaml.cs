@@ -1,4 +1,7 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.206 (2026-12-27) - Hinweisfenster: Signalgeschwindigkeit im Fahrweg vor der Anzeige des Startsignals
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.211 (2026-12-27) - Spalte Hinweis folgt der Breite sofort
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.210 (2026-12-27) - Spalte Hinweis passt sich der Breite an
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale, Hinweis auf fehlende Geschwindigkeit
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.206 (2026-12-27) - Hinweisfenster: Signalgeschwindigkeit im Fahrweg vor der Anzeige des Startsignals
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.205 (2026-12-27) - Hinweisfenster trennt Signal- und Streckengeschwindigkeit
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche im Hinweisfenster
@@ -44,6 +47,8 @@ namespace ZusiCLIProject.Routegraph2
         hinweise.Add("Standard");
       if (perBedingung)
         hinweise.Add("Bedingung");
+      if (weg.GeschwindigkeitFehlt) // 8.8.7-osm.207
+        hinweise.Add("Geschwindigkeit fehlt"); // 8.8.7-osm.207
       Hinweis = string.Join(", ", hinweise);
       //Tooltip = ErzeugeTooltip(); // 8.8.7-osm.196
       Tooltip = (Hinweis.Length > 0 ? Hinweis + "\n" : "") + ErzeugeTooltip() + (ausschluesse == null ? "" : "\n" + ausschluesse.Value.Erklaerung) + (wenigsteAusschluesse ? "\n★ wenigste Ausschlüsse zu diesem Ziel" : ""); // 8.8.7-osm.196
@@ -69,6 +74,8 @@ namespace ZusiCLIProject.Routegraph2
     private string ErzeugeTooltip()
     {
       var zeilen = new List<string>();
+      if (Weg.Teile.Count > 0) // 8.8.7-osm.207
+        zeilen.Add("Fahrstraße über Kennlichtsignal " + string.Join(", ", Weg.Zwischensignale.Select(er => er.Signale[0].Beschreibung))); // 8.8.7-osm.207
       if (Weg.Abschnitte.Count > 1)
         zeilen.Add("Vmax Signal je Abschnitt (getrennt durch allein stehende Zs 3)");
       if (Weg.VmaxSignal >= 0) // 8.8.7-osm.206: vor der Anzeige des Startsignals, die davon abweichen kann
@@ -126,16 +133,30 @@ namespace ZusiCLIProject.Routegraph2
     {
       var result = new List<FahrwegZeile>();
       var gruppen = new HashSet<string>();
-      foreach (var gruppe in fahrwege.GroupBy(f => f.Ziel)
-                                     .OrderBy(g => BedingungsVerwaltung.SortierSchluessel(g.First().ZielName), StringComparer.CurrentCultureIgnoreCase))
+      //foreach (var gruppe in fahrwege.GroupBy(f => f.Ziel) // 8.8.7-osm.207
+      //                               .OrderBy(g => BedingungsVerwaltung.SortierSchluessel(g.First().ZielName), StringComparer.CurrentCultureIgnoreCase)) // 8.8.7-osm.207
+      foreach (var gruppe in fahrwege.GroupBy(f => f, VerbindungsVergleich.Standard) // 8.8.7-osm.207
+                                     .OrderBy(g => BedingungsVerwaltung.SortierSchluessel(g.Key.ZielName), StringComparer.CurrentCultureIgnoreCase).ThenBy(g => g.Key.Teile.Count)) // 8.8.7-osm.207
       {
         var wege = gruppe.ToList();
-        string titel = wege[0].ZielName + (wege[0].AnzahlZumZiel > 1 ? $"  ({wege[0].AnzahlZumZiel} Wege)" : "");
+        string titel = wege[0].ZielName + (wege[0].Teile.Count == 0 ? "" : " über " + string.Join(", ", wege[0].Zwischensignale.Select(er => er.Signale[0].Beschreibung))) + // 8.8.7-osm.207
+                       (wege[0].AnzahlZumZiel > 1 ? $"  ({wege[0].AnzahlZumZiel} Wege)" : "");
         if (!gruppen.Add(titel)) // zwei Zielsignale mit gleichem Namen
           gruppen.Add(titel += $" – Element {wege[0].Ziel.ParentBuffer.Nummer}");
-        var bedingung = datei?.Weichen(wege[0].Name);
-        var wirksam = BedingungsDatei.Wirksam(wege, bedingung);
-        bool erfuellt = bedingung != null && BedingungsDatei.Filtere(wege, bedingung).Count > 0;
+        //var bedingung = datei?.Weichen(wege[0].Name); // 8.8.7-osm.207
+        //var wirksam = BedingungsDatei.Wirksam(wege, bedingung); // 8.8.7-osm.207
+        //bool erfuellt = bedingung != null && BedingungsDatei.Filtere(wege, bedingung).Count > 0; // 8.8.7-osm.207
+        // 8.8.7-osm.207: fahrstr_gen waehlt je Abschnitt
+        bool erfuellt = false;
+        var eingerichtet = new HashSet<Fahrweg>();
+        for (int i = 0; i < wege[0].Einzelwege.Count; i++)
+        {
+          var abschnitte = wege.Select(f => f.Einzelwege[i]).Distinct().OrderBy(t => t.Nummer).ToList();
+          var bedingung = datei?.Weichen(abschnitte[0].Name);
+          eingerichtet.Add(BedingungsDatei.Wirksam(abschnitte, bedingung)!);
+          erfuellt |= bedingung != null && BedingungsDatei.Filtere(abschnitte, bedingung).Count > 0;
+        }
+        var wirksam = wege.FirstOrDefault(f => f.Einzelwege.All(eingerichtet.Contains));
         //result.AddRange(wege.OrderByDescending(f => f.Rang).ThenByDescending(f => f.VmaxGleis).ThenBy(f => f.Abzweigend).ThenBy(f => f.Nummer) // 8.8.7-osm.196
         //                    .Select(f => new FahrwegZeile(f, titel, ReferenceEquals(f, wirksam), erfuellt && ReferenceEquals(f, wirksam)))); // 8.8.7-osm.196
         // 8.8.7-osm.196: bei Gleichstand zaehlt der jeweils andere Wert, dann die Laenge
@@ -233,6 +254,18 @@ namespace ZusiCLIProject.Routegraph2
       ZeigeAusgelagert(false); // 8.8.7-osm.197
     }
 
+    // 8.8.7-osm.210: WPF verteilt die Breite nicht immer neu (z.B. beim Auslagern in ein Fenster); der Wechsel der Spaltenbreite erzwingt es
+    //private void Liste_SizeChanged(object sender, SizeChangedEventArgs e) // 8.8.7-osm.211
+    // 8.8.7-osm.211: ScrollChanged, weil die Liste bei SizeChanged noch mit ihrer alten inneren Breite rechnet
+    private void Liste_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+      //if (!e.WidthChanged) // 8.8.7-osm.211
+      if (e.ViewportWidthChange == 0) // 8.8.7-osm.211
+        return;
+      m_hinweisSpalte.Width = new DataGridLength(m_hinweisSpalte.MinWidth);
+      m_hinweisSpalte.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+    }
+
     public BedingungsVerwaltung Verwaltung { get; } = new();
     public Fahrweg? Auswahl => (m_liste.SelectedItem as FahrwegZeile)?.Weg;
     /// <summary>In der Liste der gesperrten Verbindungen ausgewaehlte Fahrwege.</summary>
@@ -289,7 +322,8 @@ namespace ZusiCLIProject.Routegraph2
       var sw = Stopwatch.StartNew();
       m_zielFilter = null;
       m_meldung = "";
-      m_ergebnis = Verwaltung.Suche(start, Typ);
+      //m_ergebnis = Verwaltung.Suche(start, Typ); // 8.8.7-osm.207
+      m_ergebnis = Verwaltung.SucheMitKennlicht(start, Typ); // 8.8.7-osm.207
       var strecke = start.ParentBuffer.Strecke;
       m_gemerkterStart = (strecke?.Pfad ?? "", start.Signale[0].Beschreibung, start.ParentBuffer.Nummer, start.IstNorm);
       Log.Info($"Fahrstrassen-Finder: {start.Signale[0].Beschreibung} (Typ {Typ}): {m_ergebnis.Fahrwege.Count} Fahrwege, " +
@@ -523,6 +557,8 @@ namespace ZusiCLIProject.Routegraph2
         texte.Add($"{m_ergebnis.Fahrwege.Count} Wege zu {Ziele.Count()} Zielen" + (m_ergebnis.Unvollstaendig ? " (abgebrochen, unvollständig)" : "") +
                   (m_ausschluesse?.Unvollstaendig == true ? ", Ausschlüsse unvollständig" : "") + // 8.8.7-osm.196
                   ". Fett: diesen Weg richtet fahrstr_gen ein. Doppelklick zoomt auf den Weg.");
+      if (Auswahl?.Teile.Count > 0) // 8.8.7-osm.207
+        texte.Add($"Kennlicht-Fahrstraße aus {Auswahl.Teile.Count} Abschnitten: Übernehmen legt jeden Abschnitt fest. Das gilt dann für alle Fahrstraßen über diese Abschnitte."); // 8.8.7-osm.207
       if (strecke != null)
       {
         if (Verwaltung.AblageVon(strecke) == ModulAblage.Ausserhalb)

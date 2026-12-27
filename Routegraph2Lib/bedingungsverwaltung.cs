@@ -1,4 +1,5 @@
-﻿// bedingungsverwaltung.cs - Version: 8.8.7-osm.197 (2026-12-27) - Bedingung eines Fahrwegs entfernen
+﻿// bedingungsverwaltung.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
+// bedingungsverwaltung.cs - Version: 8.8.7-osm.197 (2026-12-27) - Bedingung eines Fahrwegs entfernen
 // bedingungsverwaltung.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Bedingungsdateien der geladenen Module und Fahrwegsuche (gemeinsam fuer Finder und Fenster "Bedingungen")
 //
 // Eine Bedingung gehoert in die Datei des Moduls, in dem das Startsignal steht (fahrstr_gen erzeugt je Modul die dort
@@ -29,6 +30,7 @@ namespace ZusiCLIProject.Routegraph2
     private readonly Dictionary<string, BedingungsDatei> m_dateien = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> m_fehler = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(Strecke.ElementInfo, int), FahrwegErgebnis> m_ergebnisse = new();
+    private readonly Dictionary<(Strecke.ElementInfo, int), FahrwegErgebnis> m_mitKennlicht = new(); // 8.8.7-osm.207
     private readonly Dictionary<(Strecke, int), List<Strecke.ElementInfo>> m_starts = new();
     private string m_eigenes = "";
     private string[] m_verzeichnisse = Array.Empty<string>();
@@ -45,6 +47,7 @@ namespace ZusiCLIProject.Routegraph2
     {
       Netz = netz;
       m_ergebnisse.Clear();
+      m_mitKennlicht.Clear(); // 8.8.7-osm.207
       m_starts.Clear();
       m_fehler.Clear();
       m_eigenes = ZusiDaten.EigenesVerzeichnis();
@@ -87,6 +90,24 @@ namespace ZusiCLIProject.Routegraph2
 
     //-------------------------------------------------------------------
     // Fahrwege
+    // 8.8.7-osm.207
+    /// <summary>Fahrwege ab einem Startsignal einschliesslich der Fahrstrassen ueber Kennlichtsignale.</summary>
+    public FahrwegErgebnis SucheMitKennlicht(Strecke.ElementInfo start, int typ)
+    {
+      if (!m_mitKennlicht.TryGetValue((start, typ), out var ergebnis))
+        m_mitKennlicht[(start, typ)] = ergebnis = KennlichtFahrstrassen.Ergaenze(Suche(start, typ), er => Suche(er, typ));
+      return ergebnis;
+    }
+
+    // 8.8.7-osm.207
+    /// <summary>Weichen, die den Fahrweg gegenueber den anderen Wegen ausmachen.</summary>
+    public List<FahrwegWeiche> KennzeichnendeWeichen(Fahrweg fahrweg)
+      => fahrweg.Einzelwege.Where(t => !t.IstStandard).SelectMany(t => BedingungsDatei.KennzeichnendeWeichen(t, WegeZumZiel(t))).ToList();
+
+    private List<Fahrweg> WegeZumZiel(Fahrweg abschnitt)
+      => Suche(abschnitt.Start, abschnitt.Typ).Fahrwege.Where(f => ReferenceEquals(f.Ziel, abschnitt.Ziel)).ToList();
+
+    /// <summary>Fahrwege bis zum naechsten Hauptsignal (Abschnitte, fuer die Bedingungen gelten).</summary>
     public FahrwegErgebnis Suche(Strecke.ElementInfo start, int typ)
     {
       if (!m_ergebnisse.TryGetValue((start, typ), out var ergebnis))
@@ -102,6 +123,12 @@ namespace ZusiCLIProject.Routegraph2
         foreach (var start in Startsignale(strecke, typ))
           if (name.StartsWith(start.Signale[0].Beschreibung + " -> ", StringComparison.Ordinal))
             result.AddRange(Suche(start, typ).Fahrwege.Where(f => f.Name == name));
+      // 8.8.7-osm.207: Abschnitt ab einem Kennlichtsignal, das selbst kein Startsignal ist oder in einem anderen Modul steht
+      if (result.Count == 0 && Netz != null)
+        foreach (int typ in Typen(typen))
+          foreach (var start in Netz.SelectMany(kv => KennlichtFahrstrassen.Zwischensignale(kv.Value, typ)))
+            if (name.StartsWith(start.Signale[0].Beschreibung + " -> ", StringComparison.Ordinal))
+              result.AddRange(Suche(start, typ).Fahrwege.Where(f => f.Name == name));
       return result;
     }
 
@@ -173,7 +200,8 @@ namespace ZusiCLIProject.Routegraph2
 
     // 8.8.7-osm.197
     public bool HatBedingung(Fahrweg fahrweg)
-      => fahrweg.Start.ParentBuffer.Strecke is { } strecke && Datei(strecke)?.Enthaelt(fahrweg.Name) == true;
+      //=> fahrweg.Start.ParentBuffer.Strecke is { } strecke && Datei(strecke)?.Enthaelt(fahrweg.Name) == true; // 8.8.7-osm.207
+      => fahrweg.Start.ParentBuffer.Strecke is { } strecke && Datei(strecke) is { } datei && fahrweg.Einzelwege.Any(t => datei.Enthaelt(t.Name)); // 8.8.7-osm.207
 
     // 8.8.7-osm.197
     /// <summary>Entfernt die Bedingung fuer Start und Ziel dieses Fahrwegs und liefert eine Meldung fuer den Anwender.</summary>
@@ -181,7 +209,10 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (!HatBedingung(fahrweg))
         return "Für diese Verbindung gibt es keine Bedingung.";
-      Datei(fahrweg.Start.ParentBuffer.Strecke!)!.Entferne(fahrweg.Name);
+      //Datei(fahrweg.Start.ParentBuffer.Strecke!)!.Entferne(fahrweg.Name); // 8.8.7-osm.207
+      var datei = Datei(fahrweg.Start.ParentBuffer.Strecke!)!; // 8.8.7-osm.207
+      foreach (var teil in fahrweg.Einzelwege.Where(t => datei.Enthaelt(t.Name))) // 8.8.7-osm.207
+        datei.Entferne(teil.Name); // 8.8.7-osm.207
       MeldeAenderung();
       return "Bedingung entfernt: fahrstr_gen nimmt wieder den Standardweg.";
     }
@@ -195,20 +226,28 @@ namespace ZusiCLIProject.Routegraph2
       var datei = Datei(strecke);
       if (datei == null)
         return FehlerVon(strecke);
-      var wege = Suche(fahrweg.Start, fahrweg.Typ).Fahrwege.Where(f => ReferenceEquals(f.Ziel, fahrweg.Ziel)).ToList();
+      // 8.8.7-osm.207: Bei Kennlicht-Fahrstrassen je Abschnitt eine Bedingung, alle in der Datei des Moduls mit dem Startsignal
+      // (fahrstr_gen wertet beim Erzeugen nur die Datei des bearbeiteten Moduls aus, auch fuer Abschnitte in anderen Modulen).
+      var teile = fahrweg.Einzelwege;
+      string text = teile.Count == 1 ? UebernimmAbschnitt(datei, fahrweg)
+        : string.Join("\n", teile.Select(t => $"{t.StartName} bis {t.ZielName}: {UebernimmAbschnitt(datei, t)}"));
+      MeldeAenderung();
+      return text;
+    }
+
+    private string UebernimmAbschnitt(BedingungsDatei datei, Fahrweg fahrweg)
+    {
       if (fahrweg.IstStandard)
       {
         if (!datei.Enthaelt(fahrweg.Name))
           return "Keine Bedingung nötig: Diesen Weg nimmt fahrstr_gen von selbst.";
         datei.Entferne(fahrweg.Name);
-        MeldeAenderung();
         return "Bedingung entfernt: Diesen Weg nimmt fahrstr_gen von selbst.";
       }
-      var weichen = BedingungsDatei.KennzeichnendeWeichen(fahrweg, wege);
+      var weichen = BedingungsDatei.KennzeichnendeWeichen(fahrweg, WegeZumZiel(fahrweg));
       if (weichen.Count == 0)
         return "Dieser Weg lässt sich nicht über Weichenlagen festlegen (Verzweigung an der Modulgrenze).";
       datei.Setze(fahrweg.Name, weichen.Select(BedingungsWeiche.Von).ToList());
-      MeldeAenderung();
       return "Bedingung eingetragen: " + string.Join(", ", weichen.Select(w => w.Name + " Lage " + w.Lage)) + ".";
     }
   }

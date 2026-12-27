@@ -1,13 +1,21 @@
 ﻿
-8.8.7.206 - 27.12.2026
+8.8.7.211 - 27.12.2026
+Hinweise:
+- Beim ersten Erstellen des Routegraphen nach dem Update werden alle Streckenmodule einmal neu eingelesen; das dauert länger als sonst.
+
 Neu:
 - Routegraph:
   - Der Fahrstraßen-Finder zeigt im Hinweisfenster eines Fahrwegs zu jeder Weiche die hinterlegte Geschwindigkeit und kennzeichnet die langsamste. Fehlende Angaben bei abzweigend befahrenen Weichen und Geschwindigkeitsereignisse abseits der Weichen fallen dadurch sofort auf.
   - Das Hinweisfenster im Fahrstraßen-Finder unterscheidet jetzt deutlich zwischen der Signalgeschwindigkeit im Fahrweg und der im Gleis eingetragenen Streckengeschwindigkeit.
+  - Der Fahrstraßen-Finder findet jetzt auch Fahrstraßen, die über ein Kennlichtsignal hinwegführen, und bewertet sie als Ganzes. Beim Übernehmen legt ZusiStart jeden Abschnitt von Signal zu Signal einzeln fest.
+  - Fahrwege, bei denen an einer abzweigenden Weiche die Geschwindigkeit fehlt, sind im Fahrstraßen-Finder gekennzeichnet.
 
 Korrekturen:
 - Routegraph:
   - Der Fahrstraßen-Finder erkennt abzweigend befahrene Weichen jetzt am Gleisverlauf; bisher zählte er auch gerade durchfahrene Kreuzungsweichen mit.
+  - Fahrwege ohne Geschwindigkeitsbeschränkung (Vmax Signal "–") gelten im Fahrstraßen-Finder jetzt immer als die schnellsten.
+  - Lange Listen erscheinen im Fahrstraßen-Finder schneller.
+  - Der Fahrstraßen-Finder berücksichtigt jetzt die Geschwindigkeit, die ein allein stehendes Zs 3 für den Abschnitt davor vorgibt.
 
 8.8.7.200 - 27.12.2026
 Hinweise:

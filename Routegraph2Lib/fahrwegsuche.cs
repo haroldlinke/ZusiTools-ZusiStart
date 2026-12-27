@@ -1,4 +1,7 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.204 (2026-12-27) - Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.210 (2026-12-27) - Geschwindigkeitsvorgabe allein stehender Zs 3
+// fahrwegsuche.cs - Version: 8.8.7-osm.208 (2026-12-27) - schwach abbiegende Weichen nach den Ereignissen beurteilen
+// fahrwegsuche.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale; ohne Signalgeschwindigkeit = am schnellsten
+// fahrwegsuche.cs - Version: 8.8.7-osm.204 (2026-12-27) - Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche
 // fahrwegsuche.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // fahrwegsuche.cs - Version: 8.8.7-osm.202 (2026-12-27) - gerade durchfahrene Kreuzungsweichen am Gleisverlauf erkennen
 // fahrwegsuche.cs - Version: 8.8.7-osm.201 (2026-12-27) - Ereignisse "Signalgeschwindigkeit" den Weichen des Fahrwegs zuordnen
@@ -50,6 +53,7 @@ namespace ZusiCLIProject.Routegraph2
     // 8.8.7-osm.203
     private const double MaxKnickGerade = 1.5 * Math.PI / 180; // schlanke Weichen zweigen mit gut 2 Grad ab
     private const double MaxVergleich = 100; // m
+    private const double MaxSteil = 20; // m, frueher knickt nur ein eindeutig abzweigender Strang ab // 8.8.7-osm.208
     private bool? m_abzweigend;
 
     /// <summary>true: der befahrene Strang zweigt ab. Welche Lage geradeaus fuehrt, ist je Weiche verschieden, deshalb zaehlt der
@@ -63,7 +67,9 @@ namespace ZusiCLIProject.Routegraph2
         return Lage != 1;
       double eigener = GeradeBis(straenge[Lage - 1]);
       double anderer = straenge.Where((_, i) => i != Lage - 1).Max(GeradeBis);
-      if (eigener < MaxVergleich && anderer < MaxVergleich) // 8.8.7-osm.204: Bogenweiche, nur der abzweigende Strang hat ein Ereignis
+      //if (eigener < MaxVergleich && anderer < MaxVergleich) // 8.8.7-osm.208
+      // 8.8.7-osm.204: Bogenweiche, nur der abzweigende Strang hat ein Ereignis; 8.8.7-osm.208: auch wenn nur ein Strang und der schwach abbiegt
+      if (Math.Min(eigener, anderer) < MaxVergleich && (Math.Max(eigener, anderer) < MaxVergleich || Math.Min(eigener, anderer) >= MaxSteil)) // 8.8.7-osm.208
       {
         bool eigenes = HatGeschwindigkeit(straenge[Lage - 1]);
         if (eigenes != straenge.Where((_, i) => i != Lage - 1).Any(HatGeschwindigkeit))
@@ -211,6 +217,8 @@ namespace ZusiCLIProject.Routegraph2
           if (e.Er == FahrwegSuche.ErSignalgeschwindigkeit && e.Wert > 0)
             result.Add(new GeschwindigkeitsEreignis(Pfad[i], (float)e.Wert, WeicheBei(i), zaehlt));
         zaehlt &= !Pfad[i].HatEreignis(FahrwegSuche.ErEndeWeichenbereich); // wirkt erst ab dem naechsten Element
+        if (Zwischensignale.Contains(Pfad[i])) // 8.8.7-osm.207: naechster Abschnitt
+          zaehlt = !Pfad[i].HatEreignis(FahrwegSuche.ErEndeWeichenbereich);
       }
       return result;
 
@@ -229,6 +237,17 @@ namespace ZusiCLIProject.Routegraph2
     public Strecke.ElementInfo Start { get; init; } = null!;
     public Strecke.ElementInfo Ziel { get; init; } = null!;
     public int Typ { get; init; }
+    // 8.8.7-osm.207
+    /// <summary>Abschnitte von Signal zu Signal, wenn der Fahrweg ueber Kennlichtsignale fuehrt, sonst leer.</summary>
+    public IReadOnlyList<Fahrweg> Teile { get; init; } = Array.Empty<Fahrweg>();
+    /// <summary>Kennlichtsignale im Verlauf.</summary>
+    public IEnumerable<Strecke.ElementInfo> Zwischensignale => Teile.Take(Teile.Count - 1).Select(t => t.Ziel);
+    /// <summary>Die Abschnitte, fuer die Bedingungen gelten; ohne Kennlichtsignale der Fahrweg selbst.</summary>
+    public IReadOnlyList<Fahrweg> Einzelwege => Teile.Count > 0 ? Teile : new[] { this };
+    /// <summary>Wie Abschnitte, aber ohne die Vorgabe des Zielsignals.</summary>
+    internal IReadOnlyList<float> AbschnitteOhneSignale { get; init; } = Array.Empty<float>();
+    /// <summary>Allein stehende Zs 3, jeweils am Ende eines Abschnitts.</summary>
+    internal IReadOnlyList<SignalInfo> Zusatzsignale { get; init; } = Array.Empty<SignalInfo>(); // 8.8.7-osm.210
     /// <summary>Elemente zwischen Start und Ziel (ohne Start, mit Ziel).</summary>
     public IReadOnlyList<Strecke.ElementInfo> Pfad { get; init; } = Array.Empty<Strecke.ElementInfo>();
     public IReadOnlyList<FahrwegWeiche> Weichen { get; init; } = Array.Empty<FahrwegWeiche>();
@@ -251,7 +270,8 @@ namespace ZusiCLIProject.Routegraph2
     public string StartName => Start.Signale[0].Beschreibung;
     public string ZielName => Ziel.Signale[0].Beschreibung;
     /// <summary>Name wie in fahrstr_gen, zugleich Schluessel der Bedingungsdatei (EinzelFahrstrName).</summary>
-    public string Name => StartName + " -> " + ZielName;
+    //public string Name => StartName + " -> " + ZielName; // 8.8.7-osm.207
+    public string Name => string.Join(" -> ", Zwischensignale.Append(Ziel).Prepend(Start).Select(er => er.Signale[0].Beschreibung)); // 8.8.7-osm.207
 
     /// <summary>Kleinste Signalgeschwindigkeit aller Abschnitte in m/s; negativ = nicht angegeben.</summary>
     public float VmaxSignal
@@ -263,8 +283,13 @@ namespace ZusiCLIProject.Routegraph2
       }
     }
 
-    /// <summary>Wert fuer die Rangfolge: Signalgeschwindigkeit, ersatzweise Gleisgeschwindigkeit.</summary>
-    public float Rang => VmaxSignal >= 0 ? VmaxSignal : (VmaxGleis > 0 ? VmaxGleis : float.MaxValue);
+    /// <summary>Wert fuer die Rangfolge: Signalgeschwindigkeit; ohne Einschraenkung schneller als jede angegebene.</summary>
+    public float Rang => VmaxSignal >= 0 ? VmaxSignal : float.MaxValue; // 8.8.7-osm.207
+
+    /// <summary>Eine abzweigend befahrene Weiche hat kein Ereignis "Signalgeschwindigkeit", der Weg wirkt dadurch schneller als er ist.</summary>
+    public bool GeschwindigkeitFehlt => Weichen.Any(w => !w.Zusaetzlich && w.Abzweigend && VmaxWeiche(w) == null); // 8.8.7-osm.207
+
+    //public float Rang => VmaxSignal >= 0 ? VmaxSignal : (VmaxGleis > 0 ? VmaxGleis : float.MaxValue);
 
     /// <summary>Weichen, die abzweigend befahren werden.</summary>
     //public int Abzweigend => Weichen.Count(w => w.Lage != 1 && !w.Zusaetzlich); // 8.8.7-osm.203
@@ -334,9 +359,14 @@ namespace ZusiCLIProject.Routegraph2
       return ergebnis;
     }
 
-    private static void Bewerte(FahrwegErgebnis ergebnis)
+    // 8.8.7-osm.207
+    internal static bool HatSignalReferenz(Strecke.ElementInfo er) => er.ParentBuffer.Strecke?.ReferenzAn(er, RefSignal) != null;
+
+    //private static void Bewerte(FahrwegErgebnis ergebnis) // 8.8.7-osm.207
+    internal static void Bewerte(FahrwegErgebnis ergebnis)
     {
-      foreach (var gruppe in ergebnis.Fahrwege.GroupBy(f => f.Ziel))
+      //foreach (var gruppe in ergebnis.Fahrwege.GroupBy(f => f.Ziel)) // 8.8.7-osm.207
+      foreach (var gruppe in ergebnis.Fahrwege.GroupBy(f => f, VerbindungsVergleich.Standard)) // 8.8.7-osm.207
       {
         var wege = gruppe.ToList(); // Suchreihenfolge bleibt erhalten
         for (int i = 0; i < wege.Count; i++)
@@ -371,6 +401,7 @@ namespace ZusiCLIProject.Routegraph2
       private readonly HashSet<Strecke.ElementInfo> m_besucht = new();  // Schutz vor Gleisschleifen ohne Signal
       private readonly List<FahrwegWeiche> m_weichen = new();
       private readonly List<float> m_abschnitte = new();                // abgeschlossene Abschnitte
+      private readonly List<SignalInfo> m_zusatzsignale = new();        // Zs 3 am Ende der abgeschlossenen Abschnitte // 8.8.7-osm.210
       private readonly HashSet<string> m_gemeldet = new();
       private int m_schritte;
       private bool m_ende;
@@ -434,6 +465,7 @@ namespace ZusiCLIProject.Routegraph2
           m_pfad.RemoveRange(pfad, m_pfad.Count - pfad);
           m_weichen.RemoveRange(weichen, m_weichen.Count - weichen);
           m_abschnitte.RemoveRange(abschnitte, m_abschnitte.Count - abschnitte);
+          m_zusatzsignale.RemoveRange(abschnitte, m_zusatzsignale.Count - abschnitte); // 8.8.7-osm.210
         }
       }
 
@@ -508,6 +540,7 @@ namespace ZusiCLIProject.Routegraph2
           if (signal != null && signal.IstZusatzsignal(m_typ))
           {
             m_abschnitte.Add(stand.V);
+            m_zusatzsignale.Add(signal); // 8.8.7-osm.210
             stand.V = -1;
           }
 
@@ -541,8 +574,10 @@ namespace ZusiCLIProject.Routegraph2
         for (int i = 1; i < abschnitte.Count; i++)
           if (abschnitte[i] < 0 || (abschnitte[i - 1] >= 0 && abschnitte[i - 1] < abschnitte[i]))
             abschnitte[i] = abschnitte[i - 1];
+        var ohneSignale = abschnitte.ToArray(); // 8.8.7-osm.207
         if (signal.Zielgeschwindigkeit != 0)
           abschnitte[^1] = signal.Zielgeschwindigkeit; // Vorgabe des Zielsignals geht vor
+        SignalInfo.WendeZusatzsignaleAn(abschnitte, m_zusatzsignale, m_typ); // 8.8.7-osm.210
         m_ergebnis.Fahrwege.Add(new Fahrweg
         {
           Start = m_ergebnis.Start,
@@ -552,6 +587,8 @@ namespace ZusiCLIProject.Routegraph2
           Weichen = m_weichen.ToArray(),
           Laenge = stand.Laenge,
           Abschnitte = abschnitte,
+          AbschnitteOhneSignale = ohneSignale, // 8.8.7-osm.207
+          Zusatzsignale = m_zusatzsignale.ToArray(), // 8.8.7-osm.210
           VmaxGleis = stand.VGleis,
           VmaxGleisOrt = stand.VGleisOrt,
         });
