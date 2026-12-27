@@ -1,4 +1,5 @@
-﻿// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
+﻿// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.208 (2026-12-27) - Bedingung mit dem Namen einer Kennlicht-Fahrstrasse erklaeren
+// BedingungenFenster.xaml.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
 // BedingungenFenster.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // BedingungenFenster.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche
 // BedingungenFenster.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Bedingungsdatei von fahrstr_gen bearbeiten
@@ -34,6 +35,7 @@ namespace ZusiCLIProject.Routegraph2
           BedingungsStatus.OhneWirkung => ("ohne Wirkung", "Diesen Fahrweg nimmt fahrstr_gen auch ohne die Bedingung.", false),
           BedingungsStatus.Mehrdeutig => ("mehrdeutig", "Mehrere Fahrwege erfüllen die Bedingung, fahrstr_gen nimmt den ersten.", false),
           BedingungsStatus.PasstNicht => ("passt nicht", "Kein Fahrweg erfüllt die Bedingung, fahrstr_gen beachtet sie nicht.", true),
+          _ when name.Split(" -> ").Length > 2 => ("wirkungslos", "Bedingungen gelten nur von Signal zu Signal. Für Fahrstraßen über Kennlichtsignale braucht fahrstr_gen je Abschnitt eine eigene.", true), // 8.8.7-osm.208
           _ => ("unbekannt", "Start oder Ziel nicht gefunden: Signal umbenannt, anderer Fahrstraßentyp oder Nachbarmodul nicht geladen.", true),
         };
         Erklaerung = name + "\n" + Erklaerung; // lange Namen sind in der Liste gekuerzt
@@ -277,7 +279,7 @@ namespace ZusiCLIProject.Routegraph2
       var wege = Wege();
       if (wege.Count == 0)
       {
-        m_wirkung.Text = $"„{name}“ wurde nicht gefunden. Die Bedingung lässt sich nur löschen.";
+        m_wirkung.Text = $"„{name}“ " + (name.Split(" -> ").Length > 2 ? "führt über ein Kennlichtsignal. fahrstr_gen beachtet Bedingungen nur je Abschnitt von Signal zu Signal." : "wurde nicht gefunden.") + " Die Bedingung lässt sich nur löschen."; // 8.8.7-osm.208
         m_uebernehmen.IsEnabled = false;
         return;
       }

@@ -1,4 +1,5 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale; ohne Signalgeschwindigkeit = am schnellsten
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.208 (2026-12-27) - schwach abbiegende Weichen nach den Ereignissen beurteilen
+// fahrwegsuche.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale; ohne Signalgeschwindigkeit = am schnellsten
 // fahrwegsuche.cs - Version: 8.8.7-osm.204 (2026-12-27) - Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche
 // fahrwegsuche.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // fahrwegsuche.cs - Version: 8.8.7-osm.202 (2026-12-27) - gerade durchfahrene Kreuzungsweichen am Gleisverlauf erkennen
@@ -51,6 +52,7 @@ namespace ZusiCLIProject.Routegraph2
     // 8.8.7-osm.203
     private const double MaxKnickGerade = 1.5 * Math.PI / 180; // schlanke Weichen zweigen mit gut 2 Grad ab
     private const double MaxVergleich = 100; // m
+    private const double MaxSteil = 20; // m, frueher knickt nur ein eindeutig abzweigender Strang ab // 8.8.7-osm.208
     private bool? m_abzweigend;
 
     /// <summary>true: der befahrene Strang zweigt ab. Welche Lage geradeaus fuehrt, ist je Weiche verschieden, deshalb zaehlt der
@@ -64,7 +66,9 @@ namespace ZusiCLIProject.Routegraph2
         return Lage != 1;
       double eigener = GeradeBis(straenge[Lage - 1]);
       double anderer = straenge.Where((_, i) => i != Lage - 1).Max(GeradeBis);
-      if (eigener < MaxVergleich && anderer < MaxVergleich) // 8.8.7-osm.204: Bogenweiche, nur der abzweigende Strang hat ein Ereignis
+      //if (eigener < MaxVergleich && anderer < MaxVergleich) // 8.8.7-osm.208
+      // 8.8.7-osm.204: Bogenweiche, nur der abzweigende Strang hat ein Ereignis; 8.8.7-osm.208: auch wenn nur ein Strang und der schwach abbiegt
+      if (Math.Min(eigener, anderer) < MaxVergleich && (Math.Max(eigener, anderer) < MaxVergleich || Math.Min(eigener, anderer) >= MaxSteil)) // 8.8.7-osm.208
       {
         bool eigenes = HatGeschwindigkeit(straenge[Lage - 1]);
         if (eigenes != straenge.Where((_, i) => i != Lage - 1).Any(HatGeschwindigkeit))
