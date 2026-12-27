@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.205 (2026-12-27) - Hinweisfenster trennt Signal- und Streckengeschwindigkeit
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.206 (2026-12-27) - Hinweisfenster: Signalgeschwindigkeit im Fahrweg vor der Anzeige des Startsignals
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.205 (2026-12-27) - Hinweisfenster trennt Signal- und Streckengeschwindigkeit
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche im Hinweisfenster
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenue der Fahrwege, eigenes Fenster
@@ -70,14 +71,16 @@ namespace ZusiCLIProject.Routegraph2
       var zeilen = new List<string>();
       if (Weg.Abschnitte.Count > 1)
         zeilen.Add("Vmax Signal je Abschnitt (getrennt durch allein stehende Zs 3)");
+      if (Weg.VmaxSignal >= 0) // 8.8.7-osm.206: vor der Anzeige des Startsignals, die davon abweichen kann
+        zeilen.Add($"Signalgeschwindigkeit im Fahrweg: {VmaxSignal} km/h"); // 8.8.7-osm.206
       float? zeigt = Weg.Start.Signale[0].ZeigtGeschwindigkeit(Weg.Typ, Weg.Abschnitte[0]);
       if (zeigt != null && zeigt != Weg.Abschnitte[0])
         zeilen.Add(zeigt < 0 ? "Das Startsignal zeigt keine Geschwindigkeitsbeschränkung." : $"Das Startsignal zeigt {Fahrweg.KmH(zeigt.Value)} km/h.");
       //if (Weg.VmaxGleisOrt != null) // 8.8.7-osm.205
       //  zeilen.Add($"Langsamstes Gleis: {VmaxGleis} km/h an Element {Weg.VmaxGleisOrt.ParentBuffer.Nummer}"); // 8.8.7-osm.205
       // 8.8.7-osm.205: zwei verschiedene Angaben im Modul; in Weichen fehlt die Streckengeschwindigkeit meist
-      if (Weg.VmaxSignal >= 0)
-        zeilen.Add($"Für die Fahrstraße gilt die Signalgeschwindigkeit: {VmaxSignal} km/h");
+      //if (Weg.VmaxSignal >= 0) // 8.8.7-osm.206
+      //  zeilen.Add($"Für die Fahrstraße gilt die Signalgeschwindigkeit: {VmaxSignal} km/h"); // 8.8.7-osm.206
       if (Weg.VmaxGleisOrt != null)
       {
         int ohne = Weg.Pfad.Count(er => er.vMax <= 0);

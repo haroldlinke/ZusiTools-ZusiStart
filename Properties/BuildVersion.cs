@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.205 (2026-12-27) - Fahrstrassen-Finder: Hinweisfenster trennt Signal- und Streckengeschwindigkeit
+﻿// BuildVersion.cs - Version: 8.8.7-osm.206 (2026-12-27) - Hinweisfenster: Signalgeschwindigkeit im Fahrweg vor der Anzeige des Startsignals
+// BuildVersion.cs - Version: 8.8.7-osm.205 (2026-12-27) - Fahrstrassen-Finder: Hinweisfenster trennt Signal- und Streckengeschwindigkeit
 // BuildVersion.cs - Version: 8.8.7-osm.204 (2026-12-27) - Fahrstrassen-Finder: Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche
 // BuildVersion.cs - Version: 8.8.7-osm.203 (2026-12-27) - Fahrstrassen-Finder: abzweigend befahrene Weichen am Gleisverlauf erkennen
 // BuildVersion.cs - Version: 8.8.7-osm.202 (2026-12-27) - Fahrstrassen-Finder: gerade durchfahrene Kreuzungsweichen
@@ -239,7 +240,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.202"; // 8.8.7-osm.202 // 8.8.7-osm.203
     //public const string Text = "8.8.7.203"; // 8.8.7-osm.203 // 8.8.7-osm.204
     //public const string Text = "8.8.7.204"; // 8.8.7-osm.204 // 8.8.7-osm.205
-    public const string Text = "8.8.7.205"; // 8.8.7-osm.205
+    //public const string Text = "8.8.7.205"; // 8.8.7-osm.205 // 8.8.7-osm.206
+    public const string Text = "8.8.7.206"; // 8.8.7-osm.206
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -346,6 +348,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.202 // 8.8.7-osm.203
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.203 // 8.8.7-osm.204
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.204 // 8.8.7-osm.205
-    public const string Datum = "2026-12-27"; // 8.8.7-osm.205
+    //public const string Datum = "2026-12-27"; // 8.8.7-osm.205 // 8.8.7-osm.206
+    public const string Datum = "2026-12-27"; // 8.8.7-osm.206
   }
 }
