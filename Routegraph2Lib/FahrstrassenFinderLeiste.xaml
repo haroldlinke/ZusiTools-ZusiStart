@@ -1,4 +1,5 @@
-﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.208 (2026-12-27) - lange Listen schneller aufbauen -->
+﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.209 (2026-12-27) - ohne waagerechten Rollbalken -->
+<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.208 (2026-12-27) - lange Listen schneller aufbauen -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenü der Fahrwege, Taste „Eigenes Fenster“ -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.196 (2026-12-26) - Ausschlüsse: Rangfolge, Spalte „Sperrt“, gesperrte Verbindungen -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstraßen-Finder" im Routegraph -->
@@ -128,10 +129,10 @@
       <DataGrid x:Name="m_liste" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
                 HeadersVisibility="Column" CanUserAddRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
                 GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE" Margin="0,4,0,0" RowHeight="22"
-                VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
+                VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel" HorizontalScrollBarVisibility="Disabled"
                 SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick" PreviewKeyDown="Liste_PreviewKeyDown"
                 PreviewMouseRightButtonDown="Liste_PreviewMouseRightButtonDown" ContextMenuOpening="Liste_ContextMenuOpening">
-        <!-- 8.8.7-osm.208: IsVirtualizingWhenGrouping, sonst baut WPF bei jeder Aenderung alle Zeilen auf -->
+        <!-- 8.8.7-osm.208: IsVirtualizingWhenGrouping, sonst baut WPF bei jeder Aenderung alle Zeilen auf; 8.8.7-osm.209: HorizontalScrollBarVisibility, der Balken verdeckte die letzte Zeile -->
         <!-- 8.8.7-osm.197 -->
         <DataGrid.ContextMenu>
           <ContextMenu>
