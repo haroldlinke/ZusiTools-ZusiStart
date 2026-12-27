@@ -870,7 +870,7 @@ namespace ZusiCLIProject.Routegraph2
     }
 
     // 8.8.7-osm.198: Esc beendet das Vollbild (Routegraph, schwebendes Fenster und ausgelagerter Fahrstrassen-Finder)
-    private void Vollbild_KeyDown(object sender, KeyEventArgs e)
+    private void Vollbild_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
       if (e.Key != Key.Escape || !IstVollbild())
         return;
