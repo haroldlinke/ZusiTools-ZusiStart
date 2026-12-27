@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.211 (2026-12-27) - Fahrstrassen-Finder: Spalte Hinweis folgt der Breite sofort
+﻿// BuildVersion.cs - Version: 8.8.7-osm.212 (2026-12-27) - Handbuch: Kennlicht-Fahrstrassen im Fahrstrassen-Finder
+// BuildVersion.cs - Version: 8.8.7-osm.211 (2026-12-27) - Fahrstrassen-Finder: Spalte Hinweis folgt der Breite sofort
 // BuildVersion.cs - Version: 8.8.7-osm.210 (2026-12-27) - Fahrstrassen-Finder: Geschwindigkeit vor allein stehenden Zs 3, Spaltenbreite
 // BuildVersion.cs - Version: 8.8.7-osm.209 (2026-12-27) - Fahrstrassen-Finder: Liste ohne waagerechten Rollbalken
 // BuildVersion.cs - Version: 8.8.7-osm.208 (2026-12-27) - Fahrstrassen-Finder: lange Listen, Kennlicht-Bedingungen
@@ -251,7 +252,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.208"; // 8.8.7-osm.208 // 8.8.7-osm.209
     //public const string Text = "8.8.7.209"; // 8.8.7-osm.209 // 8.8.7-osm.210
     //public const string Text = "8.8.7.210"; // 8.8.7-osm.210 // 8.8.7-osm.211
-    public const string Text = "8.8.7.211"; // 8.8.7-osm.211
+    //public const string Text = "8.8.7.211"; // 8.8.7-osm.211 // 8.8.7-osm.212
+    public const string Text = "8.8.7.212"; // 8.8.7-osm.212
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -364,6 +366,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.208 // 8.8.7-osm.209
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.209 // 8.8.7-osm.210
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.210 // 8.8.7-osm.211
-    public const string Datum = "2026-12-27"; // 8.8.7-osm.211
+    //public const string Datum = "2026-12-27"; // 8.8.7-osm.211 // 8.8.7-osm.212
+    public const string Datum = "2026-12-27"; // 8.8.7-osm.212
   }
 }
