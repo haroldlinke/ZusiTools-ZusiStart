@@ -1,4 +1,8 @@
 ﻿
+8.8.7.199 - 27.12.2026
+Hinweise:
+- Das deutsche Handbuch beschreibt jetzt den Fahrstraßen-Finder mit dem Fenster "Bedingungen", das neue Menü "Werkzeuge" im Routegraph und die neuen Namen der Menüpunkte zum Erstellen des Routegraphen.
+
 8.8.7.198 - 27.12.2026
 Korrekturen:
 - Routegraph:
