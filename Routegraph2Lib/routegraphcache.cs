@@ -1,4 +1,5 @@
-﻿// routegraphcache.cs - Version: 8.8.7-osm.195 (2026-12-26) - Format 2: Signalmatrix, Register, Vorzugsstrang (Fahrstrassen-Finder)
+﻿// routegraphcache.cs - Version: 8.8.7-osm.210 (2026-12-27) - Format 3: Geschwindigkeitsvorgabe je Zeile der Signalmatrix
+// routegraphcache.cs - Version: 8.8.7-osm.195 (2026-12-26) - Format 2: Signalmatrix, Register, Vorzugsstrang (Fahrstrassen-Finder)
 // routegraphcache.cs - Version: 8.8.4-osm.73 (2026-11-30) - neu: Zwischenspeicher (Cache) pro Streckenmodul fuer den Routegraph
 //
 // Fuer jede gelesene .st3-Datei wird das Routegraph-Modell (Strecke ohne Fahrstrassen, vor dem Verknuepfen mit
@@ -28,7 +29,8 @@ namespace ZusiCLIProject.Routegraph2.Modell
     private const string Kennung = "ZSRG";
     /// <summary>Bei jeder Aenderung am Format oder am Datenmodell erhoehen - alte Cache-Dateien werden dann verworfen.</summary>
     //private const int FormatVersion = 1; // 8.8.7-osm.195
-    private const int FormatVersion = 2; // 8.8.7-osm.195
+    //private const int FormatVersion = 2; // 8.8.7-osm.195 // 8.8.7-osm.210
+    private const int FormatVersion = 3; // 8.8.7-osm.210
     /// <summary>Platzhalter fuer einen Nachfolger, der im Modul nicht existiert (wird beim Laden wieder zu null).</summary>
     private const int FehlendesElement = int.MinValue;
 
@@ -330,6 +332,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
         {
           w.Write7BitEncodedInt(z.Typ);
           w.Write(z.Geschwindigkeit);
+          w.Write(z.Vorgabe); // 8.8.7-osm.210
         }
       }
       // 0 = keine Ereignisliste (null), sonst Anzahl + 1
@@ -372,7 +375,8 @@ namespace ZusiCLIProject.Routegraph2.Modell
         {
           s.Zeilen = new SignalZeile[zeilen];
           for (int z = 0; z < zeilen; z++)
-            s.Zeilen[z] = new SignalZeile(r.Read7BitEncodedInt(), r.ReadSingle());
+            //s.Zeilen[z] = new SignalZeile(r.Read7BitEncodedInt(), r.ReadSingle()); // 8.8.7-osm.210
+            s.Zeilen[z] = new SignalZeile(r.Read7BitEncodedInt(), r.ReadSingle(), r.ReadSingle()); // 8.8.7-osm.210
         }
         info.Signale.Add(s);
       }

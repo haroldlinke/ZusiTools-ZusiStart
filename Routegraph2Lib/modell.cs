@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.7-osm.201 (2026-12-27) - Element.Laenge
+﻿// modell.cs - Version: 8.8.7-osm.210 (2026-12-27) - Signalmatrix: Geschwindigkeitsvorgabe je Zeile (allein stehende Zs 3)
+// modell.cs - Version: 8.8.7-osm.201 (2026-12-27) - Element.Laenge
 // modell.cs - Version: 8.8.7-osm.195 (2026-12-26) - Signalmatrix, Register und Vorzugsstrang fuer den Fahrstrassen-Finder; eigenes Datenverzeichnis
 // modell.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // modell.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -68,22 +69,42 @@ namespace ZusiCLIProject.Routegraph2.Modell
 
     /// <summary>Geschwindigkeit der Zeile, die das Signal fuer die gewuenschte Geschwindigkeit zeigt (negativ = ohne
     /// Einschraenkung); null, wenn es keine passende Zeile gibt. Regeln wie fahrstr_gen (get_hsig_zeile).</summary>
-    public float? ZeigtGeschwindigkeit(int typ, float gewuenscht)
+    public float? ZeigtGeschwindigkeit(int typ, float gewuenscht) => ZeileFuer(typ, gewuenscht)?.Geschwindigkeit; // 8.8.7-osm.210
+
+    // 8.8.7-osm.210
+    /// <summary>Zeile, die das Signal fuer die gewuenschte Geschwindigkeit zeigt (siehe ZeigtGeschwindigkeit).</summary>
+    public SignalZeile? ZeileFuer(int typ, float gewuenscht)
     {
-      float? kleiner = null, groesser = null;
+      //float? kleiner = null, groesser = null; // 8.8.7-osm.210
+      SignalZeile? kleiner = null, groesser = null; // 8.8.7-osm.210
       foreach (var z in Zeilen)
       {
         if ((z.Typ & typ) == 0 || z.Geschwindigkeit == 0 || z.Geschwindigkeit == -2 || z.Geschwindigkeit == -999)
           continue;
         if (!Kleiner(gewuenscht, z.Geschwindigkeit))
         {
-          if (kleiner == null || Kleiner(kleiner.Value, z.Geschwindigkeit))
-            kleiner = z.Geschwindigkeit;
+          //if (kleiner == null || Kleiner(kleiner.Value, z.Geschwindigkeit)) // 8.8.7-osm.210
+          //  kleiner = z.Geschwindigkeit; // 8.8.7-osm.210
+          if (kleiner == null || Kleiner(kleiner.Value.Geschwindigkeit, z.Geschwindigkeit)) // 8.8.7-osm.210
+            kleiner = z; // 8.8.7-osm.210
         }
-        else if (groesser == null || Kleiner(z.Geschwindigkeit, groesser.Value))
-          groesser = z.Geschwindigkeit;
+        //else if (groesser == null || Kleiner(z.Geschwindigkeit, groesser.Value)) // 8.8.7-osm.210
+        //  groesser = z.Geschwindigkeit; // 8.8.7-osm.210
+        else if (groesser == null || Kleiner(z.Geschwindigkeit, groesser.Value.Geschwindigkeit)) // 8.8.7-osm.210
+          groesser = z; // 8.8.7-osm.210
       }
       return kleiner ?? groesser;
+    }
+
+    // 8.8.7-osm.210
+    /// <summary>Traegt die Geschwindigkeiten ein, die allein stehende Zs 3 fuer den Abschnitt davor vorgeben (Ereignis
+    /// "Signalgeschwindigkeit" in der angesteuerten Zeile). Vom Ziel zum Start, weil die Zeile vom Abschnitt dahinter
+    /// abhaengt; wie fahrstr_gen. zusatzsignale[i] steht zwischen abschnitte[i] und abschnitte[i + 1].</summary>
+    public static void WendeZusatzsignaleAn(List<float> abschnitte, IReadOnlyList<SignalInfo> zusatzsignale, int typ)
+    {
+      for (int i = zusatzsignale.Count - 1; i >= 0; i--)
+        if (zusatzsignale[i].ZeileFuer(typ, abschnitte[i + 1]) is { Vorgabe: > 0 } zeile)
+          abschnitte[i] = zeile.Vorgabe;
     }
 
     // negativ = ohne Einschraenkung (unendlich)
@@ -91,7 +112,9 @@ namespace ZusiCLIProject.Routegraph2.Modell
   }
 
   /// <summary>8.8.7-osm.195: Zeile der Signalmatrix (HsigBegriff).</summary>
-  public readonly record struct SignalZeile(int Typ, float Geschwindigkeit);
+  //public readonly record struct SignalZeile(int Typ, float Geschwindigkeit); // 8.8.7-osm.210
+  /// <param name="Vorgabe">Kleinstes Ereignis "Signalgeschwindigkeit" der Zeile in m/s; 0 = keines (8.8.7-osm.210).</param>
+  public readonly record struct SignalZeile(int Typ, float Geschwindigkeit, float Vorgabe); // 8.8.7-osm.210
 
   //---------------------------------------------------------------------
   /// <summary>Ereignis eines Streckenelements (Attribut "Er" usw.), z.B. Bahnsteiganfang 1000007.</summary>
@@ -665,6 +688,11 @@ namespace ZusiCLIProject.Routegraph2.Modell
       var sig = info.Signal;
       if (sig != null)
       {
+        // 8.8.7-osm.210: Die Matrix steht zeilenweise in der Datei, je Zeile ein Eintrag pro Vorsignalspalte
+        int spalten = sig.VsigBegriffe.Count;
+        float Vorgabe(int zeile) => (float)sig.MatrixEintraege.Skip(zeile * spalten).Take(spalten).SelectMany(m => m.Ereignisse)
+                                              .Where(er => er.Er == 1 && er.Beschr != "vsig" && er.Wert > 0)
+                                              .Select(er => er.Wert).DefaultIfEmpty(0).Min();
         ziel.Signale.Add(new SignalInfo
         {
           Signalname = sig.Signalname ?? "",
@@ -674,7 +702,8 @@ namespace ZusiCLIProject.Routegraph2.Modell
           // 8.8.7-osm.195: Signalmatrix fuer den Fahrstrassen-Finder
           Flags = (int)sig.Flags,
           Zeilen = sig.HsigBegriffe.Count == 0 ? Array.Empty<SignalZeile>()
-                   : sig.HsigBegriffe.Select(h => new SignalZeile(h.FahrstrTyp, (float)h.HsigGeschw)).ToArray(),
+                   //: sig.HsigBegriffe.Select(h => new SignalZeile(h.FahrstrTyp, (float)h.HsigGeschw)).ToArray(), // 8.8.7-osm.210
+                   : sig.HsigBegriffe.Select((h, zeile) => new SignalZeile(h.FahrstrTyp, (float)h.HsigGeschw, Vorgabe(zeile))).ToArray(), // 8.8.7-osm.210
           HatErsatzsignal = sig.Ersatzsignale.Count > 0,
           IstVorsignal = sig.HsigBegriffe.Count > 0 && sig.VsigBegriffe.Any(v => v.VsigGeschw != -1),
           Zielgeschwindigkeit = (float)(sig.MatrixEintraege.SelectMany(m => m.Ereignisse)

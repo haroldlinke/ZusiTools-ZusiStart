@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.198 (2026-12-27) - Esc im Finder-Fenster beendet das Vollbild
+﻿// RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.210 (2026-12-27) - groessere Mindestbreite
+// RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.198 (2026-12-27) - Esc im Finder-Fenster beendet das Vollbild
 // RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.197 (2026-12-27) - neu: Fahrstrassen-Finder in eigenes Fenster auslagern
 //
 // Die Seitenleiste selbst wandert zwischen Routegraph und Fenster, Auswahl und Ergebnisse bleiben dabei erhalten.
@@ -36,7 +37,8 @@ namespace ZusiCLIProject.Routegraph2
       var fenster = new Window
       {
         Title = "Fahrstraßen-Finder",
-        MinWidth = 420,
+        //MinWidth = 420, // 8.8.7-osm.210
+        MinWidth = 580, // 8.8.7-osm.210: Platz fuer die Spalte Hinweis
         MinHeight = 520,
         WindowStartupLocation = WindowStartupLocation.Manual,
         FontFamily = FontFamily,

@@ -1,4 +1,5 @@
-﻿// kennlichtfahrstrassen.cs - Version: 8.8.7-osm.207 (2026-12-27) - neu: Fahrstrassen-Finder - Fahrstrassen ueber Kennlichtsignale
+﻿// kennlichtfahrstrassen.cs - Version: 8.8.7-osm.210 (2026-12-27) - Geschwindigkeitsvorgabe allein stehender Zs 3
+// kennlichtfahrstrassen.cs - Version: 8.8.7-osm.207 (2026-12-27) - neu: Fahrstrassen-Finder - Fahrstrassen ueber Kennlichtsignale
 //
 // Eine Fahrstrasse kann ueber ein Hauptsignal hinweg fuehren, das dabei Kennlicht zeigt. fahrstr_gen setzt sie aus den
 // Abschnitten von Signal zu Signal zusammen (_get_fahrstrassen_rek):
@@ -111,6 +112,7 @@ namespace ZusiCLIProject.Routegraph2
         }
       if (teile[^1].Ziel.Signale[0].Zielgeschwindigkeit is not 0 and var ziel)
         result[^1] = ziel; // Vorgabe des Zielsignals geht vor
+      SignalInfo.WendeZusatzsignaleAn(result, teile.SelectMany(t => t.Zusatzsignale).ToList(), teile[0].Typ); // 8.8.7-osm.210
       return result;
     }
 
