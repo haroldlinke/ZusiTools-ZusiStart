@@ -1,44 +1,28 @@
 ﻿
-8.8.7.199 - 27.12.2026
-Hinweise:
-- Das deutsche Handbuch beschreibt jetzt den Fahrstraßen-Finder mit dem Fenster "Bedingungen", das neue Menü "Werkzeuge" im Routegraph und die neuen Namen der Menüpunkte zum Erstellen des Routegraphen.
-
-8.8.7.198 - 27.12.2026
-Korrekturen:
-- Routegraph:
-  - Nach dem Beenden des Vollbilds steht der Routegraph wieder vorn und nicht mehr manchmal der Reiter daneben.
-  - Esc beendet das Vollbild jetzt sofort, ohne vorher in den Routegraph klicken zu müssen.
-
-8.8.7.197 - 27.12.2026
-Neu:
-- Routegraph:
-  - Der Fahrstraßen-Finder lässt sich als eigenes Fenster anzeigen, zum Beispiel auf einem zweiten Bildschirm. Der Gleisplan nutzt dann die volle Breite, Größe und Position des Fensters bleiben gespeichert.
-  - Ein Rechtsklick auf einen Fahrweg im Fahrstraßen-Finder öffnet ein Menü, mit dem er sich in die Bedingungsdatei übernehmen, die Bedingung entfernen oder auf den Weg zoomen lässt.
-  - Fahrstraßen, Fahrstraßen-Finder und Fahrstraßen-Details stehen jetzt im neuen Menü "Werkzeuge" statt unter "Ansicht".
-  - Die Menüpunkte zum Erzeugen heißen kürzer "Routegraph für Fahrplan" und "Routegraph für alle Strecken".
-
-8.8.7.196 - 26.12.2026
-Neu:
-- Routegraph:
-  - Der Fahrstraßen-Finder zeigt zu jedem Fahrweg, wie viele andere Verbindungen er sperrt, und kennzeichnet den Weg mit den wenigsten Ausschlüssen.
-  - Die Fahrwege lassen sich wahlweise nach Vmax oder nach den wenigsten Ausschlüssen ordnen, auf Wunsch werden auch Rangierfahrstraßen mitgezählt.
-  - Die gesperrten Verbindungen des gewählten Fahrwegs stehen in einer Liste, ausgewählte erscheinen im Gleisplan in einer zweiten Farbe.
-  - Der Fahrstraßen-Finder weist auf Stellen hin, an denen sich Fahrwege ohne gemeinsames Register überschneiden.
-
-8.8.7.195 - 26.12.2026
+8.8.7.200 - 27.12.2026
 Hinweise:
 - Beim ersten Erstellen des Routegraphen nach dem Update werden alle Streckenmodule einmal neu eingelesen; das dauert länger als sonst.
+- Das deutsche Handbuch beschreibt jetzt den Fahrstraßen-Finder mit dem Fenster "Bedingungen", das neue Menü "Werkzeuge" im Routegraph und die neuen Namen der Menüpunkte zum Erstellen des Routegraphen.
 
 Neu:
 - Routegraph:
   - Neuer Fahrstraßen-Finder für Streckenbauer (Werkzeuge -> "Fahrstraßen-Finder"): Startsignal im Gleisplan anklicken, und ZusiStart listet alle möglichen Fahrwege zu allen Zielsignalen auf, mit Vmax, Länge und Zahl der abzweigenden Weichen. Mit den Pfeiltasten lassen sich die Wege durchblättern, der gewählte wird im Gleisplan hervorgehoben.
-  - Eigene Streckenmodule, auch solche im Bau, lassen sich im Fahrstraßen-Finder allein laden oder an den angezeigten Routegraph anfügen.
+  - Der Fahrstraßen-Finder zeigt zu jedem Fahrweg, wie viele andere Verbindungen er sperrt, und kennzeichnet den Weg mit den wenigsten Ausschlüssen. Die Fahrwege lassen sich wahlweise nach Vmax oder nach den wenigsten Ausschlüssen ordnen, auf Wunsch werden auch Rangierfahrstraßen mitgezählt.
+  - Die gesperrten Verbindungen des gewählten Fahrwegs stehen in einer Liste, ausgewählte erscheinen im Gleisplan in einer zweiten Farbe.
+  - Der Fahrstraßen-Finder weist auf Stellen hin, an denen sich Fahrwege ohne gemeinsames Register überschneiden.
   - Der gewünschte Fahrweg lässt sich mit einem Klick in die Bedingungsdatei für fahrstr_gen übernehmen. ZusiStart trägt dabei nur so viele Weichen ein, wie nötig sind.
   - Das Fenster "Bedingungen" zeigt alle Bedingungen eines Moduls, prüft sie gegen die möglichen Fahrwege und kann sie anlegen, ändern und löschen.
-
-8.8.7.194 - 23.12.2026
-Neu:
+  - Eigene Streckenmodule, auch solche im Bau, lassen sich im Fahrstraßen-Finder allein laden oder an den angezeigten Routegraph anfügen.
+  - Der Fahrstraßen-Finder lässt sich als eigenes Fenster anzeigen, zum Beispiel auf einem zweiten Bildschirm. Der Gleisplan nutzt dann die volle Breite, Größe und Position des Fensters bleiben gespeichert.
+  - Ein Rechtsklick auf einen Fahrweg im Fahrstraßen-Finder öffnet ein Menü, mit dem er sich in die Bedingungsdatei übernehmen, die Bedingung entfernen oder auf den Weg zoomen lässt.
+  - Fahrstraßen und Fahrstraßen-Details stehen jetzt zusammen mit dem Fahrstraßen-Finder im neuen Menü "Werkzeuge" statt unter "Ansicht".
+  - Die Menüpunkte zum Erzeugen heißen kürzer "Routegraph für Fahrplan" und "Routegraph für alle Strecken".
 - Der aktive Reiter im Fenster "Information" (z. B. Streckenkarte oder Buchfahrplan) wird mit dem Fenster-Layout gespeichert und beim nächsten Start sowie beim Laden eines eigenen Layouts wiederhergestellt.
+
+Korrekturen:
+- Routegraph:
+  - Nach dem Beenden des Vollbilds steht der Routegraph wieder vorn und nicht mehr manchmal der Reiter daneben.
+  - Esc beendet das Vollbild jetzt sofort, ohne vorher in den Routegraph klicken zu müssen.
 
 8.8.7.193 - 23.12.2026
 Hinweise:
