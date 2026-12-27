@@ -3,11 +3,11 @@
 // Die Seitenleiste selbst wandert zwischen Routegraph und Fenster, Auswahl und Ergebnisse bleiben dabei erhalten.
 // Schliessen des Fensters (X) holt sie in den Routegraph zurueck.
 using System;
-using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using AvalonDock.Layout;
 
 namespace ZusiCLIProject.Routegraph2
 {
@@ -36,7 +36,7 @@ namespace ZusiCLIProject.Routegraph2
       {
         Title = "Fahrstraßen-Finder",
         MinWidth = 420,
-        MinHeight = 300,
+        MinHeight = 520,
         WindowStartupLocation = WindowStartupLocation.Manual,
         FontFamily = FontFamily,
         FontSize = FontSize,
@@ -53,7 +53,8 @@ namespace ZusiCLIProject.Routegraph2
       m_finder.Margin = new Thickness(0);
       m_finder.ZeigeAusgelagert(true);
       fenster.Content = m_finder;
-      fenster.Closing += FinderFenster_Closing;
+      fenster.Closing += (s, e) => HoleFinderZurueck();
+      fenster.Closed += (s, e) => HoleFinderZurueck(); // Closing kommt nicht, wenn der Besitzer geschlossen wird
       m_finderFenster = fenster;
       AktualisiereFinderFensterBesitzer();
       VerfolgeHauptfenster();
@@ -61,8 +62,8 @@ namespace ZusiCLIProject.Routegraph2
       Log.Info("Fahrstrassen-Finder: in eigenes Fenster ausgelagert");
     }
 
-    // auch wenn das Fenster zusammen mit seinem Besitzer geschlossen wird: Seitenleiste zurueck in den Routegraph
-    private void FinderFenster_Closing(object? sender, CancelEventArgs e)
+    // Fenster wird geschlossen: Seitenleiste zurueck in den Routegraph
+    private void HoleFinderZurueck()
     {
       if (m_finderFenster is not { } fenster || m_finderPlatz is not { } platz)
         return;
@@ -76,21 +77,29 @@ namespace ZusiCLIProject.Routegraph2
       Log.Info("Fahrstrassen-Finder: Fenster geschlossen, wieder im Routegraph");
     }
 
-    /// <summary>Das Fenster soll ueber dem Routegraph liegen, auch wenn dieser im Vollbild auf demselben Monitor steht.</summary>
-    private void AktualisiereFinderFensterBesitzer()
-    {
-      if (m_finderFenster is not { } fenster)
-        return;
-      var besitzer = Window.GetWindow(this) ?? RoutegraphHost.Current.HauptFenster;
-      if (besitzer != null && besitzer.IsLoaded && !ReferenceEquals(besitzer, fenster) && !ReferenceEquals(besitzer, fenster.Owner))
-        fenster.Owner = besitzer;
-    }
+    /// <summary>Finder und "Bedingungen" sollen ueber dem Routegraph liegen, auch wenn dieser im Vollbild auf demselben Monitor steht.</summary>
+    private void AktualisiereFinderFensterBesitzer() => SetzeFinderFensterBesitzer(FinderBesitzer());
 
     // vor dem Andocken des Vollbildfensters aufrufen: es schliesst sonst alle Fenster, die ihm gehoeren
-    private void LoeseFinderFensterVomVollbild()
+    private void LoeseFinderFensterVomVollbild() => SetzeFinderFensterBesitzer(RoutegraphHost.Current.HauptFenster);
+
+    private void SetzeFinderFensterBesitzer(Window? besitzer)
     {
-      if (m_finderFenster is { } fenster && RoutegraphHost.Current.HauptFenster is { IsLoaded: true } haupt)
-        fenster.Owner = haupt;
+      if (besitzer is not { IsLoaded: true })
+        return;
+      foreach (var fenster in new[] { m_finderFenster, m_bedingungenFenster })
+        if (fenster != null && !ReferenceEquals(fenster.Owner, besitzer))
+          fenster.Owner = besitzer;
+    }
+
+    // Im Vollbild das schwebende Dock-Fenster; Window.GetWindow liefert auch dann das Hauptfenster
+    private Window? FinderBesitzer()
+    {
+      if (m_imVollbild && RouteGraphAnchorable() is { IsFloating: true } anchorable
+          && RoutegraphHost.Current.DockManager?.FloatingWindows.FirstOrDefault(w =>
+               (w.Model as ILayoutContainer)?.Descendents().OfType<LayoutAnchorable>().Contains(anchorable) == true) is { } schwebend)
+        return schwebend;
+      return RoutegraphHost.Current.HauptFenster ?? Window.GetWindow(this);
     }
 
     // ZusiStart blendet sich waehrend einer Zugfahrt aus
@@ -104,6 +113,11 @@ namespace ZusiCLIProject.Routegraph2
         if (m_finderFenster != null)
           m_finderFenster.Visibility = haupt.IsVisible ? Visibility.Visible : Visibility.Hidden;
       };
+      haupt.Closing += (s, e) =>
+      {
+        if (m_finderFenster != null)
+          MerkeFinderFensterLage(m_finderFenster);
+      };
     }
 
     //-------------------------------------------------------------------
@@ -113,21 +127,30 @@ namespace ZusiCLIProject.Routegraph2
       var teile = (RoutegraphHost.Einstellungen.RG_FinderFenster ?? "").Split(';');
       var zahlen = teile.Take(4).Select(t => double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double z) ? z : double.NaN).ToArray();
       Rect lage;
-      if (zahlen.Length == 4 && !zahlen.Any(double.IsNaN) && zahlen[2] > 0 && zahlen[3] > 0)
+      bool gemerkt = zahlen.Length == 4 && zahlen.All(double.IsFinite) && zahlen[2] > 0 && zahlen[3] > 0
+                     && TitelleisteErreichbar(new Point(zahlen[0], zahlen[1])); // sonst fehlt z.B. der zweite Bildschirm
+      if (gemerkt)
         lage = new Rect(zahlen[0], zahlen[1], zahlen[2], zahlen[3]);
       else if (BildschirmBereich() is { } bereich) // beim ersten Mal dort, wo die Seitenleiste gerade steht
         lage = new Rect(Math.Max(bereich.Left, bereich.Right - 640), bereich.Top, 640, Math.Max(500, bereich.Height));
       else
         lage = new Rect(100, 100, 640, 800);
 
-      // Titelleiste muss erreichbar sein, z.B. wenn der zweite Bildschirm fehlt
       var schirm = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
       fenster.Width = Math.Min(lage.Width, schirm.Width);
       fenster.Height = Math.Min(lage.Height, schirm.Height);
       fenster.Left = Math.Clamp(lage.Left, schirm.Left, Math.Max(schirm.Left, schirm.Right - 200));
       fenster.Top = Math.Clamp(lage.Top, schirm.Top, Math.Max(schirm.Top, schirm.Bottom - 100));
-      if (teile.Length > 4 && teile[4] == "1") // erst nach dem Oeffnen, damit es auf dem gemerkten Bildschirm geschieht
+      if (gemerkt && teile.Length > 4 && teile[4] == "1") // erst nach dem Oeffnen, damit es auf dem gemerkten Bildschirm geschieht
         fenster.SourceInitialized += (s, e) => fenster.WindowState = WindowState.Maximized;
+    }
+
+    // Liegt der Anfang der Titelleiste auf einem Bildschirm? (Bildschirme koennen verschieden gross sein)
+    private bool TitelleisteErreichbar(Point obenLinks)
+    {
+      var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+      var p = new System.Drawing.Point((int)Math.Clamp((obenLinks.X + 60) * dpi.DpiScaleX, -1e6, 1e6), (int)Math.Clamp((obenLinks.Y + 15) * dpi.DpiScaleY, -1e6, 1e6));
+      return System.Windows.Forms.Screen.AllScreens.Any(s => s.WorkingArea.Contains(p));
     }
 
     private static void MerkeFinderFensterLage(Window fenster)

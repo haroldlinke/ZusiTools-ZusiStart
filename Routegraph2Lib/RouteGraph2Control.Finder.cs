@@ -241,7 +241,8 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (m_bedingungenFenster == null)
       {
-        m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = Window.GetWindow(this) };
+        //m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = Window.GetWindow(this) }; // 8.8.7-osm.197
+        m_bedingungenFenster = new BedingungenFenster(m_finder.Verwaltung) { Owner = FinderBesitzer() }; // 8.8.7-osm.197: im Vollbild sonst verdeckt
         m_bedingungenFenster.FahrwegZeigen += ZeigeFinderWeg;
         //m_bedingungenFenster.Zoomen += ZoomeAufFahrweg; // 8.8.7-osm.196
         m_bedingungenFenster.Zoomen += weg => ZoomeAufFahrweg(weg, zeigen: weg); // 8.8.7-osm.196

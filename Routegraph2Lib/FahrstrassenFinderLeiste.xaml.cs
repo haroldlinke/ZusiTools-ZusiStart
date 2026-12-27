@@ -515,7 +515,7 @@ namespace ZusiCLIProject.Routegraph2
       {
         if (m_liste.SelectedItem == null)
           return;
-        if (Window.GetWindow(this) is { IsActive: false } fenster) // 8.8.7-osm.197: Klick im Gleisplan, Finder in eigenem Fenster
+        if (m_ausgelagert && Window.GetWindow(this) is { IsActive: false } fenster) // 8.8.7-osm.197: Klick im Gleisplan, Finder in eigenem Fenster
           fenster.Activate(); // 8.8.7-osm.197
         m_liste.Focus();
         m_liste.CurrentCell = new DataGridCellInfo(m_liste.SelectedItem, m_liste.Columns[0]); // Pfeiltasten beginnen hier
@@ -626,9 +626,12 @@ namespace ZusiCLIProject.Routegraph2
         Zoomen?.Invoke(Auswahl);
     }
 
+    private bool m_ausgelagert;
+
     /// <summary>Beschriftung der Fenstertaste anpassen.</summary>
     public void ZeigeAusgelagert(bool imFenster)
     {
+      m_ausgelagert = imFenster;
       m_fensterTaste.Content = imFenster ? "Zurück in den Routegraph" : "Eigenes Fenster";
       m_fensterTaste.ToolTip = imFenster ? "Finder wieder rechts im Routegraph anzeigen (auch mit dem X des Fensters)"
                                          : "Finder als eigenes Fenster anzeigen, z. B. auf einem zweiten Bildschirm. Der Gleisplan bekommt dann die volle Breite.";
