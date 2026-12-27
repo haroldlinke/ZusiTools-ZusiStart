@@ -1,5 +1,5 @@
 ﻿
-8.8.7.212 - 27.12.2026
+8.8.7.213 - 27.12.2026
 Hinweise:
 - Beim ersten Erstellen des Routegraphen nach dem Update werden alle Streckenmodule einmal neu eingelesen; das dauert länger als sonst.
 - Das deutsche Handbuch beschreibt jetzt die Kennlicht-Fahrstraßen im Fahrstraßen-Finder.
