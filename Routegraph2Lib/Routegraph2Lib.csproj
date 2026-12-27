@@ -1,4 +1,5 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.203 (2026-12-27) - 8.0.12: abzweigend befahrene Weichen am Gleisverlauf erkennen -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.204 (2026-12-27) - 8.0.13: Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.203 (2026-12-27) - 8.0.12: abzweigend befahrene Weichen am Gleisverlauf erkennen -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.202 (2026-12-27) - 8.0.11: gerade durchfahrene Kreuzungsweichen -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.201 (2026-12-27) - 8.0.10: Geschwindigkeit je Weiche im Fahrstraßen-Finder -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.198 (2026-12-27) - 8.0.9: Vollbild, Esc und gewählter Reiter -->
@@ -29,7 +30,8 @@
     <!-- <Version>8.0.9</Version> 8.8.7-osm.198 / 8.8.7-osm.201 -->
     <!-- <Version>8.0.10</Version> 8.8.7-osm.201 / 8.8.7-osm.202 -->
     <!-- <Version>8.0.11</Version> 8.8.7-osm.202 / 8.8.7-osm.203 -->
-    <Version>8.0.12</Version> <!-- 8.8.7-osm.203 -->
+    <!-- <Version>8.0.12</Version> 8.8.7-osm.203 / 8.8.7-osm.204 -->
+    <Version>8.0.13</Version> <!-- 8.8.7-osm.204 -->
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>

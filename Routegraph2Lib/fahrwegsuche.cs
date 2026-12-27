@@ -1,4 +1,5 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.204 (2026-12-27) - Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche
+// fahrwegsuche.cs - Version: 8.8.7-osm.203 (2026-12-27) - abzweigend befahrene Weichen am Gleisverlauf erkennen
 // fahrwegsuche.cs - Version: 8.8.7-osm.202 (2026-12-27) - gerade durchfahrene Kreuzungsweichen am Gleisverlauf erkennen
 // fahrwegsuche.cs - Version: 8.8.7-osm.201 (2026-12-27) - Ereignisse "Signalgeschwindigkeit" den Weichen des Fahrwegs zuordnen
 // fahrwegsuche.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder - alle moeglichen Fahrwege ab einem Startsignal
@@ -62,9 +63,31 @@ namespace ZusiCLIProject.Routegraph2
         return Lage != 1;
       double eigener = GeradeBis(straenge[Lage - 1]);
       double anderer = straenge.Where((_, i) => i != Lage - 1).Max(GeradeBis);
+      if (eigener < MaxVergleich && anderer < MaxVergleich) // 8.8.7-osm.204: Bogenweiche, nur der abzweigende Strang hat ein Ereignis
+      {
+        bool eigenes = HatGeschwindigkeit(straenge[Lage - 1]);
+        if (eigenes != straenge.Where((_, i) => i != Lage - 1).Any(HatGeschwindigkeit))
+          return eigenes;
+      }
       if (eigener >= MaxVergleich || eigener > anderer * 1.5)
         return false;
       return anderer > eigener * 1.5 || Lage != 1;
+    }
+
+    // 8.8.7-osm.204: Ereignis "Signalgeschwindigkeit" am Anfang des Strangs, gleich in welcher Richtung
+    private static bool HatGeschwindigkeit(Strecke.ElementInfo? er)
+    {
+      double weg = 0;
+      while (er != null && weg <= Fahrweg.MaxAbstandWeiche)
+      {
+        if (er.HatEreignis(FahrwegSuche.ErSignalgeschwindigkeit) || er.GegenrichtungBuffer.HatEreignis(FahrwegSuche.ErSignalgeschwindigkeit))
+          return true;
+        if (er.NachfolgerBuffer.Length != 1 || er.GegenrichtungBuffer.NachfolgerBuffer.Length > 1)
+          return false;
+        weg += Math.Max(er.ParentBuffer.Laenge, 0.1);
+        er = er.NachfolgerBuffer[0];
+      }
+      return false;
     }
 
     // Weg in m, auf dem der Strang die Richtung der Weiche beibehaelt; endet spaetestens an der naechsten Weiche
@@ -117,7 +140,8 @@ namespace ZusiCLIProject.Routegraph2
   {
     // 8.8.7-osm.201
     /// <summary>Groesster Abstand eines Geschwindigkeitsereignisses von der Verzweigung in m; ueblich ist das naechste Element.</summary>
-    private const double MaxAbstandWeiche = 50;
+    //private const double MaxAbstandWeiche = 50; // 8.8.7-osm.204
+    internal const double MaxAbstandWeiche = 30; // 8.8.7-osm.204
     /// <summary>Laengster Strang zwischen zwei Weichen in m, fuer den ein Ereignis an einem Ende reicht.</summary>
     private const double MaxVerbindung = 300;
     private List<(FahrwegWeiche Weiche, int Index, bool Spitz)>? m_weichenfolge; // Index in Pfad, -1 = Startelement
