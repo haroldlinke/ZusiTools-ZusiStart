@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenue der Fahrwege, eigenes Fenster
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.201 (2026-12-27) - Geschwindigkeit je Weiche im Hinweisfenster
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenue der Fahrwege, eigenes Fenster
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.196 (2026-12-26) - Ausschluesse: Spalte "Sperrt", Rangfolge, Liste der gesperrten Verbindungen
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstrassen-Finder" im Routegraph
 //
@@ -74,12 +75,34 @@ namespace ZusiCLIProject.Routegraph2
         zeilen.Add($"Langsamstes Gleis: {VmaxGleis} km/h an Element {Weg.VmaxGleisOrt.ParentBuffer.Nummer}");
       if (Weg.Weichen.Count > 0)
       {
-        zeilen.Add("Weichen:");
-        zeilen.AddRange(Weg.Weichen.Take(30).Select(w => $"  {w.Name}  Lage {w.Lage}"));
+        //zeilen.Add("Weichen:"); // 8.8.7-osm.201
+        //zeilen.AddRange(Weg.Weichen.Take(30).Select(w => $"  {w.Name}  Lage {w.Lage}")); // 8.8.7-osm.201
+        zeilen.Add("Weichen mit Signalgeschwindigkeit des befahrenen Strangs:"); // 8.8.7-osm.201
+        zeilen.AddRange(Weg.Weichen.Take(30).Select(w => "  " + WeichenText(Weg, w))); // 8.8.7-osm.201
         if (Weg.Weichen.Count > 30)
           zeilen.Add($"  ... und {Weg.Weichen.Count - 30} weitere");
       }
+      // 8.8.7-osm.201: Ereignisse abseits der Weichen und wirkungslose sind haeufig Fehler im Modul
+      zeilen.AddRange(Weg.GeschwindigkeitsEreignisse.Where(e => e.Weiche == null).Take(5)
+        .Select(e => $"Signalgeschwindigkeit {Fahrweg.KmH(e.V)} km/h an Element {e.Ort.ParentBuffer.Nummer} liegt nicht bei einer Weiche"));
       return string.Join("\n", zeilen);
+    }
+
+    // 8.8.7-osm.201
+    /// <summary>Weiche mit Lage und Signalgeschwindigkeit, die langsamste gekennzeichnet.</summary>
+    public static string WeichenText(Fahrweg weg, FahrwegWeiche weiche)
+    {
+      string text = $"{weiche.Name}, Lage {weiche.Lage}";
+      if (weiche.Zusaetzlich)
+        return text + " (nicht befahren)";
+      if (weg.VmaxWeiche(weiche) is not { } ereignis)
+        return text + (weiche.Lage == 1 || weg.KreuztGerade(weiche) ? "" : ": keine Geschwindigkeit angegeben"); // im geraden Strang ueblich
+      text += $": {Fahrweg.KmH(ereignis.V)} km/h (Element {ereignis.Ort.ParentBuffer.Nummer}"
+              + (ereignis.Weiche!.Name == weiche.Name ? ")" : $", bei {ereignis.Weiche.Name})");
+      if (!ereignis.Zaehlt)
+        text += " (nach Ende Weichenbereich, zählt nicht)";
+      var alle = weg.GeschwindigkeitsEreignisse.Where(e => e.Weiche != null).Select(e => e.V).ToList();
+      return text + (ereignis.V == alle.Min() && ereignis.V < alle.Max() ? "  ◄ langsamste" : "");
     }
 
     /// <summary>Zeilen fuer eine Liste von Fahrwegen; je Ziel der schnellste Weg oder der mit den wenigsten Ausschluessen zuerst.</summary>

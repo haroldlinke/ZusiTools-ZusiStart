@@ -1,4 +1,5 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder - alle moeglichen Fahrwege ab einem Startsignal
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.201 (2026-12-27) - Ereignisse "Signalgeschwindigkeit" den Weichen des Fahrwegs zuordnen
+// fahrwegsuche.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder - alle moeglichen Fahrwege ab einem Startsignal
 //
 // Sucht von einem Startsignal aus alle Fahrwege bis zum jeweils naechsten Hauptsignal, unabhaengig davon, welche
 // Fahrstrassen in der .st3 stehen. Regeln und Reihenfolge entsprechen fahrstr_gen (github.com/zusitools/fahrstr_gen), damit
@@ -59,9 +60,106 @@ namespace ZusiCLIProject.Routegraph2
       => Referenz.Nr == andere.Referenz.Nr && Lage == andere.Lage && string.Equals(Modul, andere.Modul, StringComparison.OrdinalIgnoreCase);
   }
 
+  // 8.8.7-osm.201
+  /// <summary>Ereignis "Signalgeschwindigkeit" auf einem Fahrweg.</summary>
+  /// <param name="Weiche">Weiche, zu deren befahrenem Strang es gehoert; null = liegt nicht bei einer Weiche.</param>
+  /// <param name="Zaehlt">false: steht hinter "Ende Weichenbereich" und bleibt fuer die Fahrstrasse ohne Wirkung.</param>
+  public sealed record GeschwindigkeitsEreignis(Strecke.ElementInfo Ort, float V, FahrwegWeiche? Weiche, bool Zaehlt);
+
   //---------------------------------------------------------------------
   public sealed class Fahrweg
   {
+    // 8.8.7-osm.201
+    /// <summary>Groesster Abstand eines Geschwindigkeitsereignisses von der Verzweigung in m; ueblich ist das naechste Element.</summary>
+    private const double MaxAbstandWeiche = 50;
+    /// <summary>Laengster Strang zwischen zwei Weichen in m, fuer den ein Ereignis an einem Ende reicht.</summary>
+    private const double MaxVerbindung = 300;
+    private List<(FahrwegWeiche Weiche, int Index, bool Spitz)>? m_weichenfolge; // Index in Pfad, -1 = Startelement
+    private double[]? m_wegBis; // Weg bis zum Beginn des Elements in Pfad
+    private IReadOnlyList<GeschwindigkeitsEreignis>? m_geschwindigkeitsEreignisse;
+
+    /// <summary>Alle Ereignisse "Signalgeschwindigkeit" des Fahrwegs in Fahrtrichtung, moeglichst einer Weiche zugeordnet.</summary>
+    public IReadOnlyList<GeschwindigkeitsEreignis> GeschwindigkeitsEreignisse => m_geschwindigkeitsEreignisse ??= SucheGeschwindigkeitsEreignisse();
+
+    /// <summary>Signalgeschwindigkeit des befahrenen Strangs einer Weiche, null = kein Ereignis. Steht das Ereignis nur am anderen Ende
+    /// des Strangs, ist Weiche im Ergebnis die Weiche dort.</summary>
+    public GeschwindigkeitsEreignis? VmaxWeiche(FahrwegWeiche weiche)
+    {
+      var ereignisse = GeschwindigkeitsEreignisse;
+      var eigenes = Kleinstes(weiche);
+      if (eigenes != null || Gegenstueck(weiche) is not { } anderes || (weiche.Lage == 1 && anderes.Name != weiche.Name))
+        return eigenes;
+      return Kleinstes(anderes);
+
+      GeschwindigkeitsEreignis? Kleinstes(FahrwegWeiche w)
+        => ereignisse.Where(e => ReferenceEquals(e.Weiche, w)).OrderBy(e => e.V).ThenByDescending(e => e.Zaehlt).FirstOrDefault();
+    }
+
+    /// <summary>true: Kreuzungsweiche wird gerade durchfahren, dort steht normalerweise kein Ereignis.</summary>
+    public bool KreuztGerade(FahrwegWeiche weiche)
+      => Gegenstueck(weiche) is { } anderes && anderes.Name == weiche.Name && anderes.Lage == weiche.Lage;
+
+    // Weiche am anderen Ende des befahrenen Strangs: hinter einer spitz befahrenen die naechste, wenn sie stumpf befahren wird, und umgekehrt
+    private FahrwegWeiche? Gegenstueck(FahrwegWeiche weiche)
+    {
+      _ = GeschwindigkeitsEreignisse; // legt die Weichenfolge an
+      var folge = m_weichenfolge!;
+      int i = folge.FindIndex(w => ReferenceEquals(w.Weiche, weiche));
+      if (i < 0)
+        return null;
+      int spitz = folge[i].Spitz ? i : i - 1;
+      if (spitz < 0 || spitz + 1 >= folge.Count || !folge[spitz].Spitz || folge[spitz + 1].Spitz
+          || m_wegBis![folge[spitz + 1].Index] - m_wegBis[folge[spitz].Index + 1] > MaxVerbindung)
+        return null;
+      return folge[folge[i].Spitz ? i + 1 : i - 1].Weiche;
+    }
+
+    // Das Ereignis steht nicht im Weichenelement, sondern in einem der naechsten Elemente des Strangs: bei spitz befahrenen
+    // Weichen dahinter, bei stumpf befahrenen davor. Es gehoert zur naeheren der beiden Weichen.
+    private List<GeschwindigkeitsEreignis> SucheGeschwindigkeitsEreignisse()
+    {
+      var weichen = new Dictionary<Strecke.ElementInfo, FahrwegWeiche>();
+      foreach (var w in Weichen)
+        if (!w.Zusaetzlich)
+          weichen.TryAdd(w.Ort, w); // stumpf befahrene stehen mit der Gegenrichtung des Fahrwegs darin
+      var folge = new List<(FahrwegWeiche Weiche, int Index, bool Spitz)>();
+      if (weichen.TryGetValue(Start, out var erste))
+        folge.Add((erste, -1, true));
+      double[] bis = new double[Pfad.Count + 1];
+      for (int i = 0; i < Pfad.Count; i++)
+      {
+        bis[i + 1] = bis[i] + Pfad[i].ParentBuffer.Laenge;
+        if (weichen.TryGetValue(Pfad[i].GegenrichtungBuffer, out var stumpf))
+          folge.Add((stumpf, i, false));
+        if (weichen.TryGetValue(Pfad[i], out var spitz))
+          folge.Add((spitz, i, true));
+      }
+      m_weichenfolge = folge;
+      m_wegBis = bis;
+
+      var result = new List<GeschwindigkeitsEreignis>();
+      bool zaehlt = !Start.HatEreignis(FahrwegSuche.ErEndeWeichenbereich);
+      for (int i = 0; i < Pfad.Count; i++)
+      {
+        foreach (var e in Pfad[i].Ereignisse ?? Enumerable.Empty<EreignisInfo>())
+          if (e.Er == FahrwegSuche.ErSignalgeschwindigkeit && e.Wert > 0)
+            result.Add(new GeschwindigkeitsEreignis(Pfad[i], (float)e.Wert, WeicheBei(i), zaehlt));
+        zaehlt &= !Pfad[i].HatEreignis(FahrwegSuche.ErEndeWeichenbereich); // wirkt erst ab dem naechsten Element
+      }
+      return result;
+
+      FahrwegWeiche? WeicheBei(int stelle)
+      {
+        int naechste = folge.FindIndex(w => w.Index > stelle || (w.Index == stelle && w.Spitz));
+        int vorige = (naechste < 0 ? folge.Count : naechste) - 1;
+        double abstandVorige = vorige >= 0 && folge[vorige].Spitz ? bis[stelle] - bis[folge[vorige].Index + 1] : double.MaxValue;
+        double abstandNaechste = naechste >= 0 && !folge[naechste].Spitz ? bis[folge[naechste].Index] - bis[stelle + 1] : double.MaxValue;
+        if (Math.Min(abstandVorige, abstandNaechste) > MaxAbstandWeiche)
+          return null;
+        return folge[abstandNaechste < abstandVorige ? naechste : vorige].Weiche;
+      }
+    }
+
     public Strecke.ElementInfo Start { get; init; } = null!;
     public Strecke.ElementInfo Ziel { get; init; } = null!;
     public int Typ { get; init; }
@@ -126,13 +224,13 @@ namespace ZusiCLIProject.Routegraph2
     private const int RefWeiche = 3;
     private const int RefSignal = 4;
 
-    private const int ErSignalgeschwindigkeit = 1;
+    internal const int ErSignalgeschwindigkeit = 1; // 8.8.7-osm.201: internal
     private const int ErKeineZugfahrstrasse = 21;
     private const int ErKeineRangierfahrstrasse = 22;
     private const int ErWeicheVerknuepfen = 36;
     private const int ErKeineAnzeigefahrstrasse = 45;
     private const int ErLzbEnde = 3002;
-    private const int ErEndeWeichenbereich = 1000002;
+    internal const int ErEndeWeichenbereich = 1000002; // 8.8.7-osm.201: internal
 
     /// <summary>Obergrenzen je Startsignal (Bahnhoefe mit sehr vielen Kombinationen oder Fehler im Modul).</summary>
     public const int MaxFahrwege = 2000;
@@ -291,7 +389,7 @@ namespace ZusiCLIProject.Routegraph2
             return;
           }
           m_pfad.Add(er);
-          stand.Laenge += Laenge(er.ParentBuffer);
+          stand.Laenge += er.ParentBuffer.Laenge; // 8.8.7-osm.201
           if (er.vMax > 0 && (stand.VGleis <= 0 || er.vMax < stand.VGleis))
           {
             stand.VGleis = er.vMax;
@@ -397,13 +495,7 @@ namespace ZusiCLIProject.Routegraph2
         }
       }
 
-      private static double Laenge(Strecke.Element e)
-      {
-        double dx = e.BlueLocation.X - e.GreenLocation.X;
-        double dy = e.BlueLocation.Y - e.GreenLocation.Y;
-        double dz = e.BlueLocation.Z - e.GreenLocation.Z;
-        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
-      }
+      // Laenge(Strecke.Element): jetzt Strecke.Element.Laenge in modell.cs // 8.8.7-osm.201
     }
   }
 }
