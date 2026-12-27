@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.197 (2026-12-27) - neu: Fahrstrassen-Finder in eigenes Fenster auslagern
+﻿// RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.198 (2026-12-27) - Esc im Finder-Fenster beendet das Vollbild
+// RouteGraph2Control.FinderFenster.cs - Version: 8.8.7-osm.197 (2026-12-27) - neu: Fahrstrassen-Finder in eigenes Fenster auslagern
 //
 // Die Seitenleiste selbst wandert zwischen Routegraph und Fenster, Auswahl und Ergebnisse bleiben dabei erhalten.
 // Schliessen des Fensters (X) holt sie in den Routegraph zurueck.
@@ -55,6 +56,11 @@ namespace ZusiCLIProject.Routegraph2
       fenster.Content = m_finder;
       fenster.Closing += (s, e) => HoleFinderZurueck();
       fenster.Closed += (s, e) => HoleFinderZurueck(); // Closing kommt nicht, wenn der Besitzer geschlossen wird
+      fenster.KeyDown += (s, e) => // 8.8.7-osm.198: nicht Preview, damit Esc zuerst offene Auswahllisten schliesst
+      {
+        if (m_imVollbild)
+          Vollbild_KeyDown(fenster, e);
+      };
       m_finderFenster = fenster;
       AktualisiereFinderFensterBesitzer();
       VerfolgeHauptfenster();

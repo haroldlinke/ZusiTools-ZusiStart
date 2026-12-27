@@ -1,4 +1,10 @@
 ﻿
+8.8.7.198 - 27.12.2026
+Korrekturen:
+- Routegraph:
+  - Nach dem Beenden des Vollbilds steht der Routegraph wieder vorn und nicht mehr manchmal der Reiter daneben.
+  - Esc beendet das Vollbild jetzt sofort, ohne vorher in den Routegraph klicken zu müssen.
+
 8.8.7.197 - 27.12.2026
 Neu:
 - Routegraph:

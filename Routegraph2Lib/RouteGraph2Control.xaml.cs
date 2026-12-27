@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Meldungstitel, Finder-Fenster beim Vollbild
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.198 (2026-12-27) - Vollbild: Esc wirkt sofort, Routegraph bleibt danach der gewaehlte Reiter
+// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Meldungstitel, Finder-Fenster beim Vollbild
 // RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - Fahrstrassen-Finder eingebunden (RouteGraph2Control.Finder.cs)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.114 (2026-12-09) - Vollbild auch ohne Dock-Fenster (Routegraph direkt im Fenster, ZusiMeter)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.113 (2026-12-08) - Reiter springt beim Anklicken nicht mehr heraus, auch wenn er schon gewaehlt ist; Abdocken erst bei echter Mausbewegung
@@ -128,13 +129,16 @@ namespace ZusiCLIProject.Routegraph2
       AktualisiereLinienMenueTitel(); // 8.8.4-osm.82
       m_streckeView.ScrollChanged += (s, e) => PlaneAnsichtMerken();                       // 8.8.4-osm.76
       m_streckeView.ScrollChanged += (s, e) => ZeigeZoom();                                // 8.8.4-osm.79
-      PreviewKeyDown += (s, e) =>                                                          // 8.8.4-osm.84: Esc beendet das Vollbild
+      //PreviewKeyDown += (s, e) =>                                                        // 8.8.4-osm.84: Esc beendet das Vollbild // 8.8.7-osm.198
+      //{ if (e.Key == Key.Escape && IstVollbild()) { VollbildBeenden(); e.Handled = true; } }; // 8.8.7-osm.198
+      PreviewKeyDown += Vollbild_KeyDown;                                                  // 8.8.7-osm.198
+      Focusable = true;                                                                    // 8.8.7-osm.198: sonst bleibt Focus() im Vollbild ohne Wirkung
+      IsTabStop = false;                                                                   // 8.8.7-osm.198
+      FocusVisualStyle = null;                                                             // 8.8.7-osm.198
+      m_streckeView.PreviewMouseDown += (s, e) =>                                          // 8.8.7-osm.198: Klick in den Plan holt den Tastaturfokus zurueck
       {
-        if (e.Key == Key.Escape && IstVollbild())
-        {
-          VollbildBeenden();
-          e.Handled = true;
-        }
+        if (m_imVollbild && !IsKeyboardFocusWithin)
+          Focus();
       };
       m_streckeView.SizeChanged += (s, e) => ZeigeZoom();                                  // 8.8.4-osm.79
       ZeigeZoomTasten();                                                                   // 8.8.4-osm.79
@@ -865,6 +869,15 @@ namespace ZusiCLIProject.Routegraph2
       Dispatcher.BeginInvoke(new Action(VollbildBeenden));
     }
 
+    // 8.8.7-osm.198: Esc beendet das Vollbild (Routegraph, schwebendes Fenster und ausgelagerter Fahrstrassen-Finder)
+    private void Vollbild_KeyDown(object sender, KeyEventArgs e)
+    {
+      if (e.Key != Key.Escape || !IstVollbild())
+        return;
+      e.Handled = true;
+      VollbildBeenden();
+    }
+
     private LayoutAnchorable? RouteGraphAnchorable()
     {
       var dock = RoutegraphHost.Current.DockManager; // 8.8.6-osm.110
@@ -960,6 +973,8 @@ namespace ZusiCLIProject.Routegraph2
               fenster.Top = bereich.Value.Top;
             }
             fenster.WindowState = WindowState.Maximized;
+            fenster.PreviewKeyDown -= Vollbild_KeyDown; // 8.8.7-osm.198
+            fenster.PreviewKeyDown += Vollbild_KeyDown; // 8.8.7-osm.198: Fokus liegt noch auf dem Fenster selbst
             fenster.Activate();
           }
           ZeigeVollbildTaste();
@@ -998,7 +1013,17 @@ namespace ZusiCLIProject.Routegraph2
         if (anchorable.IsFloating)
           anchorable.Dock();
         anchorable.CanFloat = m_vollbildCanFloat;
-        Dispatcher.BeginInvoke(new Action(ZeigeVollbildTaste), System.Windows.Threading.DispatcherPriority.Loaded);
+        anchorable.IsSelected = true; // 8.8.7-osm.198
+        //Dispatcher.BeginInvoke(new Action(ZeigeVollbildTaste), System.Windows.Threading.DispatcherPriority.Loaded); // 8.8.7-osm.198
+        Dispatcher.BeginInvoke(new Action(() => // 8.8.7-osm.198
+        {
+          ZeigeVollbildTaste();
+          if (!m_imVollbild && !anchorable.IsHidden) // AvalonDock waehlt beim Schliessen des Fensters manchmal den Nachbarreiter
+          {
+            anchorable.IsSelected = true;
+            anchorable.IsActive = true;
+          }
+        }), System.Windows.Threading.DispatcherPriority.ContextIdle);
         Log.Debug("Routegraph: Vollbild beendet");
       }
       catch (Exception ex)
