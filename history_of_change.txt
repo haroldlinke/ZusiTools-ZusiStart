@@ -1,8 +1,9 @@
 ﻿
-8.8.7.204 - 27.12.2026
+8.8.7.206 - 27.12.2026
 Neu:
 - Routegraph:
   - Der Fahrstraßen-Finder zeigt im Hinweisfenster eines Fahrwegs zu jeder Weiche die hinterlegte Geschwindigkeit und kennzeichnet die langsamste. Fehlende Angaben bei abzweigend befahrenen Weichen und Geschwindigkeitsereignisse abseits der Weichen fallen dadurch sofort auf.
+  - Das Hinweisfenster im Fahrstraßen-Finder unterscheidet jetzt deutlich zwischen der Signalgeschwindigkeit im Fahrweg und der im Gleis eingetragenen Streckengeschwindigkeit.
 
 Korrekturen:
 - Routegraph:
