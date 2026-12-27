@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.7-osm.195 (2026-12-26) - Signalmatrix, Register und Vorzugsstrang fuer den Fahrstrassen-Finder; eigenes Datenverzeichnis
+﻿// modell.cs - Version: 8.8.7-osm.201 (2026-12-27) - Element.Laenge
+// modell.cs - Version: 8.8.7-osm.195 (2026-12-26) - Signalmatrix, Register und Vorzugsstrang fuer den Fahrstrassen-Finder; eigenes Datenverzeichnis
 // modell.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // modell.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // modell.cs - Version: 8.8.4-osm.73 (2026-11-30) - Zwischenspeicher pro Streckenmodul (routegraphcache.cs), Abschliessen() ausgelagert
@@ -232,6 +233,18 @@ namespace ZusiCLIProject.Routegraph2.Modell
 
       /// <summary>Vorzugsstrang der Weiche getauscht (Attribut PriotauschNorm). // 8.8.7-osm.195</summary>
       public bool Priotausch { get; set; } // 8.8.7-osm.195
+
+      /// <summary>Laenge in m. // 8.8.7-osm.201: aus fahrwegsuche.cs</summary>
+      public double Laenge
+      {
+        get
+        {
+          double dx = BlueLocation.X - GreenLocation.X;
+          double dy = BlueLocation.Y - GreenLocation.Y;
+          double dz = BlueLocation.Z - GreenLocation.Z;
+          return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        }
+      }
 
       /// <summary>Neigung = Hoehenunterschied / Elementlaenge (wie routegraph2).</summary>
       public float Neigung

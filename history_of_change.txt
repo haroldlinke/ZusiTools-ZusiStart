@@ -1,4 +1,13 @@
 ﻿
+8.8.7.204 - 27.12.2026
+Neu:
+- Routegraph:
+  - Der Fahrstraßen-Finder zeigt im Hinweisfenster eines Fahrwegs zu jeder Weiche die hinterlegte Geschwindigkeit und kennzeichnet die langsamste. Fehlende Angaben bei abzweigend befahrenen Weichen und Geschwindigkeitsereignisse abseits der Weichen fallen dadurch sofort auf.
+
+Korrekturen:
+- Routegraph:
+  - Der Fahrstraßen-Finder erkennt abzweigend befahrene Weichen jetzt am Gleisverlauf; bisher zählte er auch gerade durchfahrene Kreuzungsweichen mit.
+
 8.8.7.200 - 27.12.2026
 Hinweise:
 - Beim ersten Erstellen des Routegraphen nach dem Update werden alle Streckenmodule einmal neu eingelesen; das dauert länger als sonst.
