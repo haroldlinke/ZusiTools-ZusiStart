@@ -1,4 +1,5 @@
-﻿// RoutegraphHost.cs - Version: 8.8.6-osm.114 (2026-12-09) - BetriebsstellenMenue: Kontextmenue nur, wenn die Anwendung es anbietet
+﻿// RoutegraphHost.cs - Version: 8.8.7-osm.197 (2026-12-27) - Einstellung RG_FinderFenster
+// RoutegraphHost.cs - Version: 8.8.6-osm.114 (2026-12-09) - BetriebsstellenMenue: Kontextmenue nur, wenn die Anwendung es anbietet
 // RoutegraphHost.cs - Version: 8.8.6-osm.110 (2026-12-08) - neu: Anbindung von Routegraph2Lib an die Anwendung (ZusiStart, ZusiMeter)
 // Ersetzt die direkten Zugriffe von Routegraph2 auf ZusiStart (Properties.Settings, DataManager, LocalizationManager, MainWindow).
 // Die Anwendung setzt beim Start RoutegraphHost.Current auf eine eigene Implementierung (meist abgeleitet von StandardRoutegraphHost).
@@ -37,6 +38,8 @@ namespace ZusiCLIProject.Routegraph2
     bool RG_GleiseOhneGleisfunktion { get; set; }
     bool RG_Bahnsteige { get; set; }
     bool RG_AutoErzeugen { get; set; }
+    /// <summary>Lage des Fensters "Fahrstrassen-Finder" ("Links;Oben;Breite;Hoehe;Maximiert"), leer = noch nie benutzt.</summary>
+    string RG_FinderFenster { get; set; } // 8.8.7-osm.197
     void Save();
   }
 
@@ -72,6 +75,7 @@ namespace ZusiCLIProject.Routegraph2
     public bool RG_GleiseOhneGleisfunktion { get; set; } = true;
     public bool RG_Bahnsteige { get; set; } = true;
     public bool RG_AutoErzeugen { get; set; } = false;
+    public string RG_FinderFenster { get; set; } = ""; // 8.8.7-osm.197
 
     /// <summary>Liest die Einstellungen aus der Datei; fehlt sie oder ist sie fehlerhaft, gelten die Standardwerte.</summary>
     public static StandardRoutegraphEinstellungen Laden(string dateiname)

@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - Fahrstrassen-Finder eingebunden (RouteGraph2Control.Finder.cs)
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Meldungstitel, Finder-Fenster beim Vollbild
+// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - Fahrstrassen-Finder eingebunden (RouteGraph2Control.Finder.cs)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.114 (2026-12-09) - Vollbild auch ohne Dock-Fenster (Routegraph direkt im Fenster, ZusiMeter)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.113 (2026-12-08) - Reiter springt beim Anklicken nicht mehr heraus, auch wenn er schon gewaehlt ist; Abdocken erst bei echter Mausbewegung
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.112 (2026-12-08) - Reiter nach dem Erzeugen des Fahrplan-Routegraphen wieder abdockbar
@@ -642,7 +643,8 @@ namespace ZusiCLIProject.Routegraph2
           System.Windows.Forms.MessageBox.Show(
             "Im Zusi-Datenverzeichnis wurde kein Ordner \"Routes\" gefunden.\r\nBitte den Streckenordner im folgenden Dialog auswählen.",
             // "Generate ZUSI Routegraph");  // 8.8.4-osm.72
-            "Erstelle Routegraph für gesamtes ZUSI Streckennetz");  // 8.8.4-osm.72
+            //"Erstelle Routegraph für gesamtes ZUSI Streckennetz");  // 8.8.4-osm.72 // 8.8.7-osm.197
+            "Routegraph für alle Strecken");  // 8.8.7-osm.197
           OrdnerOeffnen_Click(this, new RoutedEventArgs());  // 8.8.4-osm.4
           return;
         }
@@ -651,7 +653,8 @@ namespace ZusiCLIProject.Routegraph2
           "Es werden alle Strecken aus\r\n" + routesDir + "\r\n(offizielle und eigene Daten) geladen und gezeichnet.\r\n\r\n" +
           "Das kann mehrere Minuten dauern und lässt sich im Ladefenster abbrechen.\r\n\r\nFortfahren?",
           // "Generate ZUSI Routegraph",  // 8.8.4-osm.72
-          "Erstelle Routegraph für gesamtes ZUSI Streckennetz",  // 8.8.4-osm.72
+          //"Erstelle Routegraph für gesamtes ZUSI Streckennetz",  // 8.8.4-osm.72 // 8.8.7-osm.197
+          "Routegraph für alle Strecken",  // 8.8.7-osm.197
           System.Windows.Forms.MessageBoxButtons.YesNo,
           System.Windows.Forms.MessageBoxIcon.Question);
         if (antwort != System.Windows.Forms.DialogResult.Yes)
@@ -990,6 +993,7 @@ namespace ZusiCLIProject.Routegraph2
         m_imVollbild = false; // 8.8.4-osm.86
         if (anchorable.IsHidden)  // 8.8.4-osm.86: falls es doch versteckt wurde
           anchorable.Show();
+        LoeseFinderFensterVomVollbild(); // 8.8.7-osm.197
         if (anchorable.IsFloating)
           anchorable.Dock();
         anchorable.CanFloat = m_vollbildCanFloat;
@@ -1005,6 +1009,7 @@ namespace ZusiCLIProject.Routegraph2
     private void ZeigeVollbildTaste()
     {
       bool vollbild = IstVollbild();
+      AktualisiereFinderFensterBesitzer(); // 8.8.7-osm.197
       m_vollbildTaste.Content = vollbild ? "\uE73F" : "\uE740";
       //m_vollbildTaste.ToolTip = vollbild ? "Zurück in das Hauptfenster (Esc)" : "Routegraph als Vollbild (Esc: zurück)"; // 8.8.6-osm.114
       m_vollbildTaste.ToolTip = vollbild ? "Vollbild beenden (Esc)" : "Routegraph als Vollbild (Esc: zurück)"; // 8.8.6-osm.114

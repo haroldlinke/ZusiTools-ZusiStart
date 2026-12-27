@@ -1,4 +1,12 @@
 ﻿
+8.8.7.197 - 27.12.2026
+Neu:
+- Routegraph:
+  - Der Fahrstraßen-Finder lässt sich als eigenes Fenster anzeigen, zum Beispiel auf einem zweiten Bildschirm. Der Gleisplan nutzt dann die volle Breite, Größe und Position des Fensters bleiben gespeichert.
+  - Ein Rechtsklick auf einen Fahrweg im Fahrstraßen-Finder öffnet ein Menü, mit dem er sich in die Bedingungsdatei übernehmen, die Bedingung entfernen oder auf den Weg zoomen lässt.
+  - Fahrstraßen, Fahrstraßen-Finder und Fahrstraßen-Details stehen jetzt im neuen Menü "Werkzeuge" statt unter "Ansicht".
+  - Die Menüpunkte zum Erzeugen heißen kürzer "Routegraph für Fahrplan" und "Routegraph für alle Strecken".
+
 8.8.7.196 - 26.12.2026
 Neu:
 - Routegraph:
@@ -13,7 +21,7 @@ Hinweise:
 
 Neu:
 - Routegraph:
-  - Neuer Fahrstraßen-Finder für Streckenbauer (Ansicht -> "Fahrstraßen-Finder"): Startsignal im Gleisplan anklicken, und ZusiStart listet alle möglichen Fahrwege zu allen Zielsignalen auf, mit Vmax, Länge und Zahl der abzweigenden Weichen. Mit den Pfeiltasten lassen sich die Wege durchblättern, der gewählte wird im Gleisplan hervorgehoben.
+  - Neuer Fahrstraßen-Finder für Streckenbauer (Werkzeuge -> "Fahrstraßen-Finder"): Startsignal im Gleisplan anklicken, und ZusiStart listet alle möglichen Fahrwege zu allen Zielsignalen auf, mit Vmax, Länge und Zahl der abzweigenden Weichen. Mit den Pfeiltasten lassen sich die Wege durchblättern, der gewählte wird im Gleisplan hervorgehoben.
   - Eigene Streckenmodule, auch solche im Bau, lassen sich im Fahrstraßen-Finder allein laden oder an den angezeigten Routegraph anfügen.
   - Der gewünschte Fahrweg lässt sich mit einem Klick in die Bedingungsdatei für fahrstr_gen übernehmen. ZusiStart trägt dabei nur so viele Weichen ein, wie nötig sind.
   - Das Fenster "Bedingungen" zeigt alle Bedingungen eines Moduls, prüft sie gegen die möglichen Fahrwege und kann sie anlegen, ändern und löschen.

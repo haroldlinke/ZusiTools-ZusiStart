@@ -1,4 +1,5 @@
-﻿// Settings.Designer.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition
+﻿// Settings.Designer.cs - Version: 8.8.7-osm.197 (2026-12-27) - RG_FinderFenster
+// Settings.Designer.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition
 // Settings.Designer.cs - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen
 // Settings.Designer.cs - Version: 8.8.5-osm.98 (2026-12-05) - BFP_AutoErzeugen
 // Settings.Designer.cs - Version: 8.8.4-osm.87 (2026-12-01) - RG_Visualisierung, RG_GleiseOhneGleisfunktion
@@ -712,6 +713,22 @@ namespace ZusiStart.Properties
       set
       {
         this["RG_LetzteAnsicht"] = value;
+      }
+    }
+
+    // 8.8.7-osm.197: Lage des Fensters "Fahrstrassen-Finder" ("Links;Oben;Breite;Hoehe;Maximiert")
+    [global::System.Configuration.UserScopedSettingAttribute()]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.Configuration.DefaultSettingValueAttribute("")]
+    public string RG_FinderFenster
+    {
+      get
+      {
+        return ((string)(this["RG_FinderFenster"]));
+      }
+      set
+      {
+        this["RG_FinderFenster"] = value;
       }
     }
 

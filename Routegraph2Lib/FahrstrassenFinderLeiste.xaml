@@ -1,4 +1,5 @@
-﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.196 (2026-12-26) - Ausschlüsse: Rangfolge, Spalte „Sperrt“, gesperrte Verbindungen -->
+﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.197 (2026-12-27) - Kontextmenü der Fahrwege, Taste „Eigenes Fenster“ -->
+<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.196 (2026-12-26) - Ausschlüsse: Rangfolge, Spalte „Sperrt“, gesperrte Verbindungen -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.195 (2026-12-26) - neu: Seitenleiste "Fahrstraßen-Finder" im Routegraph -->
 <UserControl x:Class="ZusiCLIProject.Routegraph2.FahrstrassenFinderLeiste"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13,6 +14,8 @@
     <DockPanel Margin="6,4">
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
         <Button DockPanel.Dock="Right" Content="✕" Width="22" Click="Schliessen_Click" ToolTip="Fahrstraßen-Finder schließen"/>
+        <!-- 8.8.7-osm.197 -->
+        <Button x:Name="m_fensterTaste" DockPanel.Dock="Right" Padding="6,1" Margin="0,0,4,0" Click="FensterTaste_Click"/>
         <TextBlock Text="Fahrstraßen-Finder" FontWeight="Bold" VerticalAlignment="Center"/>
       </DockPanel>
       <Grid DockPanel.Dock="Top">
@@ -124,7 +127,18 @@
       <DataGrid x:Name="m_liste" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
                 HeadersVisibility="Column" CanUserAddRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
                 GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE" Margin="0,4,0,0" RowHeight="22"
-                SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick" PreviewKeyDown="Liste_PreviewKeyDown">
+                SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick" PreviewKeyDown="Liste_PreviewKeyDown"
+                PreviewMouseRightButtonDown="Liste_PreviewMouseRightButtonDown" ContextMenuOpening="Liste_ContextMenuOpening">
+        <!-- 8.8.7-osm.197 -->
+        <DataGrid.ContextMenu>
+          <ContextMenu>
+            <MenuItem x:Name="m_menueUebernehmen" Header="In Bedingungsdatei übernehmen" InputGestureText="Eingabe" FontWeight="Bold" Click="Uebernehmen_Click"/>
+            <MenuItem x:Name="m_menueEntfernen" Header="Bedingung entfernen" Click="BedingungEntfernen_Click"/>
+            <Separator/>
+            <MenuItem Header="Auf Fahrweg zoomen" InputGestureText="Doppelklick" Click="ZoomeAufWeg_Click"/>
+            <MenuItem Header="Bedingungen ..." Click="Bedingungen_Click"/>
+          </ContextMenu>
+        </DataGrid.ContextMenu>
         <DataGrid.RowStyle>
           <Style TargetType="DataGridRow">
             <Setter Property="ToolTip" Value="{Binding Tooltip}"/>
