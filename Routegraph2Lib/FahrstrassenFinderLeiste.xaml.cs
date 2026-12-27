@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.210 (2026-12-27) - Spalte Hinweis passt sich der Breite an
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.211 (2026-12-27) - Spalte Hinweis folgt der Breite sofort
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.210 (2026-12-27) - Spalte Hinweis passt sich der Breite an
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale, Hinweis auf fehlende Geschwindigkeit
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.206 (2026-12-27) - Hinweisfenster: Signalgeschwindigkeit im Fahrweg vor der Anzeige des Startsignals
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.205 (2026-12-27) - Hinweisfenster trennt Signal- und Streckengeschwindigkeit
@@ -254,9 +255,12 @@ namespace ZusiCLIProject.Routegraph2
     }
 
     // 8.8.7-osm.210: WPF verteilt die Breite nicht immer neu (z.B. beim Auslagern in ein Fenster); der Wechsel der Spaltenbreite erzwingt es
-    private void Liste_SizeChanged(object sender, SizeChangedEventArgs e)
+    //private void Liste_SizeChanged(object sender, SizeChangedEventArgs e) // 8.8.7-osm.211
+    // 8.8.7-osm.211: ScrollChanged, weil die Liste bei SizeChanged noch mit ihrer alten inneren Breite rechnet
+    private void Liste_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-      if (!e.WidthChanged)
+      //if (!e.WidthChanged) // 8.8.7-osm.211
+      if (e.ViewportWidthChange == 0) // 8.8.7-osm.211
         return;
       m_hinweisSpalte.Width = new DataGridLength(m_hinweisSpalte.MinWidth);
       m_hinweisSpalte.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
