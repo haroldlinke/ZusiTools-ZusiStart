@@ -860,6 +860,7 @@ namespace ZusiCLIProject.Routegraph2
     {
       if (!m_imVollbild || sender is not LayoutAnchorable a || !a.IsFloating)
         return;
+      LoeseFinderFensterVomVollbild(); // 8.8.7-osm.197: bei Alt+F4 wird das Fenster vor VollbildBeenden zerstoert
       e.Cancel = true;
       Dispatcher.BeginInvoke(new Action(VollbildBeenden));
     }

@@ -89,8 +89,21 @@ namespace ZusiCLIProject.Routegraph2
         return;
       foreach (var fenster in new[] { m_finderFenster, m_bedingungenFenster })
         if (fenster != null && !ReferenceEquals(fenster.Owner, besitzer))
+        {
           fenster.Owner = besitzer;
+          // Windows ordnet ein schon sichtbares Fenster beim Besitzerwechsel nicht neu ein
+          var handle = new System.Windows.Interop.WindowInteropHelper(fenster).Handle;
+          if (handle != IntPtr.Zero)
+            SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate); // IntPtr.Zero = HWND_TOP
+        }
     }
+
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoActivate = 0x0010;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
     // Im Vollbild das schwebende Dock-Fenster; Window.GetWindow liefert auch dann das Hauptfenster
     private Window? FinderBesitzer()
