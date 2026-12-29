@@ -1,4 +1,5 @@
-﻿// ManageReplTrainDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// ManageReplTrainDialog.xaml.cs - Version: 8.8.7-osm.223 (2026-12-29) - Originalzug beim Zugtausch immer merken (Issue 84)
+// ManageReplTrainDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -118,19 +119,22 @@ namespace ZusiStart.Dialogs
     {
       DialogResult = true;
       DataManager dm = DataManager.Instance;
-      if (DataManager.Instance.CurrentTrainItem != null)
-      {
-        DataManager.Instance.CurrentTrainItem.ReplaceTrain2(true);
-      }
-      else
-      {
-        DataManager.Instance.CurrentTrainItem = new TrainItem(DataManager.Instance.CurrentTrain);
-        DataManager.Instance.CurrentTrainItem.ReplaceTrain2(true);
-      }
-      DataManager.Instance.CurrentTrainItem.OrigZug = DataManager.Instance.CurrentTrain;
-      Zug replacetrain = new(DataManager.Instance.CurrentTrain.Parent, DataManager.Instance.CurrentTrain);
-      replacetrain.ReplaceTrain(DataManager.Instance.CurrentTrainItem.ReplaceReihung);
-      DataManager.Instance.CurrentTrain = replacetrain;
+      //if (DataManager.Instance.CurrentTrainItem != null) // 8.8.7-osm.223
+      //{ // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem.ReplaceTrain2(true); // 8.8.7-osm.223
+      //} // 8.8.7-osm.223
+      //else // 8.8.7-osm.223
+      //{ // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem = new TrainItem(DataManager.Instance.CurrentTrain); // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem.ReplaceTrain2(true); // 8.8.7-osm.223
+      //} // 8.8.7-osm.223
+      //DataManager.Instance.CurrentTrainItem.OrigZug = DataManager.Instance.CurrentTrain; // 8.8.7-osm.223
+      //Zug replacetrain = new(DataManager.Instance.CurrentTrain.Parent, DataManager.Instance.CurrentTrain); // 8.8.7-osm.223
+      //replacetrain.ReplaceTrain(DataManager.Instance.CurrentTrainItem.ReplaceReihung); // 8.8.7-osm.223
+      //DataManager.Instance.CurrentTrain = replacetrain; // 8.8.7-osm.223
+      TrainItem ti = TrainItem.FuerAuswahl(); // 8.8.7-osm.223
+      ti.ReplaceTrain2(true); // 8.8.7-osm.223
+      ti.TauschUebernehmen(ti.ReplaceReihung); // 8.8.7-osm.223
 
     }
   }

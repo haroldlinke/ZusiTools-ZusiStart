@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.198 (2026-12-27) - Vollbild: Esc wirkt sofort, Routegraph bleibt danach der gewaehlte Reiter
+﻿// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.225 (2026-12-29) - Fehler und Abbruch beim Laden: Wartefenster schliessen, bisherige Anzeige behalten (Issue 94)
+// RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.198 (2026-12-27) - Vollbild: Esc wirkt sofort, Routegraph bleibt danach der gewaehlte Reiter
 // RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.197 (2026-12-27) - Meldungstitel, Finder-Fenster beim Vollbild
 // RouteGraph2Control.xaml.cs - Version: 8.8.7-osm.195 (2026-12-26) - Fahrstrassen-Finder eingebunden (RouteGraph2Control.Finder.cs)
 // RouteGraph2Control.xaml.cs - Version: 8.8.6-osm.114 (2026-12-09) - Vollbild auch ohne Dock-Fenster (Routegraph direkt im Fenster, ZusiMeter)
@@ -186,7 +187,8 @@ namespace ZusiCLIProject.Routegraph2
           men1.Click += delegate (object sender, RoutedEventArgs e)
           {
             IEnumerable<string> dateinamen = new[] { ZusiDaten.FindeDatei(ZusiDaten.Verzeichnisse(), pfad) }; // 8.8.4-osm.65
-            LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, EigenesStreckennetz(), false, false, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65
+            //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, EigenesStreckennetz(), false, false, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65 // 8.8.7-osm.225
+            LadeStrecken(dateinamen, false, false, delegate () // 8.8.7-osm.225
             {
               SetzeTitel(dateinamen);
               AktualisiereDarstellung();
@@ -1709,9 +1711,11 @@ namespace ZusiCLIProject.Routegraph2
 
     public async void ModulOeffnen(IEnumerable<string> dateinamen)
     {
+      BusyOverlayWindow? overlay = null; // 8.8.7-osm.225
       try
       {
-        var overlay = new BusyOverlayWindow { Owner = RoutegraphHost.Current.HauptFenster }; // 8.8.6-osm.110
+        //var overlay = new BusyOverlayWindow { Owner = RoutegraphHost.Current.HauptFenster }; // 8.8.6-osm.110 // 8.8.7-osm.225
+        overlay = new BusyOverlayWindow { Owner = RoutegraphHost.Current.HauptFenster }; // 8.8.6-osm.110 // 8.8.7-osm.225
         string single = dateinamen.Single();
         string dateiname = System.IO.Path.GetFileName(single);
         m_letzterFahrplan = single; // 8.8.4-osm.9: fuer erneutes "Generate RouteGraph" merken
@@ -1729,19 +1733,49 @@ namespace ZusiCLIProject.Routegraph2
         AktualisiereDarstellung();
         //SetzeAnsichtZurueck(); // 8.8.4-osm.76
         SetzeAnsichtNachErstellen(); // 8.8.4-osm.76
-        overlay.Close();
+        //overlay.Close(); // 8.8.7-osm.225
       }
       catch (Exception ex)
       {
+        LogHelper.LogException(ex, "Routegraph fuer den Fahrplan fehlgeschlagen"); // 8.8.7-osm.225
+        overlay?.Close(); // vor der Meldung, sonst liegt das Wartefenster darueber // 8.8.7-osm.225
+        overlay = null; // 8.8.7-osm.225
         System.Windows.Forms.MessageBox.Show("Fehler beim Laden der Strecke: " + ex.Message, "Fehler");
       }
+      finally // 8.8.7-osm.225
+      { // 8.8.7-osm.225
+        overlay?.Close(); // 8.8.7-osm.225
+      } // 8.8.7-osm.225
     }
+    // Laedt Module in ein eigenes Netz; bei Abbruch oder Fehler bleibt der bisherige Routegraph (auch der ZUSI-Zwischenspeicher)
+    private bool LadeStrecken(IEnumerable<string> dateinamen, bool anfuegen, bool ordner, Action fertig) // 8.8.7-osm.225
+    { // 8.8.7-osm.225
+      var vorher = m_streckennetz; // 8.8.7-osm.225
+      bool geladen = false; // 8.8.7-osm.225
+      try // 8.8.7-osm.225
+      { // 8.8.7-osm.225
+        var netz = anfuegen ? EigenesStreckennetzFuerAnfuegen() : EigenesStreckennetz(); // 8.8.7-osm.225
+        geladen = LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, netz, anfuegen, ordner, delegate (LoadingWindow? loadingWindow) // 8.8.7-osm.225
+        { // 8.8.7-osm.225
+          fertig(); // 8.8.7-osm.225
+        }); // 8.8.7-osm.225
+      } // 8.8.7-osm.225
+      finally // 8.8.7-osm.225
+      { // 8.8.7-osm.225
+        if (!geladen) // 8.8.7-osm.225
+          m_streckennetz = vorher; // 8.8.7-osm.225
+      } // 8.8.7-osm.225
+      if (!geladen) // 8.8.7-osm.225
+        Log.Info("Routegraph: Laden abgebrochen oder fehlgeschlagen, bisherige Anzeige bleibt"); // 8.8.7-osm.225
+      return geladen; // 8.8.7-osm.225
+    } // 8.8.7-osm.225
     private void ModulOeffnen_Click(object sender, RoutedEventArgs e)
     {
       IEnumerable<string>? dateinamen = ZeigeStreckeOeffnenDialog();
       if (dateinamen == null)
         return;
-      LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, EigenesStreckennetz(), false, false, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65
+      //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, EigenesStreckennetz(), false, false, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65 // 8.8.7-osm.225
+      LadeStrecken(dateinamen, false, false, delegate () // 8.8.7-osm.225
       {
         SetzeTitel(dateinamen);
         AktualisiereDarstellung();
@@ -1754,7 +1788,8 @@ namespace ZusiCLIProject.Routegraph2
       IEnumerable<string>? dateinamen = ZeigeStreckeOeffnenDialog();
       if (dateinamen == null)
         return;
-      LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, EigenesStreckennetzFuerAnfuegen(), true, false, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65
+      //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, EigenesStreckennetzFuerAnfuegen(), true, false, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65 // 8.8.7-osm.225
+      LadeStrecken(dateinamen, true, false, delegate () // 8.8.7-osm.225
       {
         //this.Title = DefaultTitel;
         AktualisiereDarstellung();
@@ -1765,7 +1800,8 @@ namespace ZusiCLIProject.Routegraph2
       IEnumerable<string>? ordnernamen = ZeigeOrdnerOeffnenDialog();
       if (ordnernamen == null)
         return;
-      LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), ordnernamen, EigenesStreckennetz(), false, true, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65
+      //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), ordnernamen, EigenesStreckennetz(), false, true, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65 // 8.8.7-osm.225
+      LadeStrecken(ordnernamen, false, true, delegate () // 8.8.7-osm.225
       {
         SetzeTitel(ordnernamen);
         AktualisiereDarstellung();
@@ -1778,7 +1814,8 @@ namespace ZusiCLIProject.Routegraph2
       IEnumerable<string>? ordnernamen = ZeigeOrdnerOeffnenDialog();
       if (ordnernamen == null)
         return;
-      LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), ordnernamen, EigenesStreckennetzFuerAnfuegen(), true, true, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65
+      //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), ordnernamen, EigenesStreckennetzFuerAnfuegen(), true, true, delegate (LoadingWindow? loadingWindow) // 8.8.4-osm.4 // 8.8.4-osm.65 // 8.8.7-osm.225
+      LadeStrecken(ordnernamen, true, true, delegate () // 8.8.7-osm.225
       {
         //this.Title = DefaultTitel;
         AktualisiereDarstellung();
@@ -2110,10 +2147,13 @@ namespace ZusiCLIProject.Routegraph2
         return;
       m_fahrstrassenLaden = true;
       BusyOverlayWindow? overlay = null;
+      bool nochmal = false; // das Netz hat sich waehrend der Berechnung geaendert // 8.8.7-osm.225
+      var netz = m_streckennetz; // 8.8.7-osm.225
+      int version = netz.Version; // 8.8.7-osm.225
       try
       {
-        var netz = m_streckennetz;
-        int version = netz.Version;
+        //var netz = m_streckennetz; // 8.8.7-osm.225
+        //int version = netz.Version; // 8.8.7-osm.225
         m_aktiveFahrstrasse = -1;
         m_streckeScene?.VerbirgFahrstrasse();
         int fehlend = netz.Count(kv => kv.Value.Fahrstrassen == null);
@@ -2134,7 +2174,11 @@ namespace ZusiCLIProject.Routegraph2
         m_fahrstrassenStatus.Text = "Fahrstraßen werden aufgelöst ...";
         var liste = await System.Threading.Tasks.Task.Run(() => Fahrstrassen.Ermittle(netz));
         if (!ReferenceEquals(netz, m_streckennetz) || version != netz.Version)
-          return; // Netz hat sich inzwischen geaendert - der naechste Aufbau kommt mit dem Neuzeichnen
+          //return; // Netz hat sich inzwischen geaendert - der naechste Aufbau kommt mit dem Neuzeichnen // 8.8.7-osm.225
+        { // 8.8.7-osm.225
+          nochmal = true; // der Aufbau beim Neuzeichnen wurde uebersprungen, solange diese Berechnung lief // 8.8.7-osm.225
+          return; // 8.8.7-osm.225
+        } // 8.8.7-osm.225
         m_fahrstrassen = liste;
         m_fahrstrassenNetz = netz;
         m_fahrstrassenVersion = version;
@@ -2148,11 +2192,17 @@ namespace ZusiCLIProject.Routegraph2
       {
         LogHelper.LogException(ex, "Fahrstrassen ermitteln fehlgeschlagen");
         m_fahrstrassenStatus.Text = "Fehler beim Ermitteln der Fahrstraßen.";
+        nochmal = !ReferenceEquals(netz, m_streckennetz) || version != netz.Version; // 8.8.7-osm.225
       }
       finally
       {
         overlay?.Close();
         m_fahrstrassenLaden = false;
+        if (nochmal && !FinderAktiv && m_fahrstrassenPanel.Visibility == Visibility.Visible) // 8.8.7-osm.225
+        { // 8.8.7-osm.225
+          Log.Info("Routegraph: Netz waehrend der Berechnung geaendert, Fahrstrassenliste wird neu aufgebaut"); // 8.8.7-osm.225
+          AktualisiereFahrstrassenListe(); // 8.8.7-osm.225
+        } // 8.8.7-osm.225
       }
     }
 
@@ -2396,7 +2446,8 @@ namespace ZusiCLIProject.Routegraph2
         return;
       }
       Log.Info("Routegraph: Nachbarmodul laden " + zusiPfad);
-      LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), new[] { voll }, EigenesStreckennetzFuerAnfuegen(), true, false, delegate (LoadingWindow? loadingWindow)
+      //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), new[] { voll }, EigenesStreckennetzFuerAnfuegen(), true, false, delegate (LoadingWindow? loadingWindow) // 8.8.7-osm.225
+      LadeStrecken(new[] { voll }, true, false, delegate () // 8.8.7-osm.225
       {
         NeuZeichnenAnsichtBehalten();
       });

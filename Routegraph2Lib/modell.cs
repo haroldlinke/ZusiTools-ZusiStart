@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.7-osm.210 (2026-12-27) - Signalmatrix: Geschwindigkeitsvorgabe je Zeile (allein stehende Zs 3)
+﻿// modell.cs - Version: 8.8.7-osm.225 (2026-12-29) - Abbruch beim Laden laesst das Netz unveraendert (Issue 94)
+// modell.cs - Version: 8.8.7-osm.210 (2026-12-27) - Signalmatrix: Geschwindigkeitsvorgabe je Zeile (allein stehende Zs 3)
 // modell.cs - Version: 8.8.7-osm.201 (2026-12-27) - Element.Laenge
 // modell.cs - Version: 8.8.7-osm.195 (2026-12-26) - Signalmatrix, Register und Vorzugsstrang fuer den Fahrstrassen-Finder; eigenes Datenverzeichnis
 // modell.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
@@ -852,10 +853,11 @@ namespace ZusiCLIProject.Routegraph2.Modell
       // 4. Verknuepfen
       if (!anfuegen)
         netz.Clear();
+      // ab hier kein Abbruch mehr: das Netz wird ganz oder gar nicht geaendert
       foreach (var strecke in liste)
       {
-        if (fortschritt.Abbrechen())
-          return false;
+        //if (fortschritt.Abbrechen()) // 8.8.7-osm.225
+          //return false; // 8.8.7-osm.225
         netz.Add(strecke);
         System.Threading.Interlocked.Increment(ref fortschritt.Verknuepft);
       }

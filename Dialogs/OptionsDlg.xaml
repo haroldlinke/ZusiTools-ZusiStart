@@ -1,4 +1,5 @@
-﻿<!-- OptionsDlg.xaml - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken" -->
+﻿<!-- OptionsDlg.xaml - Version: 8.8.7-osm.225 (2026-12-29) - Option "Ausführliches Log für die Fehlersuche" (Issue 93) -->
+<!-- OptionsDlg.xaml - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken" -->
 <Window x:Class="ZusiStart.Dialogs.OptionsDlg"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -155,6 +156,7 @@
             <TextBox Name="TextBox_Blickwinkel" MaxLength="5" Width="30" Height="20" Margin="10,0" VerticalAlignment="Bottom"/>
           </StackPanel>
           <CheckBox x:Name="CheckBox_DecoTrain_Separate" Content="{Binding Source='Dekozüge in eigener Liste anzeigen', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom" Grid.Row="25" Grid.Column="1" Grid.ColumnSpan="4"/>
+          <CheckBox x:Name="CheckBox_LogAusfuehrlich" Content="{Binding Source='Ausführliches Log für die Fehlersuche', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom"/> <!-- 8.8.7-osm.225 -->
           <!--<CheckBox x:Name="CheckBox_DonotHideZusiStart" Content="{Binding Source='ZusiStart nicht verstecken', Converter={StaticResource Loc}}" Margin="12,6,12,0"  Grid.Row="26" Grid.Column="1" Grid.ColumnSpan="4" VerticalAlignment="Bottom" />--> <!-- 8.8.6-osm.131 -->
           <StackPanel Orientation="Horizontal" Margin="12,6,12,0"> <!-- 8.8.6-osm.131 -->
             <TextBlock Text="{Binding Source='Verhalten bei Zugfahrt:', Converter={StaticResource Loc}}" VerticalAlignment="Center"/> <!-- 8.8.6-osm.131 -->

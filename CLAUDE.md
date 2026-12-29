@@ -39,6 +39,7 @@ Projektseite: https://zusi-tools.de/zusistart.html – Quellen: https://github.c
   & $msbuild ZusiStart.csproj /restore /p:Configuration=Debug /p:Platform=x64 /m /v:minimal /nologo
   ```
 - Nach jeder Änderung bauen und Compilerfehler selbst beheben, bevor die Änderung als fertig gemeldet wird.
+- Automatische Tests für Teile ohne Oberfläche: `dotnet test Tests\ZusiStart.Tests` (Fahrwegsuche, Bedingungsdatei, Kennlichtfahrstraßen, sicheres Speichern, Temp-Fahrplan; ab 8.8.7-osm.226). Nach Änderungen an diesen Teilen laufen lassen und bei neuen Regeln ergänzen.
 - Ausprobieren in der Oberfläche kann nur Harold; dafür sagen, **was** er prüfen soll und welche Log-Zeilen interessant sind.
 - Logdateien:
   - Hauptlog: `C:\Users\Public\Documents\Zusi3\Temp\ZusiStart\ZusiStart.log` (ältere Tage: `ZusiStart.log.JJJJ-MM-TT`)

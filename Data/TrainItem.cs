@@ -1,4 +1,5 @@
-﻿// TrainItem.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// TrainItem.cs - Version: 8.8.7-osm.223 (2026-12-29) - Lok- und Zugtausch: Originalzug immer merken, Verweise beim Neuaufbau zuruecksetzen, "Abbrechen" laesst den Zug unveraendert (Issue 84)
+// TrainItem.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Microsoft.VisualBasic.Logging;
 using System;
@@ -97,8 +98,10 @@ namespace ZusiStart.Data
     public static readonly DependencyProperty IsTrainTurnedProperty = _isTrainTurnedKey.DependencyProperty;
     public bool IsTrainTurned
     {
-      get => (bool)GetValue(IsLocoInFrontProperty);
-      private set => SetValue(_isLocoInFrontKey, value);
+      //get => (bool)GetValue(IsLocoInFrontProperty); // 8.8.7-osm.223
+      //private set => SetValue(_isLocoInFrontKey, value); // 8.8.7-osm.223
+      get => (bool)GetValue(IsTrainTurnedProperty); // 8.8.7-osm.223
+      private set => SetValue(_isTrainTurnedKey, value); // 8.8.7-osm.223
     }
 
     public static readonly DependencyProperty IsSelectedProperty = DependencyProperty.Register(
@@ -148,7 +151,8 @@ namespace ZusiStart.Data
       _zug = zug;
       _abfahrtsZeit = zug.StartTime.Value.ToString("HH:mm");
       _nummer = string.IsNullOrEmpty(zug.Gattung) ? zug.Nummer : string.Format("{0} {1}", zug.Gattung, zug.Nummer);
-      OrigZug = null;
+      //OrigZug = null; // 8.8.7-osm.223
+      OrigZug = zug; // 8.8.7-osm.223
 
       //SetLocos();
       SetTrains();
@@ -173,8 +177,32 @@ namespace ZusiStart.Data
       return IsImportant;
     }
 
-    public void ReplaceLoco(Window window)
+    //public void ReplaceLoco(Window window) // 8.8.7-osm.223
+    // Rueckgabe: true, wenn der Tausch mit OK bestaetigt wurde
+    public bool ReplaceLoco(Window window) // 8.8.7-osm.223
     {
+      if (IsLocoReplaced) // 8.8.7-osm.223
+      { // 8.8.7-osm.223
+        // erneuter Tausch: wieder vom Originalzug ausgehen, sonst haeufen sich die Loks an
+        var vorher = (_zugReihung, _firstLoco, _secondLoco, _firstIsLeadingLoco, HasDoubleHeading, Loco); // 8.8.7-osm.223
+        SetLocos(); // 8.8.7-osm.223
+        bool getauscht = LokTauschen(window); // 8.8.7-osm.223
+        if (!getauscht) // 8.8.7-osm.223
+        { // 8.8.7-osm.223
+          (_zugReihung, _firstLoco, _secondLoco, _firstIsLeadingLoco, HasDoubleHeading, Loco) = vorher; // 8.8.7-osm.223
+        } // 8.8.7-osm.223
+        return getauscht; // 8.8.7-osm.223
+      } // 8.8.7-osm.223
+      return LokTauschen(window); // 8.8.7-osm.223
+    } // 8.8.7-osm.223
+
+    private bool LokTauschen(Window window) // 8.8.7-osm.223
+    { // 8.8.7-osm.223
+      if (_firstLoco == null) // 8.8.7-osm.223
+      { // 8.8.7-osm.223
+        ZusiStart.Miscellaneous.Meldung.Zeige(LocalizationManager.Translate("In diesem Zug wurde keine Lok gefunden, die getauscht werden kann.")); // 8.8.7-osm.223
+        return false; // 8.8.7-osm.223
+      } // 8.8.7-osm.223
       LocoReplacementDialog dlg = new()
       {
         Owner = window
@@ -307,15 +335,57 @@ namespace ZusiStart.Data
         IsLocoInFront = (bool)dlg.Lokrichtung.IsChecked;
         //*IsTrainTurned = (bool)dlg.Zuggedreht.IsChecked;
         IsLocoReplaced = true;
+        return true; // 8.8.7-osm.223
+      } // 8.8.7-osm.223
+      return false; // 8.8.7-osm.223
+    } // 8.8.7-osm.223
+
+    // Nach bestaetigtem Tausch: geaenderte Kopie des Originalzuges auswaehlen
+    public void TauschUebernehmen(ZugReihung reihung) // 8.8.7-osm.223
+    { // 8.8.7-osm.223
+      Zug original = OrigZug ?? Zug; // 8.8.7-osm.223
+      Zug getauscht = new(original.Parent, original); // 8.8.7-osm.223
+      getauscht.ReplaceTrain(reihung); // 8.8.7-osm.223
+      DataManager.Instance.CurrentTrain = getauscht; // 8.8.7-osm.223
+    } // 8.8.7-osm.223
+
+    // Eintrag fuer den ausgewaehlten Zug; wird angelegt, wenn es keinen gibt oder er zu einem anderen Zug gehoert
+    public static TrainItem FuerAuswahl() // 8.8.7-osm.223
+    { // 8.8.7-osm.223
+      DataManager dm = DataManager.Instance; // 8.8.7-osm.223
+      TrainItem? ti = dm.CurrentTrainItem; // 8.8.7-osm.223
+      if (ti == null || (!ti.IsLocoReplaced && !ti.IsTrainReplaced && !ReferenceEquals(ti.Zug, dm.CurrentTrain))) // 8.8.7-osm.223
+      { // 8.8.7-osm.223
+        ti = new TrainItem(dm.CurrentTrain); // 8.8.7-osm.223
+        dm.CurrentTrainItem = ti; // 8.8.7-osm.223
+      } // 8.8.7-osm.223
+      return ti; // 8.8.7-osm.223
+    } // 8.8.7-osm.223
+
+    private void OriginalAuswaehlen() // 8.8.7-osm.223
+    { // 8.8.7-osm.223
+      if (ReferenceEquals(DataManager.Instance.CurrentTrainItem, this)) // 8.8.7-osm.223
+      { // 8.8.7-osm.223
+        DataManager.Instance.CurrentTrain = OrigZug ?? Zug; // 8.8.7-osm.223
       }
     }
+
+    // vor dem Neuaufbau der Reihung: Verweise zeigen sonst in die alte Reihung
+    private void LokverweiseZuruecksetzen() // 8.8.7-osm.223
+    { // 8.8.7-osm.223
+      _firstLoco = null; // 8.8.7-osm.223
+      _secondLoco = null; // 8.8.7-osm.223
+      _firstIsLeadingLoco = false; // 8.8.7-osm.223
+    } // 8.8.7-osm.223
 
     public void UndoReplaceLoco()
     {
       SetLocos();
       IsTrainReplaced = false;
-      DataManager.Instance.CurrentTrain = DataManager.Instance.CurrentTrainItem.OrigZug;
+      //DataManager.Instance.CurrentTrain = DataManager.Instance.CurrentTrainItem.OrigZug; // 8.8.7-osm.223
       IsLocoReplaced = false;
+      IsLocoInFront = false; // 8.8.7-osm.223
+      OriginalAuswaehlen(); // 8.8.7-osm.223
     }
 
     private static void OnIsSelectedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -335,6 +405,7 @@ namespace ZusiStart.Data
     {
       try
       {
+        LokverweiseZuruecksetzen(); // 8.8.7-osm.223
         _zugReihung = new ZugReihung(Zug);
         _zugReihung.BuildTrain();
 
@@ -355,7 +426,8 @@ namespace ZusiStart.Data
           while (n != null)
           {
             fv = n.Value.GetVariante();
-            if (fv.Drivetrain != null)
+            //if (fv.Drivetrain != null) // 8.8.7-osm.223
+            if (fv?.Drivetrain != null) // 8.8.7-osm.223
             {
               if (_firstLoco == null)
               {
@@ -399,7 +471,8 @@ namespace ZusiStart.Data
     }
 
 
-    public void ReplaceTrain(Window window)
+    //public void ReplaceTrain(Window window) // 8.8.7-osm.223
+    public bool ReplaceTrain(Window window) // 8.8.7-osm.223
     {
       TrainReplacementDialog dlg = new()
       {
@@ -410,7 +483,8 @@ namespace ZusiStart.Data
       {
         FahrzeugInfoParameter fip = new()
         {
-          Parent = _firstLoco.Value.Parent,
+          //Parent = _firstLoco.Value.Parent, // 8.8.7-osm.223
+          Parent = _firstLoco?.Value.Parent, // 8.8.7-osm.223
           Zugart = dlg.Zugart,
           Bremsstellung = dlg.Bremsstellung,
           Bremshundertstel = dlg.BrHSelector == 0 ? 0 : dlg.BrH,
@@ -433,7 +507,9 @@ namespace ZusiStart.Data
         {
 
         }
+        return true; // 8.8.7-osm.223
       }
+      return false; // 8.8.7-osm.223
     }
 
     public void ReplaceTrain2(bool zuggedreht)
@@ -455,13 +531,17 @@ namespace ZusiStart.Data
       SetTrains();
       IsTrainReplaced = false;
       IsLocoReplaced = false;
-      DataManager.Instance.CurrentTrain = DataManager.Instance.CurrentTrainItem.OrigZug;
+      //DataManager.Instance.CurrentTrain = DataManager.Instance.CurrentTrainItem.OrigZug; // 8.8.7-osm.223
+      IsTrainTurned = false; // 8.8.7-osm.223
+      _replaceZugReihung = null; // 8.8.7-osm.223
+      OriginalAuswaehlen(); // 8.8.7-osm.223
     }
 
     private void SetTrains()
     {
       try
       {
+        LokverweiseZuruecksetzen(); // 8.8.7-osm.223
         _zugReihung = new ZugReihung(Zug);
         _zugReihung.BuildTrain();
 
@@ -482,7 +562,8 @@ namespace ZusiStart.Data
           while (n != null)
           {
             fv = n.Value.GetVariante();
-            if (fv.Drivetrain != null)
+            //if (fv.Drivetrain != null) // 8.8.7-osm.223
+            if (fv?.Drivetrain != null) // 8.8.7-osm.223
             {
               if (_firstLoco == null)
               {

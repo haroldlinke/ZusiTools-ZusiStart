@@ -1,4 +1,5 @@
-﻿// GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// GleisbelegungControl.xaml.cs - Version: 8.8.7-osm.224 (2026-12-29) - Doppelbelegung auch erkennen, wenn ein Zug lange im Gleis steht (Issue 89)
+// GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // GleisbelegungControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbestimmung in GleisZuordnung ausgelagert (gemeinsam mit dem Bildfahrplan)
 using log4net;
@@ -544,15 +545,25 @@ namespace ZusiStart.Controls
       {
         var list = group.OrderBy(b => b.Start).ToList();
 
-        for (int i = 0; i < list.Count - 1; i++)
+        //for (int i = 0; i < list.Count - 1; i++) // 8.8.7-osm.224
+        // mit der Belegung vergleichen, die bisher am laengsten dauert: ein Zug kann lange im Gleis stehen
+        var laengste = list[0]; // 8.8.7-osm.224
+        foreach (var block in list.Skip(1)) // 8.8.7-osm.224
         {
-          if (list[i].End > list[i + 1].Start)
+          //if (list[i].End > list[i + 1].Start) // 8.8.7-osm.224
+          if (laengste.End > block.Start) // 8.8.7-osm.224
           {
-            list[i].IsConflict = true;
-            list[i + 1].IsConflict = true;
-            list[i].ConflictPartner = list[i + 1];
-            list[i + 1].ConflictPartner = list[i];
+            //list[i].IsConflict = true; // 8.8.7-osm.224
+            //list[i + 1].IsConflict = true; // 8.8.7-osm.224
+            //list[i].ConflictPartner = list[i + 1]; // 8.8.7-osm.224
+            //list[i + 1].ConflictPartner = list[i]; // 8.8.7-osm.224
+            laengste.IsConflict = true; // 8.8.7-osm.224
+            block.IsConflict = true; // 8.8.7-osm.224
+            laengste.ConflictPartner ??= block; // 8.8.7-osm.224
+            block.ConflictPartner = laengste; // 8.8.7-osm.224
           }
+          if (block.End > laengste.End) // 8.8.7-osm.224
+            laengste = block; // 8.8.7-osm.224
         }
       }
     }

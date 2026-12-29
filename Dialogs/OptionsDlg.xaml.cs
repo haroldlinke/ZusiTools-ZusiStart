@@ -1,4 +1,6 @@
-﻿// OptionsDlg.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// OptionsDlg.xaml.cs - Version: 8.8.7-osm.225 (2026-12-29) - Option "Ausfuehrliches Log für die Fehlersuche" (Issue 93)
+// OptionsDlg.xaml.cs - Version: 8.8.7-osm.221 (2026-12-29) - Optionen sofort speichern und nicht angezeigte Werte behalten (Issue 81)
+// OptionsDlg.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // OptionsDlg.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken"
 // OptionsDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
@@ -113,6 +115,8 @@ namespace ZusiStart.Dialogs
       {
         Properties.Settings.Default.Language = (string)item.Tag;
       }
+      Properties.Settings.Default.LOG_Ausfuehrlich = CheckBox_LogAusfuehrlich.IsChecked ?? false; // 8.8.7-osm.225
+      LogVerwaltung.SetzeAusfuehrlich(Properties.Settings.Default.LOG_Ausfuehrlich); // 8.8.7-osm.225
       Properties.Settings.Default.Save();
 
       string buchfahrplanlayout_selection = "Automatisch aus TRN-Datei";
@@ -124,44 +128,77 @@ namespace ZusiStart.Dialogs
       if (programoptions)
       {
 
-        var local_options = new Options
-        {
-          Show_ZSK = true,// CheckBox_ZSK.IsChecked ?? false,
-          Show_ZDB = true, //CheckBox_ZDB.IsChecked ?? false,
-                           //Show_Bfpl = CheckBox_Bfpl.IsChecked ?? false,
-          ZSK_Url = TextBox_ZSK_URL.Text,
-          ZDB_Url = TextBox_ZDB_URL.Text,
-          Bfpl_Exe = TextBox_Bfpl_Exe.Text,
-          Start_FIS = true,//CheckBox_Start_FIS.IsChecked ?? false,
-          ZusiDisplay_Exe = TextBox_ZusiDisplay_Exe.Text,
-          ZusiDisplay_Param = TextBox_ZusiDisplay_Param.Text,
-          Start_ZusiMeter = true, //CheckBox_Start_ZusiMeter.IsChecked ?? false,
-          ZusiMeter_Exe = TextBox_ZusiMeter_Exe.Text,
-          ZusiMeter_Param = TextBox_ZusiMeter_Param.Text,
-          New_RenderEngine = CheckBox_New_RenderEngine.IsChecked ?? false,
-          Blickwinkel_value = TextBox_Blickwinkel.Text,
-          RemoteZusi = CheckBox_RemoteZusi.IsChecked ?? false,
-          RemoteZusiIP = TextBox_RemoteZusiIP.Text,
-          RemoteTrackingSupport = CheckBox_RemoteTrackingSupport.IsChecked ?? false,
-          DecoTrain_Separate = CheckBox_DecoTrain_Separate.IsChecked ?? false,
-          //DonotHideZusiStart = CheckBox_DonotHideZusiStart.IsChecked ?? false, // 8.8.6-osm.131
-          DonotHideZusiStart = ComboBox_ZugfahrtVerhalten.SelectedIndex == ZusiStart.Data.Options.ZugfahrtNurInfofenster, // 8.8.6-osm.131
-          ZugfahrtVerhalten = Math.Max(0, ComboBox_ZugfahrtVerhalten.SelectedIndex), // 8.8.6-osm.131
-          ZugfahrtLayoutDatei = TextBox_ZugfahrtLayoutDatei.Text.Trim(), // 8.8.6-osm.131
-          OptionenMigration = DataManager.Instance.options.OptionenMigration, // 8.8.6-osm.131
-          //StartOnlySelectedTrain = CheckBox_StartOnlySelectedTrain.IsChecked ?? false,
-          Show_ZusiMeter_Data = CheckBox_Show_ZusiMeter_Data.IsChecked ?? false,
-          ZusiMeter_Standard_Layoutfile = TextBox_ZusiMeter_Standard_Layoutfile.Text,
-          RO_starttime_no_decotrains = CheckBox_RO_starttime_no_decotrains.IsChecked ?? false,
-          RO_trainselectioncriteria_Stations = CheckBox_RO_trainselectioncriteria_Stations.IsChecked ?? false,
-          RO_trainselection_Streckenmodule = CheckBox_RO_trainselection_Streckenmodule.IsChecked ?? false,
-          RO_use_vorlaufzeit = CheckBox_RO_Vorlauf.IsChecked ?? false,
-          RO_vorlaufzeit = TextBox_RO_Vorlauf.Value,
-          RO_use_nachlaufzeit = CheckBox_RO_Nachlauf.IsChecked ?? false,
-          RO_nachlaufzeit = TextBox_RO_Nachlauf.Value,
-          Buchfahrplanlayout = buchfahrplanlayout_selection,
-        };
-        DataManager.Instance.options = local_options;
+        //var local_options = new Options // 8.8.7-osm.221
+        //{ // 8.8.7-osm.221
+          //Show_ZSK = true,// CheckBox_ZSK.IsChecked ?? false, // 8.8.7-osm.221
+          //Show_ZDB = true, //CheckBox_ZDB.IsChecked ?? false, // 8.8.7-osm.221
+                           ////Show_Bfpl = CheckBox_Bfpl.IsChecked ?? false, // 8.8.7-osm.221
+          //ZSK_Url = TextBox_ZSK_URL.Text, // 8.8.7-osm.221
+          //ZDB_Url = TextBox_ZDB_URL.Text, // 8.8.7-osm.221
+          //Bfpl_Exe = TextBox_Bfpl_Exe.Text, // 8.8.7-osm.221
+          //Start_FIS = true,//CheckBox_Start_FIS.IsChecked ?? false, // 8.8.7-osm.221
+          //ZusiDisplay_Exe = TextBox_ZusiDisplay_Exe.Text, // 8.8.7-osm.221
+          //ZusiDisplay_Param = TextBox_ZusiDisplay_Param.Text, // 8.8.7-osm.221
+          //Start_ZusiMeter = true, //CheckBox_Start_ZusiMeter.IsChecked ?? false, // 8.8.7-osm.221
+          //ZusiMeter_Exe = TextBox_ZusiMeter_Exe.Text, // 8.8.7-osm.221
+          //ZusiMeter_Param = TextBox_ZusiMeter_Param.Text, // 8.8.7-osm.221
+          //New_RenderEngine = CheckBox_New_RenderEngine.IsChecked ?? false, // 8.8.7-osm.221
+          //Blickwinkel_value = TextBox_Blickwinkel.Text, // 8.8.7-osm.221
+          //RemoteZusi = CheckBox_RemoteZusi.IsChecked ?? false, // 8.8.7-osm.221
+          //RemoteZusiIP = TextBox_RemoteZusiIP.Text, // 8.8.7-osm.221
+          //RemoteTrackingSupport = CheckBox_RemoteTrackingSupport.IsChecked ?? false, // 8.8.7-osm.221
+          //DecoTrain_Separate = CheckBox_DecoTrain_Separate.IsChecked ?? false, // 8.8.7-osm.221
+          ////DonotHideZusiStart = CheckBox_DonotHideZusiStart.IsChecked ?? false, // 8.8.6-osm.131 // 8.8.7-osm.221
+          //DonotHideZusiStart = ComboBox_ZugfahrtVerhalten.SelectedIndex == ZusiStart.Data.Options.ZugfahrtNurInfofenster, // 8.8.6-osm.131 // 8.8.7-osm.221
+          //ZugfahrtVerhalten = Math.Max(0, ComboBox_ZugfahrtVerhalten.SelectedIndex), // 8.8.6-osm.131 // 8.8.7-osm.221
+          //ZugfahrtLayoutDatei = TextBox_ZugfahrtLayoutDatei.Text.Trim(), // 8.8.6-osm.131 // 8.8.7-osm.221
+          //OptionenMigration = DataManager.Instance.options.OptionenMigration, // 8.8.6-osm.131 // 8.8.7-osm.221
+          ////StartOnlySelectedTrain = CheckBox_StartOnlySelectedTrain.IsChecked ?? false, // 8.8.7-osm.221
+          //Show_ZusiMeter_Data = CheckBox_Show_ZusiMeter_Data.IsChecked ?? false, // 8.8.7-osm.221
+          //ZusiMeter_Standard_Layoutfile = TextBox_ZusiMeter_Standard_Layoutfile.Text, // 8.8.7-osm.221
+          //RO_starttime_no_decotrains = CheckBox_RO_starttime_no_decotrains.IsChecked ?? false, // 8.8.7-osm.221
+          //RO_trainselectioncriteria_Stations = CheckBox_RO_trainselectioncriteria_Stations.IsChecked ?? false, // 8.8.7-osm.221
+          //RO_trainselection_Streckenmodule = CheckBox_RO_trainselection_Streckenmodule.IsChecked ?? false, // 8.8.7-osm.221
+          //RO_use_vorlaufzeit = CheckBox_RO_Vorlauf.IsChecked ?? false, // 8.8.7-osm.221
+          //RO_vorlaufzeit = TextBox_RO_Vorlauf.Value, // 8.8.7-osm.221
+          //RO_use_nachlaufzeit = CheckBox_RO_Nachlauf.IsChecked ?? false, // 8.8.7-osm.221
+          //RO_nachlaufzeit = TextBox_RO_Nachlauf.Value, // 8.8.7-osm.221
+          //Buchfahrplanlayout = buchfahrplanlayout_selection, // 8.8.7-osm.221
+        //}; // 8.8.7-osm.221
+        //DataManager.Instance.options = local_options; // 8.8.7-osm.221
+        // vorhandenes Objekt aendern: Werte, die der Dialog nicht zeigt, bleiben so erhalten
+        var opt = DataManager.Instance.options; // 8.8.7-osm.221
+        opt.Show_ZSK = true; // 8.8.7-osm.221
+        opt.Show_ZDB = true; // 8.8.7-osm.221
+        opt.ZSK_Url = TextBox_ZSK_URL.Text; // 8.8.7-osm.221
+        opt.ZDB_Url = TextBox_ZDB_URL.Text; // 8.8.7-osm.221
+        opt.Bfpl_Exe = TextBox_Bfpl_Exe.Text; // 8.8.7-osm.221
+        opt.Start_FIS = true; // 8.8.7-osm.221
+        opt.ZusiDisplay_Exe = TextBox_ZusiDisplay_Exe.Text; // 8.8.7-osm.221
+        opt.ZusiDisplay_Param = TextBox_ZusiDisplay_Param.Text; // 8.8.7-osm.221
+        opt.Start_ZusiMeter = true; // 8.8.7-osm.221
+        opt.ZusiMeter_Exe = TextBox_ZusiMeter_Exe.Text; // 8.8.7-osm.221
+        opt.ZusiMeter_Param = TextBox_ZusiMeter_Param.Text; // 8.8.7-osm.221
+        opt.New_RenderEngine = CheckBox_New_RenderEngine.IsChecked ?? false; // 8.8.7-osm.221
+        opt.Blickwinkel_value = TextBox_Blickwinkel.Text; // 8.8.7-osm.221
+        opt.RemoteZusi = CheckBox_RemoteZusi.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RemoteZusiIP = TextBox_RemoteZusiIP.Text; // 8.8.7-osm.221
+        opt.RemoteTrackingSupport = CheckBox_RemoteTrackingSupport.IsChecked ?? false; // 8.8.7-osm.221
+        opt.DecoTrain_Separate = CheckBox_DecoTrain_Separate.IsChecked ?? false; // 8.8.7-osm.221
+        opt.DonotHideZusiStart = ComboBox_ZugfahrtVerhalten.SelectedIndex == ZusiStart.Data.Options.ZugfahrtNurInfofenster; // 8.8.7-osm.221
+        opt.ZugfahrtVerhalten = Math.Max(0, ComboBox_ZugfahrtVerhalten.SelectedIndex); // 8.8.7-osm.221
+        opt.ZugfahrtLayoutDatei = TextBox_ZugfahrtLayoutDatei.Text.Trim(); // 8.8.7-osm.221
+        opt.Show_ZusiMeter_Data = CheckBox_Show_ZusiMeter_Data.IsChecked ?? false; // 8.8.7-osm.221
+        opt.ZusiMeter_Standard_Layoutfile = TextBox_ZusiMeter_Standard_Layoutfile.Text; // 8.8.7-osm.221
+        opt.RO_starttime_no_decotrains = CheckBox_RO_starttime_no_decotrains.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RO_trainselectioncriteria_Stations = CheckBox_RO_trainselectioncriteria_Stations.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RO_trainselection_Streckenmodule = CheckBox_RO_trainselection_Streckenmodule.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RO_use_vorlaufzeit = CheckBox_RO_Vorlauf.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RO_vorlaufzeit = TextBox_RO_Vorlauf.Value; // 8.8.7-osm.221
+        opt.RO_use_nachlaufzeit = CheckBox_RO_Nachlauf.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RO_nachlaufzeit = TextBox_RO_Nachlauf.Value; // 8.8.7-osm.221
+        opt.Buchfahrplanlayout = buchfahrplanlayout_selection; // 8.8.7-osm.221
+        DataManager.Instance.SaveGeneralOptions(); // sofort in die Datei, nicht erst beim Beenden // 8.8.7-osm.221
       }
       DataManager.Instance.main_window.ZSKButtonVisibility = DataManager.Instance.options.Show_ZSK ? Visibility.Visible : Visibility.Collapsed;
       DataManager.Instance.main_window.ZDBButtonVisibility = DataManager.Instance.options.Show_ZDB ? Visibility.Visible : Visibility.Collapsed;
@@ -304,6 +341,7 @@ namespace ZusiStart.Dialogs
       // Sprache im Dialog auf aktuelle Auswahl setzen
 
       CheckBox_DecoTrain_Separate.IsChecked = local_options.DecoTrain_Separate;
+      CheckBox_LogAusfuehrlich.IsChecked = Properties.Settings.Default.LOG_Ausfuehrlich; // 8.8.7-osm.225
       //CheckBox_DonotHideZusiStart.IsChecked = local_options.DonotHideZusiStart; // 8.8.6-osm.131
       ComboBox_ZugfahrtVerhalten.SelectedIndex = Math.Clamp(local_options.ZugfahrtVerhalten, 0, 3); // 8.8.6-osm.131
       TextBox_ZugfahrtLayoutDatei.Text = local_options.ZugfahrtLayoutDatei ?? ""; // 8.8.6-osm.131

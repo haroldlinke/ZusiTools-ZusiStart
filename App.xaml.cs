@@ -1,4 +1,5 @@
-﻿// App.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+﻿// App.xaml.cs - Version: 8.8.7-osm.225 (2026-12-29) - ausfuehrliches Log per Option, alte Logdateien loeschen (Issue 93)
+// App.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // App.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - schwebende Fenster: Schaltflaeche "Fensterposition" ohne Funktion ausblenden
 // App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
 // App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
@@ -191,6 +192,8 @@ namespace ZusiStart
 #else
       log4net.Config.XmlConfigurator.Configure(new FileInfo("log4net.release.config"));
 #endif
+      LogVerwaltung.SetzeAusfuehrlich(ZusiStart.Properties.Settings.Default.LOG_Ausfuehrlich); // 8.8.7-osm.225
+      int alteLogs = LogVerwaltung.LoescheAlte(Path.Combine(tmpBaseFolder, "ZusiStart")); // 8.8.7-osm.225
       _log.Info(" ");
       _log.Info(" ");
       _log.Info(" ");
@@ -204,6 +207,8 @@ namespace ZusiStart
       _log.Info("Get Dirs: ZusiVerzeichnis:" + Zusi.ZusiPath);
       _log.Info("Get Dirs: ZusiDatenVerzeichnisOffiziell: " + Zusi.DataPath[0]);
       _log.Info("Get Dirs: ZusiDatenVerzeichnis:" + Zusi.DataPath[2]);
+      if (alteLogs > 0) // 8.8.7-osm.225
+        _log.Info($"{alteLogs} Logdateien geloescht, die aelter als {LogVerwaltung.AufbewahrungTage} Tage sind"); // 8.8.7-osm.225
       _log.Debug("Debug level enabled");
       _log.Warn("Warning level enabled");
       _log.Info("Info level enabled");

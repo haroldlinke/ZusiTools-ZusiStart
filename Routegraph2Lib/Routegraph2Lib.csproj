@@ -1,4 +1,6 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.218 (2026-12-29) - 8.0.21: Fehler beim Laden der Strecken melden -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.226 (2026-12-29) - Tests duerfen auf interne Teile zugreifen -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.225 (2026-12-29) - 8.0.22: Fehler und Abbruch beim Laden, Kartenspeicher begrenzt -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.218 (2026-12-29) - 8.0.21: Fehler beim Laden der Strecken melden -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.211 (2026-12-27) - 8.0.20: Spalte Hinweis folgt der Breite sofort -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.210 (2026-12-27) - 8.0.19: Geschwindigkeit vor allein stehenden Zs 3 -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.209 (2026-12-27) - 8.0.18: Liste ohne waagerechten Rollbalken -->
@@ -47,7 +49,8 @@
     <!-- <Version>8.0.18</Version> 8.8.7-osm.209 / 8.8.7-osm.210 -->
     <!-- <Version>8.0.19</Version> 8.8.7-osm.210 / 8.8.7-osm.211 -->
     <!-- <Version>8.0.20</Version> 8.8.7-osm.211 / 8.8.7-osm.218 -->
-    <Version>8.0.21</Version> <!-- 8.8.7-osm.218 -->
+    <!-- <Version>8.0.21</Version> 8.8.7-osm.218 / 8.8.7-osm.225 -->
+    <Version>8.0.22</Version> <!-- 8.8.7-osm.225 -->
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>
@@ -57,6 +60,10 @@
     <PackageReleaseNotes>8.0.6: Fahrstrassen-Finder - alle Fahrwege ab einem Startsignal mit Vmax, Bedingungsdatei von fahrstr_gen anlegen, pruefen und speichern. 8.0.5: Menue Exportieren - sichtbarer Ausschnitt als Vektor-PDF/SVG (OSM-Karte als Bild dahinter), PNG, JPG (VektorExport). 8.0.4: Begradigung (Weg eines Zuges durch das Streckennetz, Gleise neben dem Weg) fuer das Gleisbild im Bildfahrplan. 8.0.3: Vollbild auch ohne Dock-Fenster. 8.0.2: IRoutegraphHost.BetriebsstellenMenue (Kontextmenue der Betriebsstellen abschaltbar). 8.0.1: Gleisbelegung ohne ausgewaehlten Fahrplan (LetzterFahrplan), Reiter abdocken/anklicken korrigiert. 8.0.0: aus ZusiStart 8.8.6 herausgeloest; Anbindung an die Anwendung ueber IRoutegraphHost</PackageReleaseNotes> <!-- 8.8.6-osm.177 / 8.8.7-osm.195 -->
     <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8622;CS8625;CS0168;CS0219;CS0414;CS0649;CS0169</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZusiStart.Tests" /> <!-- 8.8.7-osm.226 -->
+  </ItemGroup>
 
   <ItemGroup>
     <!-- wie in ZusiStart: WinForms nur gezielt (ColorDialog), keine globalen usings fuer Forms/Drawing -->

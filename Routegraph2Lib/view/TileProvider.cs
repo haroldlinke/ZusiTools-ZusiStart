@@ -1,4 +1,5 @@
 ﻿// TileProvider.cs
+// Version: 8.8.7-osm.225 (2026-12-29) - Kartenspeicher auf der Platte begrenzt (Issue 93)
 // Version: 8.8.4-osm.2 (2026-11-23) - Abbruch beim Zoomen ohne OperationCanceledException
 // Version: 8.8.4-osm.1 (2026-11-23) - OsmTileProvider (Download + Platten-Cache) ergaenzt, Interface nullable/cancelbar
 using System;
@@ -50,8 +51,25 @@ public sealed class OsmTileProvider : ITileProvider
   private static readonly SemaphoreSlim s_throttle = new(2);
 
   private static OsmTileProvider? s_default;
-  public static OsmTileProvider Default => s_default ??= new OsmTileProvider(DefaultUrlTemplate,
-    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZusiStart", "OsmTileCache"));
+  //public static OsmTileProvider Default => s_default ??= new OsmTileProvider(DefaultUrlTemplate, // 8.8.7-osm.225
+    //Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZusiStart", "OsmTileCache")); // 8.8.7-osm.225
+  public static OsmTileProvider Default => s_default ??= ErzeugeStandard(); // 8.8.7-osm.225
+
+  private const long PlattenCacheMax = 300L * 1024 * 1024; // 300 MB // 8.8.7-osm.225
+
+  private static OsmTileProvider ErzeugeStandard() // 8.8.7-osm.225
+  { // 8.8.7-osm.225
+    string ordner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZusiStart", "OsmTileCache"); // 8.8.7-osm.225
+    // einmal je Programmlauf im Hintergrund aufraeumen, erst nach dem Aufbau der Karte
+    _ = Task.Run(async () => // 8.8.7-osm.225
+    { // 8.8.7-osm.225
+      await Task.Delay(TimeSpan.FromSeconds(30)); // 8.8.7-osm.225
+      int anzahl = KachelCache.Begrenze(ordner, PlattenCacheMax); // 8.8.7-osm.225
+      if (anzahl > 0) // 8.8.7-osm.225
+        log4net.LogManager.GetLogger(typeof(OsmTileProvider)).Info($"Kartenspeicher begrenzt: {anzahl} alte Kacheln geloescht"); // 8.8.7-osm.225
+    }); // 8.8.7-osm.225
+    return new OsmTileProvider(DefaultUrlTemplate, ordner); // 8.8.7-osm.225
+  } // 8.8.7-osm.225
 
   private readonly string _urlTemplate;
   private readonly string _cacheDir;

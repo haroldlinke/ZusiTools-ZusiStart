@@ -1,4 +1,5 @@
-﻿// Fahrpult.cs - Version: 8.8.7-osm.186 (2026-12-21) - Laufende Fahrt erkennen (Fuehrerstandsdaten); dann erst "Simulationsende", sonst stuerzt Zusi beim Fahrplan-Neustart ab
+﻿// Fahrpult.cs - Version: 8.8.7-osm.220 (2026-12-29) - Nach gescheiterter Verbindung und nach dem Ende von Zusi Zugstart zuruecksetzen, Fehler melden, alte Verbindung schliessen (Issue 78)
+// Fahrpult.cs - Version: 8.8.7-osm.186 (2026-12-21) - Laufende Fahrt erkennen (Fuehrerstandsdaten); dann erst "Simulationsende", sonst stuerzt Zusi beim Fahrplan-Neustart ab
 // Fahrpult.cs - Version: 8.8.7-osm.185 (2026-12-21) - Lief in Zusi schon eine Fahrt: vor dem Zugstart "Fahrplan neu starten" schicken (Zusi gibt die Zugauswahl sonst nicht frei); Neuverbinden aus osm.184 zurueckgenommen
 // Fahrpult.cs - Version: 8.8.7-osm.184 (2026-12-21) - Zugstart ueber bestehende Verbindung: Verbindung erst neu aufbauen (Zusi ignoriert sonst den Startbefehl); Programmdaten immer anfordern und protokollieren
 // Fahrpult.cs - Version: 8.8.7-osm.183 (2026-12-21) - Zusi laeuft, Fahrpult getrennt: Zug merken und nach dem Verbinden starten (vorher erst beim zweiten Klick)
@@ -61,6 +62,7 @@ namespace ZusiStart.Connection
     private long _letzteFtdDatenTicks; // 8.8.7-osm.186: Zeitpunkt (Environment.TickCount64) der letzten Fuehrerstandsdaten
     private const int FahrtLaeuftSchwelleMs = 3000; // 8.8.7-osm.186: so lange nach den letzten Fuehrerstandsdaten gilt die Fahrt als laufend
     private const int WarteAufSimulationsendeMaxMs = 15000; // 8.8.7-osm.186
+    private volatile bool _beendet; // 8.8.7-osm.220
 
     //---------------------------------------------------------------------
     // 8.8.7-osm.186: Waehrend einer Fahrt schickt Zusi laufend Fuehrerstandsdaten (mindestens die Uhrzeit), im Hauptmenue nicht.
@@ -153,20 +155,46 @@ namespace ZusiStart.Connection
     {
       _log.Debug($"TryStartTrain: {startInfo}");
 
+      // vor dem Start von Zusi pruefen: Zusi kann nur Fahrplaene aus den eigenen Datenordnern starten
+      if (!onlymonitor && RelativerFahrplan(startInfo.TimetableFile) == null) // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        FahrplanNichtInZusi(startInfo.TimetableFile); // 8.8.7-osm.220
+        return StartTrainResult.InvalidTrainFile; // 8.8.7-osm.220
+      } // 8.8.7-osm.220
+
       if (zusiremote)
       {
-        _pendingTrain = startInfo;
-        _pendingStart = true;
-        StartFahrpultAsync();
+        //_pendingTrain = startInfo; // 8.8.7-osm.220
+        //_pendingStart = true; // 8.8.7-osm.220
+        //StartFahrpultAsync(); // 8.8.7-osm.220
 
-        if (onlymonitor)
+        //if (onlymonitor) // 8.8.7-osm.220
+        if (_status == 3) // 8.8.7-osm.220
         {
-          _pendingTrain = null;
+          //_pendingTrain = null; // 8.8.7-osm.220
+          _log.Debug("TryStartTrain: bestehende Verbindung zu Zusi wird weiter benutzt"); // 8.8.7-osm.220
+          DataManager.Instance.main_window.Fahrpult_Connected(this, EventArgs.Empty); // Fenster wie nach einem neuen Verbindungsaufbau // 8.8.7-osm.220
+          if (!onlymonitor) // 8.8.7-osm.220
+          { // 8.8.7-osm.220
+            StartTrain(startInfo); // 8.8.7-osm.220
+          } // 8.8.7-osm.220
           return StartTrainResult.Success;
         }
 
-        StartTrain(startInfo);
-        return StartTrainResult.Success;
+        //StartTrain(startInfo); // 8.8.7-osm.220
+        //return StartTrainResult.Success; // 8.8.7-osm.220
+        bool verbinden; // 8.8.7-osm.220
+        lock (_lock) // 8.8.7-osm.220
+        { // 8.8.7-osm.220
+          _pendingTrain = onlymonitor ? null : startInfo; // 8.8.7-osm.220
+          verbinden = !_pendingStart; // 8.8.7-osm.220
+          _pendingStart = true; // 8.8.7-osm.220
+        } // 8.8.7-osm.220
+        if (verbinden) // 8.8.7-osm.220
+        { // 8.8.7-osm.220
+          StartFahrpultAsync(); // 8.8.7-osm.220
+        } // 8.8.7-osm.220
+        return onlymonitor ? StartTrainResult.Success : StartTrainResult.Pending; // 8.8.7-osm.220
       }
       else
       {
@@ -249,6 +277,7 @@ namespace ZusiStart.Connection
     {
       if (disposing)
       {
+        _beendet = true; // 8.8.7-osm.220
         if (_fahrpult != null)
         {
           Disposable.Dispose(ref _fahrpult);
@@ -259,7 +288,12 @@ namespace ZusiStart.Connection
     //---------------------------------------------------------------------
     private async void StartFahrpultAsync()
     {
-      System.Diagnostics.Debug.Assert(_fahrpult == null, "Das Fahrpult läuft noch!");
+      //System.Diagnostics.Debug.Assert(_fahrpult == null, "Das Fahrpult läuft noch!"); // 8.8.7-osm.220
+      if (_fahrpult != null) // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        _log.Info("Alte Fahrpult-Verbindung wird vor dem neuen Verbindungsaufbau geschlossen"); // 8.8.7-osm.220
+        VerbindungSchliessenOhneMeldung(); // 8.8.7-osm.220
+      } // 8.8.7-osm.220
 
       _fahrpult = new(ParsingMode.Internal, AsmInfo.Product, AsmInfo.Version.ToString("%M.%m.%b"));
       _fahrpult.ClientConnected += Fahrpult_ClientConnected;
@@ -287,9 +321,11 @@ namespace ZusiStart.Connection
 #if DEBUG
       _fahrpult.LogSocketExceptions = true;
 #endif
+      FahrpultClient client = _fahrpult; // 8.8.7-osm.220
       await Task.Run(new Action(() =>
       {
-        if (_fahrpult != null)
+        //if (_fahrpult != null) // 8.8.7-osm.220
+        if (client != null) // 8.8.7-osm.220
         {
           try
           {
@@ -297,30 +333,85 @@ namespace ZusiStart.Connection
             {
               string remoteZusiIP = DataManager.Instance.options.RemoteZusiIP;
 
-              _fahrpult.Open(remoteZusiIP);
+              //_fahrpult.Open(remoteZusiIP); // 8.8.7-osm.220
+              client.Open(remoteZusiIP); // 8.8.7-osm.220
 
             }
             else
             {
-              _fahrpult.Open();
+              //_fahrpult.Open(); // 8.8.7-osm.220
+              client.Open(); // 8.8.7-osm.220
             }
           }
           catch (Exception ex)
           {
-            _log.Error(ex);
+            //_log.Error(ex); // 8.8.7-osm.220
+            VerbindungGescheitert(client, ex); // 8.8.7-osm.220
           }
         }
       }));
     }
 
     //---------------------------------------------------------------------
+    // Verbindung konnte nicht geoeffnet werden: Merkmarken zuruecksetzen, Hauptfenster zeigen und Grund melden
+    private void VerbindungGescheitert(FahrpultClient client, Exception ex) // 8.8.7-osm.220
+    { // 8.8.7-osm.220
+      if (_beendet || (_fahrpult != null && _fahrpult != client)) // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        _log.Debug($"Verbindungsaufbau abgebrochen: {ex.Message}"); // ZusiStart wird beendet oder es gibt schon eine neuere Verbindung // 8.8.7-osm.220
+        return; // 8.8.7-osm.220
+      } // 8.8.7-osm.220
+      VerbindungSchliessenOhneMeldung(); // 8.8.7-osm.220
+      ZugstartVerwerfen(); // 8.8.7-osm.220
+      ZusiStart.Miscellaneous.Meldung.Zeige(LocalizationManager.Translate("Die Verbindung zu Zusi konnte nicht hergestellt werden. Bitte prüfen, ob Zusi läuft und der TCP-Server in Zusi eingeschaltet ist."), ex); // 8.8.7-osm.220
+      DataManager.Instance.main_window.ZugstartGescheitert(); // 8.8.7-osm.220
+    } // 8.8.7-osm.220
+
+    //---------------------------------------------------------------------
+    private void ZugstartVerwerfen() // 8.8.7-osm.220
+    { // 8.8.7-osm.220
+      lock (_lock) // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        if (_pendingStart || _pendingTrain != null) // 8.8.7-osm.220
+        { // 8.8.7-osm.220
+          _log.Info($"offener Zugstart verworfen ({_pendingTrain?.TrainNumber})"); // 8.8.7-osm.220
+        } // 8.8.7-osm.220
+        _pendingStart = false; // 8.8.7-osm.220
+        _pendingTrain = null; // 8.8.7-osm.220
+      } // 8.8.7-osm.220
+    } // 8.8.7-osm.220
+
+    //---------------------------------------------------------------------
+    // Pfad relativ zum Zusi-Datenordner oder null, wenn der Fahrplan ausserhalb liegt
+    private static string? RelativerFahrplan(string timetableFile) // 8.8.7-osm.220
+    { // 8.8.7-osm.220
+      if (string.IsNullOrEmpty(timetableFile)) // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        return null; // 8.8.7-osm.220
+      } // 8.8.7-osm.220
+      DataPathType dpt = DataPathType.Unknown; // 8.8.7-osm.220
+      string relativ = GetRelativePathOf(timetableFile, ref dpt); // 8.8.7-osm.220
+      return string.IsNullOrEmpty(relativ) || relativ.Length == timetableFile.Length ? null : relativ; // 8.8.7-osm.220
+    } // 8.8.7-osm.220
+
+    //---------------------------------------------------------------------
+    private static void FahrplanNichtInZusi(string timetableFile) // 8.8.7-osm.220
+    { // 8.8.7-osm.220
+      ZusiStart.Miscellaneous.Meldung.Zeige(LocalizationManager.Translate("Der Zug kann nicht gestartet werden, weil der Fahrplan nicht in einem Zusi-Datenordner liegt:") + "\n" + timetableFile); // 8.8.7-osm.220
+      DataManager.Instance.main_window.ZugstartGescheitert(); // 8.8.7-osm.220
+    } // 8.8.7-osm.220
+
+    //---------------------------------------------------------------------
     private void StartTrain(TrainStartInfo startInfo)
     {
-      DataPathType dpt = DataPathType.Unknown;
-      string relativeFileName = GetRelativePathOf(startInfo.TimetableFile, ref dpt);
-      if (relativeFileName.Length == startInfo.TimetableFile.Length)
+      //DataPathType dpt = DataPathType.Unknown; // 8.8.7-osm.220
+      //string relativeFileName = GetRelativePathOf(startInfo.TimetableFile, ref dpt); // 8.8.7-osm.220
+      //if (relativeFileName.Length == startInfo.TimetableFile.Length) // 8.8.7-osm.220
+      string? relativeFileName = RelativerFahrplan(startInfo.TimetableFile); // 8.8.7-osm.220
+      if (relativeFileName == null) // 8.8.7-osm.220
       {
-        _log.Debug($"timetable file '{startInfo.TimetableFile}' is not relative to any zusi data directory");
+        //_log.Debug($"timetable file '{startInfo.TimetableFile}' is not relative to any zusi data directory"); // 8.8.7-osm.220
+        FahrplanNichtInZusi(startInfo.TimetableFile); // 8.8.7-osm.220
         return;
       }
 
@@ -527,6 +618,10 @@ namespace ZusiStart.Connection
     {
       _log.Debug("Zusi terminated");
       _fahrtGelaufen = false; // 8.8.7-osm.185
+      if (!ZusiSim.StartLaeuft) // sonst gehoert der offene Zugstart schon zum naechsten Zusi // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        ZugstartVerwerfen(); // 8.8.7-osm.220
+      } // 8.8.7-osm.220
     }
   }
 }

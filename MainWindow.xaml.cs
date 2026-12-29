@@ -1,4 +1,7 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.223 (2026-12-29) - Lok- und Zugtausch nur bei OK uebernehmen (Issue 84)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.221 (2026-12-29) - Neu laden waehrend des Ladens gesperrt; Fensterposition auf mehreren Bildschirmen und bei minimiertem Fenster (Issues 80, 82)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.220 (2026-12-29) - Nur eine Schleife fuer Fahrpultdaten, Fehler beim Zugstart melden, Fahrschule beim Schliessen trennen (Issues 78, 79, 91, 92)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.214 (2026-12-29) - "Abbrechen" bei ausgeschaltetem Zusi-TCP-Server bricht den Zugstart ab (Issue 77)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.194 (2026-12-23) - Reiter im Fenster "Information" warten beim Start auf die WebView2-Umgebung
@@ -177,7 +180,10 @@ namespace ZusiStart
     //private OverlayWindow overlay;
     private readonly ConcurrentQueue<EventArgs> _dataQueue = new ConcurrentQueue<EventArgs>();
     private readonly AutoResetEvent _dataWakeUp = new AutoResetEvent(false);
-    private readonly bool _dataCancellation = false;
+    //private readonly bool _dataCancellation = false; // 8.8.7-osm.220
+    private volatile bool _dataCancellation = false; // 8.8.7-osm.220
+    private bool _dataProcessorLaeuft = false; // 8.8.7-osm.220
+    private string _dataLetzterFehler = ""; // 8.8.7-osm.220
 
     //UTM Daten
     int _utmX = 0;
@@ -714,7 +720,8 @@ namespace ZusiStart
       CommandBindings.Add(new CommandBinding(ZusiBildFahrplanCommand, OnZusiBildFahrplan, OnCanZusiBildFahrplan));
       CommandBindings.Add(new CommandBinding(TrainStartSettingsCommand, OnTrainStartSettings));
       CommandBindings.Add(new CommandBinding(ResetViewCommand, OnResetView));
-      CommandBindings.Add(new CommandBinding(ReloadCommand, OnReload));
+      //CommandBindings.Add(new CommandBinding(ReloadCommand, OnReload)); // 8.8.7-osm.221
+      CommandBindings.Add(new CommandBinding(ReloadCommand, OnReload, (s, e) => e.CanExecute = !DataManager.Instance.DatenWerdenGeladen)); // 8.8.7-osm.221
       CommandBindings.Add(new CommandBinding(FrictionSettingsCommand, OnFrictionSettings, OnCanFrictionSettings));
       CommandBindings.Add(new CommandBinding(StartFahrschuleCommand, OnStartFahrschule, OnCanStartFahrschule));
 
@@ -967,6 +974,8 @@ namespace ZusiStart
       {
         //_miniServer?.Dispose();
         //ZusiPictureManager.Destroy();
+        _dataCancellation = true; // 8.8.7-osm.220
+        _dataWakeUp.Set(); // 8.8.7-osm.220
         DataManager.Instance.Dispose();
         _fahrpult?.Dispose();
       }
@@ -1042,11 +1051,17 @@ namespace ZusiStart
     private void LoadWindowSettings()
     {
       _log.Debug("Loading window settings");
-      this.Top = Properties.Settings.Default.WindowTop;
-      this.Left = Properties.Settings.Default.WindowLeft;
-      this.Height = Properties.Settings.Default.WindowHeight;
-      this.Width = Properties.Settings.Default.WindowWidth;
-      this.WindowState = Properties.Settings.Default.WindowState;
+      //this.Top = Properties.Settings.Default.WindowTop; // 8.8.7-osm.221
+      //this.Left = Properties.Settings.Default.WindowLeft; // 8.8.7-osm.221
+      //this.Height = Properties.Settings.Default.WindowHeight; // 8.8.7-osm.221
+      //this.Width = Properties.Settings.Default.WindowWidth; // 8.8.7-osm.221
+      //this.WindowState = Properties.Settings.Default.WindowState; // 8.8.7-osm.221
+      Rect r = InSichtbarenBereich(Properties.Settings.Default.WindowLeft, Properties.Settings.Default.WindowTop, Properties.Settings.Default.WindowWidth, Properties.Settings.Default.WindowHeight); // 8.8.7-osm.221
+      this.Top = r.Top; // 8.8.7-osm.221
+      this.Left = r.Left; // 8.8.7-osm.221
+      this.Height = r.Height; // 8.8.7-osm.221
+      this.Width = r.Width; // 8.8.7-osm.221
+      this.WindowState = Properties.Settings.Default.WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal; // nie minimiert starten // 8.8.7-osm.221
       if (Properties.Settings.Default.WidthColumnRight.Value > 0)
         RightColumn.Width = Properties.Settings.Default.WidthColumnRight;
       if (Properties.Settings.Default.WidthColumnLeft.Value > 0)
@@ -1055,17 +1070,27 @@ namespace ZusiStart
         BottomRow.Height = Properties.Settings.Default.HeightRowBottom;
       //if (Properties.Settings.Default.HeightRowTop.Value > 0)
       //  TopRow.Height = Properties.Settings.Default.HeightRowTop;
-      AdjustWindowPosition();
+      //AdjustWindowPosition(); // 8.8.7-osm.221
     }
 
     private void SaveWindowSettings()
     {
       _log.Debug("Saving window settings");
-      Properties.Settings.Default.WindowTop = this.Top;
-      Properties.Settings.Default.WindowLeft = this.Left;
-      Properties.Settings.Default.WindowHeight = this.Height;
-      Properties.Settings.Default.WindowWidth = this.Width;
-      Properties.Settings.Default.WindowState = this.WindowState;
+      //Properties.Settings.Default.WindowTop = this.Top; // 8.8.7-osm.221
+      //Properties.Settings.Default.WindowLeft = this.Left; // 8.8.7-osm.221
+      //Properties.Settings.Default.WindowHeight = this.Height; // 8.8.7-osm.221
+      //Properties.Settings.Default.WindowWidth = this.Width; // 8.8.7-osm.221
+      //Properties.Settings.Default.WindowState = this.WindowState; // 8.8.7-osm.221
+      // bei maximiertem oder minimiertem Fenster die normale Position und Groesse speichern
+      Rect r = this.WindowState == WindowState.Normal ? new Rect(this.Left, this.Top, this.ActualWidth, this.ActualHeight) : this.RestoreBounds; // 8.8.7-osm.221
+      if (!r.IsEmpty && r.Width > 0 && r.Height > 0) // 8.8.7-osm.221
+      { // 8.8.7-osm.221
+        Properties.Settings.Default.WindowTop = r.Top; // 8.8.7-osm.221
+        Properties.Settings.Default.WindowLeft = r.Left; // 8.8.7-osm.221
+        Properties.Settings.Default.WindowHeight = r.Height; // 8.8.7-osm.221
+        Properties.Settings.Default.WindowWidth = r.Width; // 8.8.7-osm.221
+      } // 8.8.7-osm.221
+      Properties.Settings.Default.WindowState = this.WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal; // 8.8.7-osm.221
       Properties.Settings.Default.WidthColumnRight = RightColumn.Width;
       Properties.Settings.Default.WidthColumnLeft = LeftColumn.Width;
       Properties.Settings.Default.HeightRowBottom = BottomRow.Height;
@@ -1073,16 +1098,37 @@ namespace ZusiStart
       Properties.Settings.Default.Save();
     }
 
-    private void AdjustWindowPosition()
-    {
-      _log.Debug("Adjusting window position to ensure it's within screen bounds");
-      if (this.Top < 0) this.Top = 0;
-      //if (this.Left < 0) this.Left = 0;
-      if (this.Top + this.Height > SystemParameters.VirtualScreenHeight)
-        this.Top = SystemParameters.VirtualScreenHeight - this.Height;
-      if (this.Left + this.Width > SystemParameters.VirtualScreenWidth)
-        this.Left = SystemParameters.VirtualScreenWidth - this.Width;
-    }
+    //private void AdjustWindowPosition() // 8.8.7-osm.221
+    //{ // 8.8.7-osm.221
+      //_log.Debug("Adjusting window position to ensure it's within screen bounds"); // 8.8.7-osm.221
+      //if (this.Top < 0) this.Top = 0; // 8.8.7-osm.221
+      ////if (this.Left < 0) this.Left = 0; // 8.8.7-osm.221
+      //if (this.Top + this.Height > SystemParameters.VirtualScreenHeight) // 8.8.7-osm.221
+        //this.Top = SystemParameters.VirtualScreenHeight - this.Height; // 8.8.7-osm.221
+      //if (this.Left + this.Width > SystemParameters.VirtualScreenWidth) // 8.8.7-osm.221
+        //this.Left = SystemParameters.VirtualScreenWidth - this.Width; // 8.8.7-osm.221
+    //} // 8.8.7-osm.221
+    // Fenster in den Bereich aller angeschlossenen Bildschirme schieben (links/oben vom Hauptbildschirm sind die Koordinaten negativ)
+    private static Rect InSichtbarenBereich(double left, double top, double width, double height) // 8.8.7-osm.221
+    { // 8.8.7-osm.221
+      const double Toleranz = 20; // Windows legt angedockte Fenster einige Pixel ueber den Rand // 8.8.7-osm.221
+      double vLeft = SystemParameters.VirtualScreenLeft, vTop = SystemParameters.VirtualScreenTop; // 8.8.7-osm.221
+      double vWidth = SystemParameters.VirtualScreenWidth, vHeight = SystemParameters.VirtualScreenHeight; // 8.8.7-osm.221
+      if (!double.IsFinite(width) || width < 200) width = 1920; // 8.8.7-osm.221
+      if (!double.IsFinite(height) || height < 200) height = 1080; // 8.8.7-osm.221
+      if (!double.IsFinite(left)) left = 0; // 8.8.7-osm.221
+      if (!double.IsFinite(top)) top = 0; // 8.8.7-osm.221
+      width = Math.Min(width, vWidth + Toleranz); // 8.8.7-osm.221
+      height = Math.Min(height, vHeight + Toleranz); // 8.8.7-osm.221
+      double neuLeft = left, neuTop = top; // 8.8.7-osm.221
+      if (neuLeft + width > vLeft + vWidth + Toleranz) neuLeft = vLeft + vWidth - width; // 8.8.7-osm.221
+      if (neuTop + height > vTop + vHeight + Toleranz) neuTop = vTop + vHeight - height; // 8.8.7-osm.221
+      if (neuLeft < vLeft - Toleranz) neuLeft = vLeft; // 8.8.7-osm.221
+      if (neuTop < vTop - Toleranz) neuTop = vTop; // 8.8.7-osm.221
+      if (neuLeft != left || neuTop != top) // 8.8.7-osm.221
+        _log.Info($"Fensterposition korrigiert: {left:F0}/{top:F0} -> {neuLeft:F0}/{neuTop:F0} (Bildschirme {vLeft:F0}/{vTop:F0}, {vWidth:F0}x{vHeight:F0})"); // 8.8.7-osm.221
+      return new Rect(neuLeft, neuTop, width, height); // 8.8.7-osm.221
+    } // 8.8.7-osm.221
 
     public double GetScreenScaleFactor(System.Windows.Window window)
     {
@@ -1150,19 +1196,22 @@ namespace ZusiStart
     {
       _log.Debug("Executing Replace Loco command");
       //DataManager.Instance.CurrentTrainItem.ReplaceLoco(this);
-      if (DataManager.Instance.CurrentTrainItem != null)
+      //if (DataManager.Instance.CurrentTrainItem != null) // 8.8.7-osm.223
+      TrainItem ti = TrainItem.FuerAuswahl(); // 8.8.7-osm.223
+      if (ti.ReplaceLoco(this)) // nur bei OK // 8.8.7-osm.223
       {
-        DataManager.Instance.CurrentTrainItem.ReplaceLoco(this);
+        //DataManager.Instance.CurrentTrainItem.ReplaceLoco(this); // 8.8.7-osm.223
+        ti.TauschUebernehmen(ti.Reihung); // 8.8.7-osm.223
       }
-      else
-      {
-        DataManager.Instance.CurrentTrainItem = new TrainItem(DataManager.Instance.CurrentTrain);
-        DataManager.Instance.CurrentTrainItem.ReplaceLoco(this);
-      }
-      DataManager.Instance.CurrentTrainItem.OrigZug = DataManager.Instance.CurrentTrain;
-      Zug replacetrain = new(DataManager.Instance.CurrentTrain.Parent, DataManager.Instance.CurrentTrain);
-      replacetrain.ReplaceTrain(DataManager.Instance.CurrentTrainItem.Reihung);
-      DataManager.Instance.CurrentTrain = replacetrain;
+      //else // 8.8.7-osm.223
+      //{ // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem = new TrainItem(DataManager.Instance.CurrentTrain); // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem.ReplaceLoco(this); // 8.8.7-osm.223
+      //} // 8.8.7-osm.223
+      //DataManager.Instance.CurrentTrainItem.OrigZug = DataManager.Instance.CurrentTrain; // 8.8.7-osm.223
+      //Zug replacetrain = new(DataManager.Instance.CurrentTrain.Parent, DataManager.Instance.CurrentTrain); // 8.8.7-osm.223
+      //replacetrain.ReplaceTrain(DataManager.Instance.CurrentTrainItem.Reihung); // 8.8.7-osm.223
+      //DataManager.Instance.CurrentTrain = replacetrain; // 8.8.7-osm.223
     }
 
     //---------------------------------------------------------------------
@@ -1454,15 +1503,18 @@ namespace ZusiStart
     private void OnReplaceTrain(object sender, ExecutedRoutedEventArgs e)
     {
       _log.Debug("Executing Replace Train command");
-      if (DataManager.Instance.CurrentTrainItem != null)
+      //if (DataManager.Instance.CurrentTrainItem != null) // 8.8.7-osm.223
+      TrainItem ti = TrainItem.FuerAuswahl(); // 8.8.7-osm.223
+      if (ti.ReplaceTrain(this)) // nur bei OK // 8.8.7-osm.223
       {
-        DataManager.Instance.CurrentTrainItem.ReplaceTrain(this);
+        //DataManager.Instance.CurrentTrainItem.ReplaceTrain(this); // 8.8.7-osm.223
+        ti.TauschUebernehmen(ti.ReplaceReihung); // 8.8.7-osm.223
       }
-      else
-      {
-        DataManager.Instance.CurrentTrainItem = new TrainItem(DataManager.Instance.CurrentTrain);
-        DataManager.Instance.CurrentTrainItem.ReplaceTrain(this);
-      }
+      //else // 8.8.7-osm.223
+      //{ // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem = new TrainItem(DataManager.Instance.CurrentTrain); // 8.8.7-osm.223
+        //DataManager.Instance.CurrentTrainItem.ReplaceTrain(this); // 8.8.7-osm.223
+      //} // 8.8.7-osm.223
     }
 
     //---------------------------------------------------------------------
@@ -2578,10 +2630,18 @@ namespace ZusiStart
       }
       catch (Exception ex)
       {
-        _log.Error(ex.ToString());
+        //_log.Error(ex.ToString()); // 8.8.7-osm.220
         ShowWindow();
+        Meldung.Zeige(LocalizationManager.Translate("Der Zug konnte nicht gestartet werden. Einzelheiten stehen in der Logdatei (Info > Logdatei öffnen)."), ex); // 8.8.7-osm.220
       }
     }
+
+    //---------------------------------------------------------------------
+    // Aufruf aus Fahrpult, auch aus Hintergrund-Threads: Hauptfenster wieder zeigen
+    public void ZugstartGescheitert() // 8.8.7-osm.220
+    { // 8.8.7-osm.220
+      Dispatcher.BeginInvoke(new Action(() => ShowWindow())); // 8.8.7-osm.220
+    } // 8.8.7-osm.220
 
     //---------------------------------------------------------------------
     private void Fahrpult_ClientConnected(object sender, ClientConnectedEventArgs e)
@@ -2701,6 +2761,10 @@ namespace ZusiStart
 
     private async void Fahrpult_DataProcessor()
     {
+      if (_dataProcessorLaeuft) // eine Schleife fuer den ganzen Programmlauf genuegt // 8.8.7-osm.220
+        return; // 8.8.7-osm.220
+      _dataProcessorLaeuft = true; // 8.8.7-osm.220
+      _log.Debug("Fahrpult_DataProcessor gestartet"); // 8.8.7-osm.220
       await System.Threading.Tasks.Task.Run((Action)(() =>
       {
         while (!_dataCancellation)
@@ -2708,11 +2772,15 @@ namespace ZusiStart
           this._dataWakeUp.WaitOne();
           if (_dataCancellation)
             break;
+          try // 8.8.7-osm.220
+          { // 8.8.7-osm.220
           this.Dispatcher.Invoke((Action)(() =>
         {
           EventArgs result;
           while (this._dataQueue.TryDequeue(out result))
           {
+            try // 8.8.7-osm.220
+            { // 8.8.7-osm.220
             bool koordinates_changed = false;
             //DataManager.Instance.zusiMeterControl.ZusiMeter_DataProcessor(result);
             FtdDataReceivedEventArgs f = result as FtdDataReceivedEventArgs;
@@ -2765,7 +2833,8 @@ namespace ZusiStart
             {
               if (DataManager.Instance.options.RemoteZusi == false)
               {
-                break;
+                //break; // 8.8.7-osm.220
+                continue; // 8.8.7-osm.220
               }
               ProgDataReceivedEventArgs pa = result as ProgDataReceivedEventArgs;
               if (pa != null)
@@ -2818,9 +2887,26 @@ namespace ZusiStart
                 }
               }
             }
+            } // 8.8.7-osm.220
+            catch (Exception ex) // 8.8.7-osm.220
+            { // 8.8.7-osm.220
+              if (ex.Message != _dataLetzterFehler) // kommt sonst mehrmals je Sekunde // 8.8.7-osm.220
+              { // 8.8.7-osm.220
+                _dataLetzterFehler = ex.Message; // 8.8.7-osm.220
+                _log.Error("Fahrpultdaten konnten nicht verarbeitet werden", ex); // 8.8.7-osm.220
+              } // 8.8.7-osm.220
+            } // 8.8.7-osm.220
           }
         }));
+          } // 8.8.7-osm.220
+          catch (Exception ex) // z. B. Oberflaeche wird gerade beendet // 8.8.7-osm.220
+          { // 8.8.7-osm.220
+            if (_dataCancellation || Dispatcher.HasShutdownStarted) // 8.8.7-osm.220
+              break; // 8.8.7-osm.220
+            _log.Error("Fahrpult_DataProcessor", ex); // 8.8.7-osm.220
+          } // 8.8.7-osm.220
         }
+        _log.Debug("Fahrpult_DataProcessor beendet"); // 8.8.7-osm.220
       }));
     }
 
@@ -2866,7 +2952,17 @@ namespace ZusiStart
     private void OnStartFahrschule(object sender, ExecutedRoutedEventArgs e)
     {
       _log.Debug("Executing Start Fahrschule command - showing Fahrschule window");
+      fahrschulWindow?.Close(); // nur ein Fahrschul-Fenster // 8.8.7-osm.220
+      Fahrschule_connected = false; // 8.8.7-osm.220
       fahrschulWindow = new FahrschulWindow { Owner = DataManager.Instance.main_window };
+      fahrschulWindow.Closed += (s, a) => // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        if (ReferenceEquals(s, fahrschulWindow)) // 8.8.7-osm.220
+        { // 8.8.7-osm.220
+          fahrschulWindow = null; // 8.8.7-osm.220
+          Fahrschule_connected = false; // 8.8.7-osm.220
+        } // 8.8.7-osm.220
+      }; // 8.8.7-osm.220
 
       fahrschulWindow.Show();
 
@@ -4114,6 +4210,11 @@ setTimeout(() => {
 
     private void OnReload(object sender, ExecutedRoutedEventArgs e)
     {
+      if (DataManager.Instance.DatenWerdenGeladen) // 8.8.7-osm.221
+      { // 8.8.7-osm.221
+        _log.Info("Neu laden nicht moeglich: Daten werden noch geladen"); // 8.8.7-osm.221
+        return; // 8.8.7-osm.221
+      } // 8.8.7-osm.221
       _log.Debug("Reloading - reloading timetable and vehicles");
       DataManager.Instance.InitializeData();
     }

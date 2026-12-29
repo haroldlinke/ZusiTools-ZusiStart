@@ -1,4 +1,5 @@
 ﻿// LoadingWindow.xaml.cs
+// Version: 8.8.7-osm.225 (2026-12-29) - Wartefenster wird immer geschlossen, Abbruch gilt nicht mehr als Erfolg (Issue 94)
 // Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // Version: 8.8.4-osm.65 (2026-11-28) - Strecken werden mit der ZusiKlassenlib2 gelesen (NetzLader, parallel) statt mit ZusiBfpl.dll
 // Version: 8.8.4-osm.16 (2026-11-25) - beide Ladefenster werden immer geschlossen (sonst beendet sich ZusiStart nicht mehr)
@@ -181,7 +182,9 @@ namespace Z8Routegraph2n
 
 		/** Oeffnet Streckendateien und fuegt sie zur Liste der offenen Strecken hinzu. */
 		// 8.8.4-osm.65: Lesen und Verknuepfen ueber NetzLader (ZusiKlassenlib2) statt ZusiBfpl.dll
-		private void OeffneStrecken(IEnumerable<string> zusiDataDirs, IEnumerable<string> dateinamen, Streckennetz streckennetz, bool anfuegen, bool ausDatenverzeichnis, System.Threading.SynchronizationContext synchronizationContext)
+		//private void OeffneStrecken(IEnumerable<string> zusiDataDirs, IEnumerable<string> dateinamen, Streckennetz streckennetz, bool anfuegen, bool ausDatenverzeichnis, System.Threading.SynchronizationContext synchronizationContext) // 8.8.7-osm.225
+		/// <returns>false bei Abbruch: das Netz ist dann unveraendert</returns>
+		private bool OeffneStrecken(IEnumerable<string> zusiDataDirs, IEnumerable<string> dateinamen, Streckennetz streckennetz, bool anfuegen, bool ausDatenverzeichnis, System.Threading.SynchronizationContext synchronizationContext) // 8.8.7-osm.225
 		{
 			m_sucheStrNum = dateinamen.Count();
 			m_sucheStrAt = DateTime.Now;
@@ -197,7 +200,8 @@ namespace Z8Routegraph2n
 			m_linkStrDone = true;
 			System.Diagnostics.Debug.WriteLine("Lesen + Linken der Strecke in {0}", m_linkStrAt.Subtract(m_sucheStrAt));
 			if (!ok)
-				return;
+				//return; // 8.8.7-osm.225
+				return false; // 8.8.7-osm.225
 
 			if (messages.Count > 0)
 				//WPF bekommt es offenbar nicht hin, die MessageBox mit Visuellen Stilen zu zeichnen...
@@ -206,6 +210,7 @@ namespace Z8Routegraph2n
 					System.Windows.Forms.MessageBox.Show((hasErrors ? "Fehler beim Laden:" : "Hinweis:") + "\r\n" + string.Join("\r\n", messages.Take(40)) + (messages.Count > 40 ? "\r\n..." : ""), hasErrors ? "Fehler beim Laden:" : "Hinweis:");
 				}, null);
 			m_linkStrAfterDialogAt = DateTime.Now;
+			return true; // 8.8.7-osm.225
 		}
 		private NetzLadeFortschritt? m_fortschritt; // 8.8.4-osm.65
 		// 8.8.4-osm.65: bisherige Fassung mit ZusiBfpl.dll (Datei.LoadAsync, FillParentBuffer, RefreshStreckenelementNachfolgerBuffer):
@@ -407,14 +412,19 @@ namespace Z8Routegraph2n
 
 			if (dateinamen != null && dateinamen.GetEnumerator().MoveNext())
 			{
-				OeffneStrecken(zusiDataDirs, dateinamen, streckennetz, anfuegen, findeSt3Rekursiv, synchronizationContext); // 8.8.4-osm.65 findeSt3Rekursiv = aus Datenverzeichnis
-				return true;
+				//OeffneStrecken(zusiDataDirs, dateinamen, streckennetz, anfuegen, findeSt3Rekursiv, synchronizationContext); // 8.8.4-osm.65 findeSt3Rekursiv = aus Datenverzeichnis // 8.8.7-osm.225
+				//return true; // 8.8.7-osm.225
+				return OeffneStrecken(zusiDataDirs, dateinamen, streckennetz, anfuegen, findeSt3Rekursiv, synchronizationContext); // 8.8.4-osm.65 findeSt3Rekursiv = aus Datenverzeichnis // 8.8.7-osm.225
 			}
 			else
 				return false;
 
 		}
 
+		private bool m_fertig = false; // Fenster darf geschlossen werden; vorher gilt das X als "Abbrechen" // 8.8.7-osm.225
+
+		/// <summary>Laedt die Dateien in das Netz. Liefert false bei Abbruch oder Fehler, das Netz ist dann nicht (vollstaendig)
+		/// geladen und beforeCloseDialog wurde nicht oder nicht bis zum Ende ausgefuehrt.</summary>
 		public static bool OeffneDateien(IEnumerable<string> zusiDataDirs, IEnumerable<string> ausgewaehlteDateien, Streckennetz streckennetz, bool anfuegen, bool findeSt3Rekursiv, Action<LoadingWindow?> beforeCloseDialog)
 		{
 			if (ausgewaehlteDateien.Count() == 0)
@@ -432,7 +442,17 @@ namespace Z8Routegraph2n
 				value.AktualisiereGui(reference);
 			});
 
-			var syncCtx = System.Threading.SynchronizationContext.Current;
+			//var syncCtx = System.Threading.SynchronizationContext.Current; // 8.8.7-osm.225
+			value.Closing += delegate (object? sender, System.ComponentModel.CancelEventArgs e) // 8.8.7-osm.225
+			{ // 8.8.7-osm.225
+				if (value.m_fertig) // 8.8.7-osm.225
+					return; // 8.8.7-osm.225
+				e.Cancel = true; // das Laden laeuft noch: abbrechen, geschlossen wird danach // 8.8.7-osm.225
+				value.m_canceling = true; // 8.8.7-osm.225
+				value.btnCancel.IsEnabled = false; // 8.8.7-osm.225
+			}; // 8.8.7-osm.225
+
+			System.Threading.SynchronizationContext syncCtx = System.Threading.SynchronizationContext.Current ?? new System.Windows.Threading.DispatcherSynchronizationContext(value.Dispatcher); // 8.8.7-osm.225
 			var loadingTask = Task.Run(delegate ()
 			{
 				success = value.OeffneDateienIntern(zusiDataDirs, ausgewaehlteDateien, streckennetz, anfuegen, findeSt3Rekursiv, syncCtx);
@@ -446,6 +466,7 @@ namespace Z8Routegraph2n
 			} // 8.8.7-osm.218
 			catch (AggregateException ex) // 8.8.7-osm.218
 			{ // 8.8.7-osm.218
+				value.m_fertig = true; // 8.8.7-osm.225
 				value.Close(); // 8.8.7-osm.218
 				reference.Close(); // 8.8.7-osm.218
 				MeldeLadefehler(ex); // 8.8.7-osm.218
@@ -455,6 +476,7 @@ namespace Z8Routegraph2n
 			{ // 8.8.7-osm.218
 				// 8.8.4-osm.16: nie angezeigte Fenster trotzdem schliessen - WPF zaehlt sie ab dem Konstruktor als offen,
 				// die Anwendung wuerde sich sonst beim Schliessen des Hauptfensters nicht beenden
+				value.m_fertig = true; // 8.8.7-osm.225
 				value.Close();
 				reference.Close();
 				if (success)
@@ -462,9 +484,10 @@ namespace Z8Routegraph2n
 				return success;
 			}
 
+			Exception? ansichtFehler = null; // 8.8.7-osm.225
 			value.AktualisiereGui(reference);
-			if (syncCtx == null)
-				throw new InvalidOperationException();
+			//if (syncCtx == null) // 8.8.7-osm.225
+				//throw new InvalidOperationException(); // 8.8.7-osm.225
 			loadingTask.ContinueWith(delegate(Task t)
 			{
 				//System.Windows.Application.Current.Dispatcher.Invoke(delegate ()
@@ -477,18 +500,50 @@ namespace Z8Routegraph2n
 					refreshingTimer.Tick += new EventHandler(delegate (object? sender, EventArgs e)
 					{
 						refreshingTimer.Stop();
-						if (success)
-							beforeCloseDialog(value);
-						value.m_refreshingTimer.Stop();
-						value.Close();
-						reference.Close(); // 8.8.4-osm.16: wurde nie geschlossen
+						//if (success) // 8.8.7-osm.225
+							//beforeCloseDialog(value); // 8.8.7-osm.225
+						//value.m_refreshingTimer.Stop(); // 8.8.7-osm.225
+						//value.Close(); // 8.8.7-osm.225
+						//reference.Close(); // 8.8.4-osm.16: wurde nie geschlossen // 8.8.7-osm.225
+						try // 8.8.7-osm.225
+						{ // 8.8.7-osm.225
+							if (success) // 8.8.7-osm.225
+								beforeCloseDialog(value); // 8.8.7-osm.225
+						} // 8.8.7-osm.225
+						catch (Exception ex) // 8.8.7-osm.225
+						{ // 8.8.7-osm.225
+							ansichtFehler = ex; // wird nach dem Schliessen gemeldet // 8.8.7-osm.225
+						} // 8.8.7-osm.225
+						finally // 8.8.7-osm.225
+						{ // 8.8.7-osm.225
+							value.m_refreshingTimer.Stop(); // 8.8.7-osm.225
+							value.m_fertig = true; // 8.8.7-osm.225
+							value.Close(); // 8.8.7-osm.225
+							reference.Close(); // 8.8.4-osm.16: wurde nie geschlossen // 8.8.7-osm.225
+						} // 8.8.7-osm.225
 					});
 					refreshingTimer.Start();
 				}, null);
 			});
 
 			value.m_refreshingTimer.Start();
-			value.ShowDialog();
+			//value.ShowDialog(); // 8.8.7-osm.225
+			try // 8.8.7-osm.225
+			{ // 8.8.7-osm.225
+				value.ShowDialog(); // 8.8.7-osm.225
+			} // 8.8.7-osm.225
+			finally // 8.8.7-osm.225
+			{ // 8.8.7-osm.225
+				value.m_refreshingTimer.Stop(); // 8.8.7-osm.225
+				value.m_fertig = true; // 8.8.7-osm.225
+				value.Close(); // 8.8.7-osm.225
+				reference.Close(); // 8.8.7-osm.225
+			} // 8.8.7-osm.225
+			if (ansichtFehler != null) // 8.8.7-osm.225
+			{ // 8.8.7-osm.225
+				MeldeLadefehler(new AggregateException(ansichtFehler)); // 8.8.7-osm.225
+				return false; // 8.8.7-osm.225
+			} // 8.8.7-osm.225
 			if (loadingTask.IsFaulted) // 8.8.7-osm.218
 			{ // 8.8.7-osm.218
 				MeldeLadefehler(loadingTask.Exception); // 8.8.7-osm.218
