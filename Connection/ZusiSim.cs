@@ -1,4 +1,5 @@
-﻿// ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
+﻿// ZusiSim.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+// ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
 using IpcCommLib;
 using log4net;
 using Sovoma;
@@ -7,6 +8,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using ZusiStart.Data; // 8.8.7-osm.218
 using ZusiStart.Miscellaneous;
 
 namespace ZusiStart.Connection
@@ -162,8 +164,23 @@ namespace ZusiStart.Connection
             if (!_pendingStart)
             {
                 _pendingStart = true;
-                _zusi.Value = await Task.Run(() => RunZusi(trainFile));
-                _pendingStart = false;
+                //_zusi.Value = await Task.Run(() => RunZusi(trainFile)); // 8.8.7-osm.218
+                //_pendingStart = false; // 8.8.7-osm.218
+                try // 8.8.7-osm.218
+                { // 8.8.7-osm.218
+                    _zusi.Value = await Task.Run(() => RunZusi(trainFile)); // 8.8.7-osm.218
+                } // 8.8.7-osm.218
+                catch (Exception ex) // 8.8.7-osm.218
+                { // 8.8.7-osm.218
+                    _zusi.Value = null; // 8.8.7-osm.218
+                    Meldung.Zeige(LocalizationManager.Translate("Zusi konnte nicht gestartet werden."), ex); // 8.8.7-osm.218
+                    Terminated?.Invoke(this, EventArgs.Empty); // Hauptfenster wieder zeigen // 8.8.7-osm.218
+                    return; // 8.8.7-osm.218
+                } // 8.8.7-osm.218
+                finally // 8.8.7-osm.218
+                { // 8.8.7-osm.218
+                    _pendingStart = false; // 8.8.7-osm.218
+                } // 8.8.7-osm.218
                 _log.Debug("Zusi has been started");
                 Started?.Invoke(this, EventArgs.Empty);
 
@@ -190,7 +207,15 @@ namespace ZusiStart.Connection
                 }
                 else // 8.8.7-osm.181
                 {
-                    await Task.Run(() => _sim.WaitFor()); // 8.8.7-osm.181
+                    //await Task.Run(() => _sim.WaitFor()); // 8.8.7-osm.181 // 8.8.7-osm.218
+                    try // 8.8.7-osm.218
+                    { // 8.8.7-osm.218
+                        await Task.Run(() => _sim.WaitFor()); // 8.8.7-osm.181 // 8.8.7-osm.218
+                    } // 8.8.7-osm.218
+                    catch (Exception ex) // 8.8.7-osm.218
+                    { // 8.8.7-osm.218
+                        _log.Error("Ende von Zusi kann nicht ueberwacht werden", ex); // IsStarted prueft dann HasExited // 8.8.7-osm.218
+                    } // 8.8.7-osm.218
                 }
             }
         }

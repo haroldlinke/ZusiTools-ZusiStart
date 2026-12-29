@@ -1,4 +1,5 @@
-﻿// LocoReplacementDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// LocoReplacementDialog.xaml.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
+// LocoReplacementDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -615,7 +616,8 @@ namespace ZusiStart.Dialogs
 
                 ReplacementLoco rl = dm.ReplacementLocos[value];
                 VehicleVariant vv = rl.SelectedVariant;
-                foreach (Indusi i in vv.Indusis)
+                //foreach (Indusi i in vv.Indusis) // 8.8.7-osm.217
+                foreach (Indusi i in vv?.Indusis ?? Enumerable.Empty<Indusi>()) // vv ist null, wenn das Fahrzeug die gespeicherte Variante nicht mehr hat // 8.8.7-osm.217
                 {
                     switch (i.ZugdatenType)
                     {
@@ -647,7 +649,8 @@ namespace ZusiStart.Dialogs
                 Zugart = Zugart.None;
                 Bremsstellung = Bremsstellung.Unknown;
                 BrHSelector = 0;
-                IsFirstLocoElectrical = vv.IsLocoElectrical;
+                //IsFirstLocoElectrical = vv.IsLocoElectrical; // 8.8.7-osm.217
+                IsFirstLocoElectrical = vv?.IsLocoElectrical == true; // 8.8.7-osm.217
             }
             else
             {
@@ -669,7 +672,8 @@ namespace ZusiStart.Dialogs
             {
                 ReplacementLoco rl = dm.ReplacementLocos[value];
                 VehicleVariant vv = rl.SelectedVariant;
-                IsSecondLocoElectrical = vv.IsLocoElectrical;
+                //IsSecondLocoElectrical = vv.IsLocoElectrical; // 8.8.7-osm.217
+                IsSecondLocoElectrical = vv?.IsLocoElectrical == true; // 8.8.7-osm.217
                 LocoPosition2aEnabled = LocoPosition1 == LocoPositionType.Leading;
             }
             else
@@ -716,22 +720,32 @@ namespace ZusiStart.Dialogs
             }
         }
 
+        // Tauschen geht nur mit einer Lok, deren Variante bekannt ist
+        private static bool LokWaehlbar(int index) // 8.8.7-osm.217
+        { // 8.8.7-osm.217
+            var loks = DataManager.Instance.ReplacementLocos; // 8.8.7-osm.217
+            return index >= 0 && index < loks.Count && loks[index].SelectedVariant != null; // 8.8.7-osm.217
+        } // 8.8.7-osm.217
+
         private void OnCanReplLoco(object sender, CanExecuteRoutedEventArgs e)
         {
             if (HasDoubleHeading)
             {
                 if (ReleaseDoubleHeading)
                 {
-                    e.CanExecute = SelectedReplLoco1 >= 0 && Traction1 == TractionType.SingleHeading;
+                    //e.CanExecute = SelectedReplLoco1 >= 0 && Traction1 == TractionType.SingleHeading; // 8.8.7-osm.217
+                    e.CanExecute = LokWaehlbar(SelectedReplLoco1) && Traction1 == TractionType.SingleHeading; // 8.8.7-osm.217
                 }
                 else
                 {
-                    e.CanExecute = SelectedReplLoco1 >= 0 && SelectedReplLoco2 >= 0;
+                    //e.CanExecute = SelectedReplLoco1 >= 0 && SelectedReplLoco2 >= 0; // 8.8.7-osm.217
+                    e.CanExecute = LokWaehlbar(SelectedReplLoco1) && LokWaehlbar(SelectedReplLoco2); // 8.8.7-osm.217
                 }
             }
             else
             {
-                e.CanExecute = SelectedReplLoco1 >= 0;
+                //e.CanExecute = SelectedReplLoco1 >= 0; // 8.8.7-osm.217
+                e.CanExecute = LokWaehlbar(SelectedReplLoco1); // 8.8.7-osm.217
             }
         }
 
@@ -746,8 +760,10 @@ namespace ZusiStart.Dialogs
             {
                 DataManager dm = DataManager.Instance;
                 ReplacementLoco rl = dm.ReplacementLocos[SelectedReplLoco1];
-                double m = rl.SelectedVariant.Mass;
-                double bw = rl.SelectedVariant.GetBrakeWeight(Bremsstellung);
+                //double m = rl.SelectedVariant.Mass; // 8.8.7-osm.217
+                //double bw = rl.SelectedVariant.GetBrakeWeight(Bremsstellung); // 8.8.7-osm.217
+                double m = rl.SelectedVariant?.Mass ?? 0; // 8.8.7-osm.217
+                double bw = rl.SelectedVariant?.GetBrakeWeight(Bremsstellung) ?? 0; // 8.8.7-osm.217
                 BrH = m > 0 ? (int)(bw * 100 / m) : 0;
             }
             else

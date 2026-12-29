@@ -1,4 +1,5 @@
-﻿// FahrschulWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
+﻿// FahrschulWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+// FahrschulWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -45,6 +46,29 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
     ZusiTcpSocket tcpSocket = null;
     public void BtnConnect_Click(object senderBtn, RoutedEventArgs eBtn)
     {
+      try // 8.8.7-osm.218
+      { // 8.8.7-osm.218
+        VerbindenOderTrennen(); // 8.8.7-osm.218
+      } // 8.8.7-osm.218
+      catch (Exception ex) // z. B. Zusi laeuft nicht, TCP-Server ausgeschaltet, Port keine Zahl // 8.8.7-osm.218
+      { // 8.8.7-osm.218
+        try // 8.8.7-osm.218
+        { // 8.8.7-osm.218
+          tcpSocket?.TcpConnection?.Close(); // 8.8.7-osm.218
+        } // 8.8.7-osm.218
+        catch (Exception ex2) // 8.8.7-osm.218
+        { // 8.8.7-osm.218
+          _log.Error("Fahrschule: Verbindung nicht geschlossen: " + ex2.Message); // 8.8.7-osm.218
+        } // 8.8.7-osm.218
+        tcpSocket = null; // 8.8.7-osm.218
+        StopZp9Observer = true; // 8.8.7-osm.218
+        btnConnect.Content = "Verbinden"; // 8.8.7-osm.218
+        ZusiStart.Miscellaneous.Meldung.Zeige("Die Fahrschule konnte keine Verbindung zu Zusi herstellen. Bitte prüfen, ob Zusi läuft, der TCP-Server eingeschaltet ist und Adresse und Port stimmen.", ex); // 8.8.7-osm.218
+      } // 8.8.7-osm.218
+    } // 8.8.7-osm.218
+
+    private void VerbindenOderTrennen() // 8.8.7-osm.218
+    { // 8.8.7-osm.218
       if (tcpSocket == null)
       {
         //string baseUri = (string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Zusi3", "ZusiVerzeichnisDemo", "");

@@ -1,4 +1,5 @@
-﻿// TrainReplacementDialog.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// TrainReplacementDialog.xaml.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
+// TrainReplacementDialog.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // TrainReplacementDialog.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.Collections.Generic;
@@ -704,7 +705,9 @@ namespace ZusiStart.Dialogs
       }
       else
       {
-        e.CanExecute = SelectedReplTrain1 >= 0;
+        //e.CanExecute = SelectedReplTrain1 >= 0; // 8.8.7-osm.217
+        var zuege = DataManager.Instance.ReplacementTrains; // 8.8.7-osm.217
+        e.CanExecute = SelectedReplTrain1 >= 0 && SelectedReplTrain1 < zuege.Count && zuege[SelectedReplTrain1].SelectedZD != null; // ohne lesbare Zugdatei kein Tausch // 8.8.7-osm.217
       }
     }
 

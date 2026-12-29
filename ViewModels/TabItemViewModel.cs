@@ -1,4 +1,5 @@
-﻿// TabItemViewModel.cs - Version: 8.8.7-osm.194 (2026-12-23) - sprachunabhaengige Id der Reiter (Speichern im Fenster-Layout)
+﻿// TabItemViewModel.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+// TabItemViewModel.cs - Version: 8.8.7-osm.194 (2026-12-23) - sprachunabhaengige Id der Reiter (Speichern im Fenster-Layout)
 // TabItemViewModel.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using GMap.NET;
 using GMap.NET.WindowsPresentation;
@@ -26,6 +27,7 @@ namespace ZusiStart.ViewModels
 
   public class TabViewModel : INotifyPropertyChanged
   {
+    private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(TabViewModel)); // 8.8.7-osm.218
     public string Title { get; set; }
     public string? Id { get; set; } // sprachunabhaengiger Name fuer die Layoutdatei // 8.8.7-osm.194
     public string? Tooltip { get; set; }
@@ -131,7 +133,22 @@ namespace ZusiStart.ViewModels
             DataPathType dpt = DataPathType.Unknown;
             string copyfile = Zusi.GetAbsolutePathOf(urlitem, ref dpt);
             string targetFile = Path.Combine(pdfsPath, Path.GetFileName(urlitem));
-            File.Copy(copyfile, targetFile, true);
+            //File.Copy(copyfile, targetFile, true); // 8.8.7-osm.218
+            if (!File.Exists(copyfile)) // 8.8.7-osm.218
+            { // 8.8.7-osm.218
+              if (urlitem == urllist[0]) // 8.8.7-osm.218
+                throw new FileNotFoundException(LocalizationManager.Translate("Die Datei wurde nicht gefunden:") + "\n" + copyfile); // 8.8.7-osm.218
+              _log.Error("PDF-Datei nicht gefunden: " + copyfile); // 8.8.7-osm.218
+              continue; // 8.8.7-osm.218
+            } // 8.8.7-osm.218
+            try // 8.8.7-osm.218
+            { // 8.8.7-osm.218
+              File.Copy(copyfile, targetFile, true); // 8.8.7-osm.218
+            } // 8.8.7-osm.218
+            catch (IOException ex) when (File.Exists(targetFile)) // 8.8.7-osm.218
+            { // 8.8.7-osm.218
+              _log.Error($"PDF-Datei {targetFile} ist in Benutzung, vorhandene Kopie wird angezeigt: {ex.Message}"); // 8.8.7-osm.218
+            } // 8.8.7-osm.218
           }
           string mainurl = urllist[0];
 

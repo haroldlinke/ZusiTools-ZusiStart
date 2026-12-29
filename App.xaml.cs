@@ -1,4 +1,5 @@
-﻿// App.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - schwebende Fenster: Schaltflaeche "Fensterposition" ohne Funktion ausblenden
+﻿// App.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+// App.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - schwebende Fenster: Schaltflaeche "Fensterposition" ohne Funktion ausblenden
 // App.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
 // App.xaml.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: ZusiStart als Anwendung fuer den Routegraphen anmelden
 // App.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -139,8 +140,43 @@ namespace ZusiStart
           _log.Error("Fokus-Weg beschreiben fehlgeschlagen: " + ex); // 8.8.5-osm.93
         } // 8.8.5-osm.93
         e.Handled = true; // 8.8.5-osm.93
+        return; // 8.8.7-osm.218
       } // 8.8.5-osm.93
+      UnerwarteterFehler(e); // 8.8.7-osm.218
     } // 8.8.5-osm.93
+
+    // true, sobald das Hauptfenster geladen ist; Fehler beim Programmstart beenden ZusiStart weiterhin
+    public static bool StartAbgeschlossen { get; set; } // 8.8.7-osm.218
+    private bool _fehlerfensterOffen; // 8.8.7-osm.218
+    private bool _beendenNachFehler; // 8.8.7-osm.218
+
+    // Fehler, die keine Funktion selbst abfaengt: Anwender fragen, statt ZusiStart ohne Speichern zu beenden
+    private void UnerwarteterFehler(System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e) // 8.8.7-osm.218
+    { // 8.8.7-osm.218
+      if (!StartAbgeschlossen || _beendenNachFehler) // 8.8.7-osm.218
+        return; // wie bisher: CurrentDomain_UnhandledException // 8.8.7-osm.218
+      _log.Error("Unerwarteter Fehler: " + e.Exception); // 8.8.7-osm.218
+      e.Handled = true; // 8.8.7-osm.218
+      if (_fehlerfensterOffen) // 8.8.7-osm.218
+        return; // Folgefehler, waehrend die Frage offen ist: nur ins Log // 8.8.7-osm.218
+
+      _fehlerfensterOffen = true; // 8.8.7-osm.218
+      try // 8.8.7-osm.218
+      { // 8.8.7-osm.218
+        string text = LocalizationManager.Translate("In ZusiStart ist ein unerwarteter Fehler aufgetreten.") + "\n\n" + e.Exception.Message + "\n\n" // 8.8.7-osm.218
+          + LocalizationManager.Translate("Möchten Sie weiterarbeiten? Bei \"Nein\" speichert ZusiStart die Einstellungen und beendet sich."); // 8.8.7-osm.218
+        if (MessageBox.Show(text, "ZusiStart", MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.Yes) == MessageBoxResult.Yes) // 8.8.7-osm.218
+          return; // 8.8.7-osm.218
+        _log.Info("ZusiStart wird nach einem unerwarteten Fehler beendet"); // 8.8.7-osm.218
+        _beendenNachFehler = true; // 8.8.7-osm.218
+        MainWindow?.Close(); // speichert Optionen, Layout und Favoriten // 8.8.7-osm.218
+        Shutdown(); // 8.8.7-osm.218
+      } // 8.8.7-osm.218
+      finally // 8.8.7-osm.218
+      { // 8.8.7-osm.218
+        _fehlerfensterOffen = false; // 8.8.7-osm.218
+      } // 8.8.7-osm.218
+    } // 8.8.7-osm.218
 
     protected override void OnStartup(StartupEventArgs e)
     {

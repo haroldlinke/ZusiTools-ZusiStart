@@ -1,4 +1,5 @@
-﻿using System;
+﻿// GleisbelegungSettingsWindow.xaml.cs - Version: 8.8.7-osm.215 (2026-12-29) - Einstellungen, Layout und Farben sicher speichern, beschaedigte Dateien aus der Sicherung lesen (Issue 75)
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,6 +16,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using ZusiStart.Controls;
 using ZusiStart.Data;
+using ZusiStart.Miscellaneous; // 8.8.7-osm.215
 using static ZusiStart.Controls.GleisbelegungControl;
 
 namespace ZusiStart.Gleisbelegung
@@ -47,8 +49,9 @@ namespace ZusiStart.Gleisbelegung
 
       try
       {
-        string json = File.ReadAllText(FilePath);
-        var loaded = JsonSerializer.Deserialize<TrainTypeColorConfig>(json);
+        //string json = File.ReadAllText(FilePath); // 8.8.7-osm.215
+        //var loaded = JsonSerializer.Deserialize<TrainTypeColorConfig>(json); // 8.8.7-osm.215
+        SichereDatei.Lies(FilePath, "Farben der Zuggattungen", pfad => JsonSerializer.Deserialize<TrainTypeColorConfig>(File.ReadAllText(pfad)), out TrainTypeColorConfig? loaded); // 8.8.7-osm.215
         return loaded ?? new TrainTypeColorConfig();
       }
       catch
@@ -59,7 +62,8 @@ namespace ZusiStart.Gleisbelegung
     public static void Save(TrainTypeColorConfig config)
     {
       string json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
-      File.WriteAllText(FilePath, json);
+      //File.WriteAllText(FilePath, json); // 8.8.7-osm.215
+      SichereDatei.SchreibeText(FilePath, json); // 8.8.7-osm.215
     }
   }
 
@@ -75,8 +79,9 @@ namespace ZusiStart.Gleisbelegung
 
       try
       {
-        var json = File.ReadAllText(FilePath);
-        var loaded = JsonSerializer.Deserialize<GleisbelegungColors>(json);
+        //var json = File.ReadAllText(FilePath); // 8.8.7-osm.215
+        //var loaded = JsonSerializer.Deserialize<GleisbelegungColors>(json); // 8.8.7-osm.215
+        SichereDatei.Lies(FilePath, "Farben der Gleisbelegung", pfad => JsonSerializer.Deserialize<GleisbelegungColors>(File.ReadAllText(pfad)), out GleisbelegungColors? loaded); // 8.8.7-osm.215
 
         // Fallback für fehlende Werte
         return loaded ?? new GleisbelegungColors();
@@ -91,7 +96,8 @@ namespace ZusiStart.Gleisbelegung
     public static void Save(GleisbelegungColors colors)
     {
       string json = JsonSerializer.Serialize(colors, new JsonSerializerOptions { WriteIndented = true });
-      File.WriteAllText(FilePath, json);
+      //File.WriteAllText(FilePath, json); // 8.8.7-osm.215
+      SichereDatei.SchreibeText(FilePath, json); // 8.8.7-osm.215
     }
   }
 

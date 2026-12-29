@@ -1,4 +1,7 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.194 (2026-12-23) - aktiven Reiter im Fenster "Information" im Layout speichern und wiederherstellen
+﻿// DataManager.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
+// DataManager.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
+// DataManager.cs - Version: 8.8.7-osm.215 (2026-12-29) - Einstellungen, Layout und Farben sicher speichern, beschaedigte Dateien aus der Sicherung lesen (Issue 75)
+// DataManager.cs - Version: 8.8.7-osm.194 (2026-12-23) - aktiven Reiter im Fenster "Information" im Layout speichern und wiederherstellen
 // DataManager.cs - Version: 8.8.7-osm.192 (2026-12-23) - automatisch ausgeblendete Fenster beim Laden eines Layouts und mit "Alle Fenster oeffnen" wieder andocken
 // DataManager.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml, AvalonDockLayout_A.xml wird nicht mehr veraendert; eigene Layouts ohne zusaetzliche Fenster laden
 // DataManager.cs - Version: 8.8.7-osm.189 (2026-12-22) - Programmstart: im gespeicherten Fenster-Layout geschlossene Fenster bleiben geschlossen
@@ -1124,10 +1127,15 @@ namespace ZusiStart.Data
     private bool _ersatzlokGeladen;          // true, sobald die Datei gelesen und die Liste gefuellt ist
     private bool _ersatzlokSpeichernNachLaden; // Speichern wurde angefordert, bevor das Lesen fertig war
 
+    // Eintraege, deren Fahrzeugdatei gerade fehlt (z. B. Addon nicht installiert): nicht angezeigt, aber unveraendert mitgespeichert
+    private readonly List<XElement> _fehlendeErsatzloks = new(); // 8.8.7-osm.217
+    private readonly List<XElement> _fehlendeErsatzzuege = new(); // 8.8.7-osm.217
+
     private async void LiesErsatzloksImHintergrund()
     {
       _log.Debug("LiesErsatzloksImHintergrund: start, _locosPath='" + _locosPath + "'");
       //var gelesen = new List<ReplacementLoco>(); // 8.8.5-osm.96
+      var fehlend = new List<XElement>(); // 8.8.7-osm.217
       var gelesen = new List<ReplacementLoco.Vorab>(); // 8.8.5-osm.96: nur Daten - ReplacementLoco ist ein DependencyObject und gehoert dem Thread, der es anlegt
       try
       {
@@ -1147,11 +1155,14 @@ namespace ZusiStart.Data
               }
               catch (ReplacementLocoException ex)
               {
-                _log.Warn(ex.Message);
+                //_log.Warn(ex.Message); // 8.8.7-osm.217
+                _log.Info(ex.Message + " Der Eintrag bleibt gespeichert."); // 8.8.7-osm.217
+                fehlend.Add(x); // 8.8.7-osm.217
               }
               catch (Exception ex)
               {
                 _log.Error(ex.ToString());
+                fehlend.Add(x); // 8.8.7-osm.217
               }
             }
           };
@@ -1171,13 +1182,19 @@ namespace ZusiStart.Data
       { // 8.8.5-osm.96
         try // 8.8.5-osm.96
         { // 8.8.5-osm.96
-          _replacementLocos.Insert(pos++, new ReplacementLoco(vorab)); // 8.8.5-osm.96: Objekt im UI-Thread anlegen
+          //_replacementLocos.Insert(pos++, new ReplacementLoco(vorab)); // 8.8.5-osm.96: Objekt im UI-Thread anlegen // 8.8.7-osm.217
+          var lok = new ReplacementLoco(vorab); // 8.8.5-osm.96: Objekt im UI-Thread anlegen // 8.8.7-osm.217
+          _replacementLocos.Insert(pos++, lok); // 8.8.7-osm.217: pos nur bei Erfolg weiterzaehlen
         } // 8.8.5-osm.96
         catch (Exception ex) // 8.8.5-osm.96
         { // 8.8.5-osm.96
           _log.Error(ex.ToString()); // 8.8.5-osm.96
+          if (vorab.Quelle != null) // 8.8.7-osm.217
+            fehlend.Add(vorab.Quelle); // 8.8.7-osm.217
         } // 8.8.5-osm.96
       } // 8.8.5-osm.96
+      _fehlendeErsatzloks.Clear(); // 8.8.7-osm.217
+      _fehlendeErsatzloks.AddRange(fehlend); // 8.8.7-osm.217
       _ersatzlokGeladen = true;
       _log.Debug($"LiesErsatzloksImHintergrund: {gelesen.Count} Ersatzloks gelesen");
 
@@ -1201,7 +1218,15 @@ namespace ZusiStart.Data
       _log.Debug("SaveReplacementLocos called with _locosPath='" + _locosPath + "'");
       ReplacementLocoFile file = new(_locosPath);
       file.SaveDocument += File_SaveDocument;
-      file.Save();
+      //file.Save(); // 8.8.7-osm.217
+      try // 8.8.7-osm.217
+      { // 8.8.7-osm.217
+        file.Save(); // 8.8.7-osm.217
+      } // 8.8.7-osm.217
+      catch (Exception ex) // 8.8.7-osm.217
+      { // 8.8.7-osm.217
+        Meldung.Zeige(LocalizationManager.Translate("Die Ersatzloks konnten nicht gespeichert werden."), ex); // 8.8.7-osm.217
+      } // 8.8.7-osm.217
 
       UpdateContextMenu();
     }
@@ -1222,7 +1247,15 @@ namespace ZusiStart.Data
       _log.Debug("SaveReplacementTrains called with _trainsPath='" + _trainsPath + "'");
       ReplacementTrainFile file = new(_trainsPath);
       file.SaveDocument += File_SaveDocument_Train;
-      file.Save();
+      //file.Save(); // 8.8.7-osm.217
+      try // 8.8.7-osm.217
+      { // 8.8.7-osm.217
+        file.Save(); // 8.8.7-osm.217
+      } // 8.8.7-osm.217
+      catch (Exception ex) // 8.8.7-osm.217
+      { // 8.8.7-osm.217
+        Meldung.Zeige(LocalizationManager.Translate("Die Ersatzzüge konnten nicht gespeichert werden."), ex); // 8.8.7-osm.217
+      } // 8.8.7-osm.217
 
       UpdateContextMenu();
     }
@@ -1368,13 +1401,22 @@ namespace ZusiStart.Data
     private void File_SaveDocument(object sender, SaveLocoFileEventArgs e)
     {
       _log.Debug("File_SaveDocument called with " + _replacementLocos.Count + " replacement locos to save");
-      _replacementLocos.ForEach(l => l.Save(e.Writer));
+      //_replacementLocos.ForEach(l => l.Save(e.Writer)); // 8.8.7-osm.217
+      foreach (ReplacementLoco l in _replacementLocos) // 8.8.7-osm.217
+      { // 8.8.7-osm.217
+        if (string.IsNullOrEmpty(l.VehicleFile)) // 8.8.7-osm.217
+          _log.Error($"Ersatzlok '{l.Name}' hat keine Fahrzeugdatei und wird nicht gespeichert"); // 8.8.7-osm.217
+        else // 8.8.7-osm.217
+          l.Save(e.Writer); // 8.8.7-osm.217
+      } // 8.8.7-osm.217
+      _fehlendeErsatzloks.ForEach(x => x.WriteTo(e.Writer)); // 8.8.7-osm.217
     }
 
     //---------------------------------------------------------------------
     private void File_ParseDocument_Train(object sender, ReadTrainFileEventArgs e)
     {
       _log.Debug("File_ParseDocument_Train called");
+      _fehlendeErsatzzuege.Clear(); // 8.8.7-osm.217
       foreach (XElement x in e.Trains.Elements("train"))
       {
         try
@@ -1383,11 +1425,14 @@ namespace ZusiStart.Data
         }
         catch (ReplacementTrainException ex)
         {
-          _log.Warn(ex.Message);
+          //_log.Warn(ex.Message); // 8.8.7-osm.217
+          _log.Info(ex.Message + " Der Eintrag bleibt gespeichert."); // 8.8.7-osm.217
+          _fehlendeErsatzzuege.Add(x); // 8.8.7-osm.217
         }
         catch (Exception ex)
         {
           _log.Error(ex.ToString());
+          _fehlendeErsatzzuege.Add(x); // 8.8.7-osm.217
         }
       }
     }
@@ -1396,7 +1441,15 @@ namespace ZusiStart.Data
     private void File_SaveDocument_Train(object sender, SaveTrainFileEventArgs e)
     {
       _log.Debug("File_SaveDocument_Train called with " + _replacementTrains.Count + " replacement trains to save");
-      _replacementTrains.ForEach(t => t.Save(e.Writer));
+      //_replacementTrains.ForEach(t => t.Save(e.Writer)); // 8.8.7-osm.217
+      foreach (ReplacementTrain t in _replacementTrains) // 8.8.7-osm.217
+      { // 8.8.7-osm.217
+        if (string.IsNullOrEmpty(t.VehicleTFile)) // 8.8.7-osm.217
+          _log.Error($"Ersatzzug '{t.Name}' hat keine Zugdatei und wird nicht gespeichert"); // 8.8.7-osm.217
+        else // 8.8.7-osm.217
+          t.Save(e.Writer); // 8.8.7-osm.217
+      } // 8.8.7-osm.217
+      _fehlendeErsatzzuege.ForEach(x => x.WriteTo(e.Writer)); // 8.8.7-osm.217
     }
 
 
@@ -1505,6 +1558,7 @@ namespace ZusiStart.Data
       _allTimeTables.Clear();
       _allTrains.Clear();
       _allTimeTableTrains.Clear();
+      _recentTrains.NeuLaden(); // 8.8.7-osm.216
       _allVariants.Clear();
       _allVehicles.Clear();
 
@@ -1602,8 +1656,13 @@ namespace ZusiStart.Data
       string filename = LayoutDateiPfad(layouttype); // 8.8.7-osm.190
 
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
-      serializer.Serialize(filename);
-      InformationReiterSpeichern(filename); // 8.8.7-osm.194
+      //serializer.Serialize(filename); // 8.8.7-osm.215
+      //InformationReiterSpeichern(filename); // 8.8.7-osm.194 // 8.8.7-osm.215
+      SichereDatei.Schreibe(filename, tmp => // 8.8.7-osm.215
+      { // 8.8.7-osm.215
+        serializer.Serialize(tmp); // 8.8.7-osm.215
+        InformationReiterSpeichern(tmp); // 8.8.7-osm.215
+      }); // 8.8.7-osm.215
     }
 
     // Aktiver Reiter im Fenster "Information" (FPL-Docu, Streckenkarte, ...): steht als zusaetzliches Attribut am Wurzelelement
@@ -1687,8 +1746,13 @@ namespace ZusiStart.Data
     public void LayoutSpeichernUnter(string filename) // 8.8.6-osm.131
     { // 8.8.6-osm.131
       var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.6-osm.131
-      serializer.Serialize(filename); // 8.8.6-osm.131
-      InformationReiterSpeichern(filename); // 8.8.7-osm.194
+      //serializer.Serialize(filename); // 8.8.6-osm.131 // 8.8.7-osm.215
+      //InformationReiterSpeichern(filename); // 8.8.7-osm.194 // 8.8.7-osm.215
+      SichereDatei.Schreibe(filename, tmp => // 8.8.7-osm.215
+      { // 8.8.7-osm.215
+        serializer.Serialize(tmp); // 8.8.7-osm.215
+        InformationReiterSpeichern(tmp); // 8.8.7-osm.215
+      }, sicherung: false); // 8.8.7-osm.215
       _log.Info("Fenster-Layout gespeichert unter " + filename); // 8.8.6-osm.131
       AktuellesLayoutSpeichern(); // 8.8.6-osm.131
     } // 8.8.6-osm.131
@@ -2000,10 +2064,23 @@ namespace ZusiStart.Data
 
         if (System.IO.File.Exists(filename))
         {
-          var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager);
-          serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116
-          DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190
-          serializer.Deserialize(filename);
+          //var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.7-osm.215
+          //serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116 // 8.8.7-osm.215
+          //DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190 // 8.8.7-osm.215
+          //serializer.Deserialize(filename); // 8.8.7-osm.215
+          bool gelesen = SichereDatei.Lies(filename, LocalizationManager.Translate("Fenster-Layout"), pfad => // 8.8.7-osm.215
+          { // 8.8.7-osm.215
+            var serializer = new XmlLayoutSerializer(DataManager.Instance.main_window.DockManager); // 8.8.7-osm.215
+            serializer.UnresolvedContentHandling = AvalonDock.Core.UnresolvedContentHandling.Hide; // wie AvalonDock 4 // 8.8.6-osm.116 // 8.8.7-osm.215
+            DoppelteFensterUeberspringen(serializer); // 8.8.7-osm.190 // 8.8.7-osm.215
+            serializer.Deserialize(pfad); // 8.8.7-osm.215
+            return true; // 8.8.7-osm.215
+          }, out _); // 8.8.7-osm.215
+          if (!gelesen) // 8.8.7-osm.215
+          { // 8.8.7-osm.215
+            LoadDockStandardLayout(layouttype == AktuellesLayout ? "Std_A" : "Std_" + layouttype); // 8.8.7-osm.215
+            return; // 8.8.7-osm.215
+          } // 8.8.7-osm.215
           HintergrundFensterAndocken(); // 8.8.7-osm.192
           FavoritenTitelSetzen(); // 8.8.5-osm.97
           ZusiMeterReiterSicherstellen(); // 8.8.6-osm.103
@@ -2183,8 +2260,10 @@ namespace ZusiStart.Data
 
       if (System.IO.File.Exists(OptionsFilePath))
       {
-        var json = System.IO.File.ReadAllText(OptionsFilePath);
-        options = JsonSerializer.Deserialize<Options>(json);
+        //var json = System.IO.File.ReadAllText(OptionsFilePath); // 8.8.7-osm.215
+        //options = JsonSerializer.Deserialize<Options>(json); // 8.8.7-osm.215
+        SichereDatei.Lies(OptionsFilePath, LocalizationManager.Translate("Optionen"), pfad => JsonSerializer.Deserialize<Options>(System.IO.File.ReadAllText(pfad)), out Options? gelesen); // 8.8.7-osm.215
+        options = gelesen; // 8.8.7-osm.215
         if (options == null)
         {
           options = new Options();
@@ -2247,8 +2326,17 @@ namespace ZusiStart.Data
         options.IsFreightTrainsAllowed = IsFreightTrainsAllowed;
         options.IsPersonTrainsAllowed = IsPersonTrainsAllowed;
 
-        var json = JsonSerializer.Serialize(options);
-        System.IO.File.WriteAllText(OptionsFilePath, json);
+        //var json = JsonSerializer.Serialize(options); // 8.8.7-osm.215
+        //System.IO.File.WriteAllText(OptionsFilePath, json); // 8.8.7-osm.215
+        try // 8.8.7-osm.215
+        { // 8.8.7-osm.215
+          var json = JsonSerializer.Serialize(options); // 8.8.7-osm.215
+          SichereDatei.SchreibeText(OptionsFilePath, json); // 8.8.7-osm.215
+        } // 8.8.7-osm.215
+        catch (Exception ex) // 8.8.7-osm.215
+        { // 8.8.7-osm.215
+          Meldung.Zeige(LocalizationManager.Translate("Die Optionen konnten nicht gespeichert werden."), ex); // 8.8.7-osm.215
+        } // 8.8.7-osm.215
       }
     }
 
@@ -3556,6 +3644,7 @@ Keine Erklärungen außerhalb des JSON.
           //      i=2 load all other timetables
           if (i == 1 && favorite_timetables.Count == 0)
           {
+            _recentTrains.LoadFromFile(_allTrains, _allTimeTables); // 8.8.7-osm.216
             continue;
           }
           // 8.8.4-osm.43: bisher ein ThreadPool-Auftrag pro Zug mit Dispatcher.Invoke fuer den Fortschritt
@@ -3682,6 +3771,10 @@ Keine Erklärungen außerhalb des JSON.
             //  main_window.UpdateLayout();
             //  main_window.NotifyCanExecuteChanged(); // Notify that the CanExecute state has changed
             //});
+          } // 8.8.7-osm.216
+          else // 8.8.7-osm.216
+          { // 8.8.7-osm.216
+            _recentTrains.NichtGefundeneNachtragen(_allTrains, _allTimeTables); // 8.8.7-osm.216
           }
 
           result = RebuildFilter();
@@ -3727,6 +3820,7 @@ Keine Erklärungen außerhalb des JSON.
       {
         fortschritt.Stop(); // 8.8.4-osm.43
         _zuegeGesamt = 0;
+        _recentTrains.LadenAbschliessen(); // nur noetig, wenn das Laden der Zuege abgebrochen ist // 8.8.7-osm.216
       }
       ZuegeGeladen?.Invoke(this, EventArgs.Empty); // 8.8.4-osm.80
 
@@ -4028,8 +4122,10 @@ Keine Erklärungen außerhalb des JSON.
       {
         if (System.IO.File.Exists(ExcludedFoldersFilePath))
         {
-          string json = System.IO.File.ReadAllText(ExcludedFoldersFilePath);
-          List<string> loaded = JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+          //string json = System.IO.File.ReadAllText(ExcludedFoldersFilePath); // 8.8.7-osm.215
+          //List<string> loaded = JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>(); // 8.8.7-osm.215
+          SichereDatei.Lies(ExcludedFoldersFilePath, LocalizationManager.Translate("Ausgeschlossene Ordner"), pfad => JsonSerializer.Deserialize<List<string>>(System.IO.File.ReadAllText(pfad)), out List<string>? gelesen); // 8.8.7-osm.215
+          List<string> loaded = gelesen ?? new List<string>(); // 8.8.7-osm.215
           foreach (string folder in loaded)
           {
             if (!ExcludedFolders.Contains(folder))
@@ -4070,7 +4166,8 @@ Keine Erklärungen außerhalb des JSON.
         }
 
         string json = JsonSerializer.Serialize(ExcludedFolders.ToList(), new JsonSerializerOptions { WriteIndented = true });
-        System.IO.File.WriteAllText(ExcludedFoldersFilePath, json);
+        //System.IO.File.WriteAllText(ExcludedFoldersFilePath, json); // 8.8.7-osm.215
+        SichereDatei.SchreibeText(ExcludedFoldersFilePath, json); // 8.8.7-osm.215
       }
       catch (Exception ex)
       {

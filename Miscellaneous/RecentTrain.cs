@@ -1,4 +1,5 @@
 ﻿#define WITH_TIMETABLE
+// RecentTrain.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
 // RecentTrain.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: OnPropertyChanged private (sealed)
 // RecentTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // RecentTrain.cs - Version: 8.8.4-osm.22 (2026-11-25) - Favoriten-Gruppen (Eigenschaft Gruppe, gespeichert als <gruppe>)
@@ -144,6 +145,14 @@ namespace ZusiStart.Miscellaneous
       writer.WriteString(s);
       writer.WriteEndElement();
 
+      // Zugnummer: unterscheidet Zuege, die gemeinsam in der Fahrplandatei stehen (aeltere Versionen ignorieren das Element)
+      if (!string.IsNullOrEmpty(_train.Nummer)) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        writer.WriteStartElement("nummer"); // 8.8.7-osm.216
+        writer.WriteString(_train.Nummer); // 8.8.7-osm.216
+        writer.WriteEndElement(); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
+
       // comment
       writer.WriteStartElement("comment");
       s = Comment;
@@ -171,6 +180,10 @@ namespace ZusiStart.Miscellaneous
     private static readonly ILog _log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
     private string _path;
     private bool _dirty;
+    // Eintraege der Datei, deren Zug gerade nicht gefunden wird: nicht angezeigt, aber unveraendert mitgespeichert
+    private List<XElement> _nichtGefunden = new(); // 8.8.7-osm.216
+    private bool _geladen;             // true, sobald die Datei gelesen ist - vorher darf nicht gespeichert werden // 8.8.7-osm.216
+    private bool _speichernNachLaden;  // Speichern wurde angefordert, bevor das Lesen fertig war // 8.8.7-osm.216
 
     //public static readonly string FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZusiStart", "recenttrains.dat");
     public static readonly string FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataManager.localfoldername, "recenttrains.dat");
@@ -217,6 +230,7 @@ namespace ZusiStart.Miscellaneous
     public new void Clear()
     {
       base.Clear();
+      _nichtGefunden.Clear(); // 8.8.7-osm.216
       _dirty = true;
     }
 
@@ -252,18 +266,172 @@ namespace ZusiStart.Miscellaneous
     {
       _path = path;
 
-      if (File.Exists(path))
+      //if (File.Exists(path)) // 8.8.7-osm.216
+      List<RecentTrain> gefunden = new(); // 8.8.7-osm.216
+      List<XElement> fehlend = new(); // 8.8.7-osm.216
+      XElement? wurzel = LiesDatei(path); // 8.8.7-osm.216
+      if (wurzel != null) // 8.8.7-osm.216
+        Zuordnen(wurzel.Elements("recenttrain"), trains, timeTables, gefunden, fehlend); // 8.8.7-osm.216
+      Application.Current.Dispatcher.Invoke(() => Uebernehmen(gefunden, fehlend)); // 8.8.7-osm.216
+      if (fehlend.Count > 0) // 8.8.7-osm.216
+        _log.Info($"Favoriten: {gefunden.Count} gefunden, {fehlend.Count} (noch) nicht gefunden - sie bleiben gespeichert"); // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    //---------------------------------------------------------------------
+    // vor "Fahrplaene neu laden": Liste leeren, sie wird aus der Datei neu gefuellt (sonst stehen alle Favoriten doppelt darin)
+    public void NeuLaden() // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      if (!_geladen) // 8.8.7-osm.216
+        return; // erster Ladevorgang: schon hinzugefuegte Favoriten behalten // 8.8.7-osm.216
+      _geladen = false; // 8.8.7-osm.216
+      base.Clear(); // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    //---------------------------------------------------------------------
+    // nach dem Laden aller Zuege: Favoriten suchen, die in der ersten Phase gefehlt haben (z. B. umbenannter Fahrplan)
+    public void NichtGefundeneNachtragen(IEnumerable<Zug> trains, IEnumerable<TimeTable> timeTables) // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      if (_nichtGefunden.Count == 0) // 8.8.7-osm.216
+        return; // 8.8.7-osm.216
+      List<RecentTrain> gefunden = new(); // 8.8.7-osm.216
+      List<XElement> fehlend = new(); // 8.8.7-osm.216
+      Zuordnen(_nichtGefunden.ToList(), trains, timeTables, gefunden, fehlend); // 8.8.7-osm.216
+      Application.Current.Dispatcher.Invoke(() => Uebernehmen(gefunden, fehlend)); // 8.8.7-osm.216
+      foreach (XElement x in fehlend) // 8.8.7-osm.216
+        _log.Info("Favorit nicht gefunden, bleibt gespeichert: " + x.Element("train")?.Value); // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    //---------------------------------------------------------------------
+    // Laden abgebrochen oder Programmende vor dem Ende des Ladens: angeforderte Aenderungen trotzdem speichern, ohne Eintraege zu verlieren
+    public void LadenAbschliessen() // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      if (!_geladen) // 8.8.7-osm.216
+        LoadFromFile(FileName, Array.Empty<Zug>(), Array.Empty<TimeTable>()); // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    //---------------------------------------------------------------------
+    private static XElement? LiesDatei(string path) // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      SichereDatei.Lies(path, LocalizationManager.Translate("Favoriten"), pfad => XDocument.Load(pfad).Root, out XElement? wurzel); // 8.8.7-osm.216
+      return wurzel; // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    //---------------------------------------------------------------------
+    private static string DateiVon(Zug zug) // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      DataPathType dpt = DataPathType.Unknown; // 8.8.7-osm.216
+      return Zusi.GetRelativePathOf(zug.GetDocument().Filename, ref dpt); // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    private static bool GleicherZug(Zug a, Zug b) // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      return a.Nummer == b.Nummer && string.Equals(DateiVon(a), DateiVon(b), StringComparison.OrdinalIgnoreCase); // 8.8.7-osm.216
+    } // 8.8.7-osm.216
+
+    //---------------------------------------------------------------------
+    // sucht zu jedem Eintrag der Datei den geladenen Zug; laeuft im Hintergrund-Thread
+    private static void Zuordnen(IEnumerable<XElement> eintraege, IEnumerable<Zug> trains, IEnumerable<TimeTable> timeTables, List<RecentTrain> gefunden, List<XElement> fehlend) // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      List<XElement> liste = eintraege.ToList(); // 8.8.7-osm.216
+      var gesucht = new HashSet<string>(liste.Select(x => x.Element("train")?.Value ?? ""), StringComparer.OrdinalIgnoreCase); // 8.8.7-osm.216
+      var zuege = new Dictionary<string, List<Zug>>(StringComparer.OrdinalIgnoreCase); // 8.8.7-osm.216
+      foreach (Zug t in trains) // 8.8.7-osm.216
       {
-        using FileStream fs = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        //using FileStream fs = new(path, FileMode.Open, FileAccess.Read, FileShare.Read); // 8.8.7-osm.216
+        string datei; // 8.8.7-osm.216
         try
         {
-          using XmlReader reader = XmlReader.Create(fs);
-          XDocument doc = XDocument.Load(reader);
-          LoadDocument(doc.Root, trains, timeTables);
+          //using XmlReader reader = XmlReader.Create(fs); // 8.8.7-osm.216
+          //XDocument doc = XDocument.Load(reader); // 8.8.7-osm.216
+          //LoadDocument(doc.Root, trains, timeTables); // 8.8.7-osm.216
+          datei = DateiVon(t); // 8.8.7-osm.216
         }
-        catch { }
+        //catch { } // 8.8.7-osm.216
+        catch (Exception ex) // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          _log.Debug("Favoriten: Zug ohne Datei uebersprungen: " + ex.Message); // 8.8.7-osm.216
+          continue; // 8.8.7-osm.216
+        } // 8.8.7-osm.216
+        if (datei == null || !gesucht.Contains(datei)) // 8.8.7-osm.216
+          continue; // 8.8.7-osm.216
+        if (!zuege.TryGetValue(datei, out List<Zug>? gleicheDatei)) // 8.8.7-osm.216
+          zuege[datei] = gleicheDatei = new List<Zug>(); // 8.8.7-osm.216
+        gleicheDatei.Add(t); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
+
+      List<TimeTable> fahrplaene = timeTables.ToList(); // 8.8.7-osm.216
+      foreach (XElement xr in liste) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        try // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          Zug? z = null; // 8.8.7-osm.216
+          if (zuege.TryGetValue(xr.Element("train")?.Value ?? "", out List<Zug>? kandidaten)) // 8.8.7-osm.216
+          { // 8.8.7-osm.216
+            string? nummer = xr.Element("nummer")?.Value; // 8.8.7-osm.216
+            z = (nummer != null ? kandidaten.FirstOrDefault(k => k.Nummer == nummer) : null) // 8.8.7-osm.216
+              ?? (nummer == null || kandidaten.Count == 1 ? kandidaten[0] : null); // 8.8.7-osm.216
+          } // 8.8.7-osm.216
+          if (z == null) // 8.8.7-osm.216
+          { // 8.8.7-osm.216
+            fehlend.Add(xr); // 8.8.7-osm.216
+            continue; // 8.8.7-osm.216
+          } // 8.8.7-osm.216
+          TimeTable? timeTable = fahrplaene.FirstOrDefault(tt => tt.ID == z.BelongsToTimeTable); // 8.8.7-osm.216
+          ZusiDocumentBase? doc = timeTable?.GetDocument(); // 8.8.7-osm.216
+          string? timeTableName = doc != null ? Path.GetFileNameWithoutExtension(doc.Filename) : xr.Element("timetable")?.Value; // 8.8.7-osm.216
+          gefunden.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1), xr.Element("comment")?.Value, xr.Element("gruppe")?.Value ?? "")); // 8.8.7-osm.216
+        } // 8.8.7-osm.216
+        catch (Exception ex) // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          _log.Error("Favorit nicht lesbar, bleibt gespeichert: " + ex); // 8.8.7-osm.216
+          fehlend.Add(xr); // 8.8.7-osm.216
+        } // 8.8.7-osm.216
       }
     }
+
+    //---------------------------------------------------------------------
+    // traegt die gefundenen Favoriten ein (UI-Thread)
+    private void Uebernehmen(List<RecentTrain> gefunden, List<XElement> fehlend) // 8.8.7-osm.216
+    { // 8.8.7-osm.216
+      var ausDatei = new HashSet<RecentTrain>(); // 8.8.7-osm.216
+      foreach (RecentTrain neu in gefunden) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        int index = -1; // 8.8.7-osm.216
+        for (int i = 0; i < Count && index < 0; i++) // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          if (GleicherZug(Items[i].Train, neu.Train)) // 8.8.7-osm.216
+            index = i; // 8.8.7-osm.216
+        } // 8.8.7-osm.216
+        if (index < 0) // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          base.Add(neu); // 8.8.7-osm.216
+        } // 8.8.7-osm.216
+        else if (ausDatei.Contains(Items[index])) // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          // doppelt in der Datei (Folge des frueheren Fehlers beim Neuladen) - nur behalten, wenn sich die Angaben unterscheiden
+          if ((Items[index].Comment ?? "") == (neu.Comment ?? "") && Items[index].Gruppe == neu.Gruppe) // 8.8.7-osm.216
+            continue; // 8.8.7-osm.216
+          base.Add(neu); // 8.8.7-osm.216
+        } // 8.8.7-osm.216
+        else // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          // waehrend des Ladens hinzugefuegt: Eintrag aus der Datei verwenden, neue Angaben behalten
+          if (!string.IsNullOrEmpty(Items[index].Comment)) // 8.8.7-osm.216
+            neu.Comment = Items[index].Comment; // 8.8.7-osm.216
+          if (!string.IsNullOrEmpty(Items[index].Gruppe)) // 8.8.7-osm.216
+            neu.Gruppe = Items[index].Gruppe; // 8.8.7-osm.216
+          this[index] = neu; // 8.8.7-osm.216
+        } // 8.8.7-osm.216
+        ausDatei.Add(neu); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
+      _nichtGefunden = fehlend; // 8.8.7-osm.216
+      _geladen = true; // 8.8.7-osm.216
+      if (_speichernNachLaden) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        _speichernNachLaden = false; // 8.8.7-osm.216
+        Save(); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
+    } // 8.8.7-osm.216
 
     //---------------------------------------------------------------------
     public List<string> LoadTimeTableListFromFile()
@@ -274,14 +442,16 @@ namespace ZusiStart.Miscellaneous
 
       if (File.Exists(_path))
       {
-        using FileStream fs = new(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        //using FileStream fs = new(_path, FileMode.Open, FileAccess.Read, FileShare.Read); // 8.8.7-osm.216
         try
         {
-          using XmlReader reader = XmlReader.Create(fs);
-          XDocument doc = XDocument.Load(reader);
+          //using XmlReader reader = XmlReader.Create(fs); // 8.8.7-osm.216
+          //XDocument doc = XDocument.Load(reader); // 8.8.7-osm.216
+          XElement? wurzel = LiesDatei(_path); // 8.8.7-osm.216
 
           
-          foreach (XElement xr in doc.Root.Elements("recenttrain"))
+          //foreach (XElement xr in doc.Root.Elements("recenttrain")) // 8.8.7-osm.216
+          foreach (XElement xr in wurzel?.Elements("recenttrain") ?? Enumerable.Empty<XElement>()) // 8.8.7-osm.216
           {
             if (xr.Element("timetable") != null)
             {
@@ -294,7 +464,11 @@ namespace ZusiStart.Miscellaneous
           //tmp.Sort((x, y) => x.Used > y.Used ? -1 : (x.Used < y.Used ? 1 : 0));
           //tmp.ForEach(i => base.Add(i));
         }
-        catch { }
+        //catch { } // 8.8.7-osm.216
+        catch (Exception ex) // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          _log.Error("LoadTimeTableListFromFile: " + ex); // 8.8.7-osm.216
+        } // 8.8.7-osm.216
       }
       return tmp;
     }
@@ -302,7 +476,15 @@ namespace ZusiStart.Miscellaneous
     //---------------------------------------------------------------------
     public void Save()
     {
-      if (true)
+      //if (true) // 8.8.7-osm.216
+      // nicht speichern, solange die Datei noch nicht gelesen ist - sonst fehlen die Favoriten aus der Datei
+      if (!_geladen) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        _log.Debug("Favoriten werden noch geladen - Speichern danach"); // 8.8.7-osm.216
+        _speichernNachLaden = true; // 8.8.7-osm.216
+        return; // 8.8.7-osm.216
+      } // 8.8.7-osm.216
+      try // 8.8.7-osm.216
       {
         XmlWriterSettings xmlWriterSettings = new()
         {
@@ -310,13 +492,24 @@ namespace ZusiStart.Miscellaneous
           OmitXmlDeclaration = false,
         };
 
-        EnsureDirectory();
+        //EnsureDirectory(); // 8.8.7-osm.216
 
-        using XmlWriter writer = XmlWriter.Create(_path, xmlWriterSettings);
-        writer.WriteStartDocument(true);
-        SaveDocument(writer);
-        writer.WriteEndDocument();
+        //using XmlWriter writer = XmlWriter.Create(_path, xmlWriterSettings); // 8.8.7-osm.216
+        //writer.WriteStartDocument(true); // 8.8.7-osm.216
+        //SaveDocument(writer); // 8.8.7-osm.216
+        //writer.WriteEndDocument(); // 8.8.7-osm.216
+        SichereDatei.Schreibe(_path, tmp => // 8.8.7-osm.216
+        { // 8.8.7-osm.216
+          using XmlWriter writer = XmlWriter.Create(tmp, xmlWriterSettings); // 8.8.7-osm.216
+          writer.WriteStartDocument(true); // 8.8.7-osm.216
+          SaveDocument(writer); // 8.8.7-osm.216
+          writer.WriteEndDocument(); // 8.8.7-osm.216
+        }); // 8.8.7-osm.216
       }
+      catch (Exception ex) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        Meldung.Zeige(LocalizationManager.Translate("Die Favoriten konnten nicht gespeichert werden."), ex); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
     }
 
     //---------------------------------------------------------------------
@@ -327,54 +520,56 @@ namespace ZusiStart.Miscellaneous
     }
 
     //---------------------------------------------------------------------
-    private void EnsureDirectory()
-    {
-      string dir = Path.GetDirectoryName(_path);
-      if (!Directory.Exists(dir))
-      {
-        Directory.CreateDirectory(dir);
-      }
-    }
+    //private void EnsureDirectory() // 8.8.7-osm.216
+    //{ // 8.8.7-osm.216
+      //string dir = Path.GetDirectoryName(_path); // 8.8.7-osm.216
+      //if (!Directory.Exists(dir)) // 8.8.7-osm.216
+      //{ // 8.8.7-osm.216
+        //Directory.CreateDirectory(dir); // 8.8.7-osm.216
+      //} // 8.8.7-osm.216
+    //} // 8.8.7-osm.216
+    // EnsureDirectory: erledigt SichereDatei.Schreibe
 
     //---------------------------------------------------------------------
-    private void LoadDocument(XElement e, IEnumerable<Zug> trains, IEnumerable<TimeTable> timeTables)
-    {
-      List<RecentTrain> tmp = new();
-      foreach (XElement xr in e.Elements("recenttrain"))
-      {
-        string trainFile = xr.Element("train").Value;
-        Zug z = trains.FirstOrDefault(t =>
-        {
-          DataPathType dpt = DataPathType.Unknown;
-          string s = Zusi.GetRelativePathOf(t.GetDocument().Filename, ref dpt);
-          return s == trainFile; // dpt != DataPathType.Unknown;
-        });
-        //string trainFile = xr.Element("train").Value;
-        //Zug z = trains.FirstOrDefault(t =>
-        //{
-        //  DataPathType dpt = DataPathType.Unknown;
-        //  string s = Zusi.GetAbsolutePathOf(t.GetDocument().Filename, ref dpt);
-        //  return dpt != DataPathType.Unknown;
-        //});
-        if (z != null)
-        {
-          TimeTable timeTable = timeTables.FirstOrDefault(tt => tt.ID == z.BelongsToTimeTable);
-          ZusiDocumentBase doc = timeTable?.GetDocument();
-          string timeTableName = doc != null ? Path.GetFileNameWithoutExtension(doc.Filename) : null;
-          string? comment = xr.Element("comment")?.Value;
-          string gruppe = xr.Element("gruppe")?.Value ?? ""; // 8.8.4-osm.22
-          Application.Current.Dispatcher.Invoke(() =>
-          {
-            // Code to modify your ObservableCollection
-            //base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1),comment)); // 8.8.4-osm.22
-            base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1), comment, gruppe)); // 8.8.4-osm.22: gruppe
-          });
-          //base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1)));
-        }
-      }
-      tmp.Sort((x, y) => x.Used > y.Used ? -1 : (x.Used < y.Used ? 1 : 0));
-      tmp.ForEach(i => base.Add(i));
-    }
+    //private void LoadDocument(XElement e, IEnumerable<Zug> trains, IEnumerable<TimeTable> timeTables) // 8.8.7-osm.216
+    //{ // 8.8.7-osm.216
+      //List<RecentTrain> tmp = new(); // 8.8.7-osm.216
+      //foreach (XElement xr in e.Elements("recenttrain")) // 8.8.7-osm.216
+      //{ // 8.8.7-osm.216
+        //string trainFile = xr.Element("train").Value; // 8.8.7-osm.216
+        //Zug z = trains.FirstOrDefault(t => // 8.8.7-osm.216
+        //{ // 8.8.7-osm.216
+          //DataPathType dpt = DataPathType.Unknown; // 8.8.7-osm.216
+          //string s = Zusi.GetRelativePathOf(t.GetDocument().Filename, ref dpt); // 8.8.7-osm.216
+          //return s == trainFile; // dpt != DataPathType.Unknown; // 8.8.7-osm.216
+        //}); // 8.8.7-osm.216
+        ////string trainFile = xr.Element("train").Value; // 8.8.7-osm.216
+        ////Zug z = trains.FirstOrDefault(t => // 8.8.7-osm.216
+        ////{ // 8.8.7-osm.216
+        ////  DataPathType dpt = DataPathType.Unknown; // 8.8.7-osm.216
+        ////  string s = Zusi.GetAbsolutePathOf(t.GetDocument().Filename, ref dpt); // 8.8.7-osm.216
+        ////  return dpt != DataPathType.Unknown; // 8.8.7-osm.216
+        ////}); // 8.8.7-osm.216
+        //if (z != null) // 8.8.7-osm.216
+        //{ // 8.8.7-osm.216
+          //TimeTable timeTable = timeTables.FirstOrDefault(tt => tt.ID == z.BelongsToTimeTable); // 8.8.7-osm.216
+          //ZusiDocumentBase doc = timeTable?.GetDocument(); // 8.8.7-osm.216
+          //string timeTableName = doc != null ? Path.GetFileNameWithoutExtension(doc.Filename) : null; // 8.8.7-osm.216
+          //string? comment = xr.Element("comment")?.Value; // 8.8.7-osm.216
+          //string gruppe = xr.Element("gruppe")?.Value ?? ""; // 8.8.4-osm.22 // 8.8.7-osm.216
+          //Application.Current.Dispatcher.Invoke(() => // 8.8.7-osm.216
+          //{ // 8.8.7-osm.216
+            //// Code to modify your ObservableCollection // 8.8.7-osm.216
+            ////base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1),comment)); // 8.8.4-osm.22 // 8.8.7-osm.216
+            //base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1), comment, gruppe)); // 8.8.4-osm.22: gruppe // 8.8.7-osm.216
+          //}); // 8.8.7-osm.216
+          ////base.Add(new RecentTrain(z, timeTableName, xr.GetAttrValue("used", 1))); // 8.8.7-osm.216
+        //} // 8.8.7-osm.216
+      //} // 8.8.7-osm.216
+      //tmp.Sort((x, y) => x.Used > y.Used ? -1 : (x.Used < y.Used ? 1 : 0)); // 8.8.7-osm.216
+      //tmp.ForEach(i => base.Add(i)); // 8.8.7-osm.216
+    //} // 8.8.7-osm.216
+    // LoadDocument: ersetzt durch Zuordnen/Uebernehmen
 
     //---------------------------------------------------------------------
     private void SaveDocument(XmlWriter writer)
@@ -384,6 +579,10 @@ namespace ZusiStart.Miscellaneous
       {
         item.Save(writer);
       }
+      foreach (XElement x in _nichtGefunden) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        x.WriteTo(writer); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
       writer.WriteEndElement();
     }
   }

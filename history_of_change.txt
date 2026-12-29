@@ -1,4 +1,19 @@
 ﻿
+8.8.7.218 - 29.12.2026
+Hinweise:
+- Einstellungen, Fenster-Layout, Favoriten, Ersatzloks und Ersatzzüge werden jetzt mit einer Sicherung des vorigen Stands gespeichert. Ist eine dieser Dateien beschädigt, verwendet ZusiStart die Sicherung und weist darauf hin.
+
+Korrekturen:
+- Favoriten:
+  - Favoriten, deren Fahrplan gerade nicht gefunden wird (z. B. umbenannt oder nicht installiert), bleiben gespeichert und erscheinen wieder, sobald der Fahrplan da ist.
+  - Nach "Fahrpläne neu laden" stehen die Favoriten nicht mehr doppelt in der Liste.
+  - Beim Löschen verschwindet immer der ausgewählte Favorit, auch wenn mehrere Züge dieselbe Nummer haben.
+- Loktausch und Zugtausch:
+  - Ersatzloks und Ersatzzüge gehen nicht mehr verloren, wenn beim Speichern etwas schiefgeht oder eine Fahrzeugdatei fehlt.
+- ZusiStart startet auch dann, wenn die gespeicherten Optionen oder das Fenster-Layout beschädigt sind.
+- Wird die Frage nach dem ausgeschalteten TCP-Server mit "Abbrechen" beantwortet, startet Zusi nicht mehr und ZusiStart bleibt sichtbar.
+- Bei unerwarteten Fehlern beendet sich ZusiStart nicht mehr ohne Rückfrage, sondern zeigt eine Meldung und lässt weiterarbeiten.
+
 8.8.7.213 - 27.12.2026
 Hinweise:
 - Beim ersten Erstellen des Routegraphen nach dem Update werden alle Streckenmodule einmal neu eingelesen; das dauert länger als sonst.
