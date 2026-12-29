@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+﻿// BuildVersion.cs - Version: 8.8.7-osm.219 (2026-12-29) - Favorit aus einem Fahrplan mit eingebetteten Zuegen wechselt beim Neuladen nicht mehr (Issue 73)
+// BuildVersion.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // BuildVersion.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
 // BuildVersion.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
 // BuildVersion.cs - Version: 8.8.7-osm.215 (2026-12-29) - Einstellungen, Layout und Farben sicher speichern, beschaedigte Dateien aus der Sicherung lesen (Issue 75)
@@ -265,7 +266,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.215"; // 8.8.7-osm.215 // 8.8.7-osm.216
     //public const string Text = "8.8.7.216"; // 8.8.7-osm.216 // 8.8.7-osm.217
     //public const string Text = "8.8.7.217"; // 8.8.7-osm.217 // 8.8.7-osm.218
-    public const string Text = "8.8.7.218"; // 8.8.7-osm.218
+    //public const string Text = "8.8.7.218"; // 8.8.7-osm.218 // 8.8.7-osm.219
+    public const string Text = "8.8.7.219"; // 8.8.7-osm.219
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -385,6 +387,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-29"; // 8.8.7-osm.215 // 8.8.7-osm.216
     //public const string Datum = "2026-12-29"; // 8.8.7-osm.216 // 8.8.7-osm.217
     //public const string Datum = "2026-12-29"; // 8.8.7-osm.217 // 8.8.7-osm.218
-    public const string Datum = "2026-12-29"; // 8.8.7-osm.218
+    //public const string Datum = "2026-12-29"; // 8.8.7-osm.218 // 8.8.7-osm.219
+    public const string Datum = "2026-12-29"; // 8.8.7-osm.219
   }
 }

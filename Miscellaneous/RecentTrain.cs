@@ -1,4 +1,5 @@
 ﻿#define WITH_TIMETABLE
+// RecentTrain.cs - Version: 8.8.7-osm.219 (2026-12-29) - Favorit aus einem Fahrplan mit eingebetteten Zuegen wechselt beim Neuladen nicht mehr (Issue 73)
 // RecentTrain.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
 // RecentTrain.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: OnPropertyChanged private (sealed)
 // RecentTrain.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
@@ -367,9 +368,27 @@ namespace ZusiStart.Miscellaneous
           Zug? z = null; // 8.8.7-osm.216
           if (zuege.TryGetValue(xr.Element("train")?.Value ?? "", out List<Zug>? kandidaten)) // 8.8.7-osm.216
           { // 8.8.7-osm.216
-            string? nummer = xr.Element("nummer")?.Value; // 8.8.7-osm.216
-            z = (nummer != null ? kandidaten.FirstOrDefault(k => k.Nummer == nummer) : null) // 8.8.7-osm.216
-              ?? (nummer == null || kandidaten.Count == 1 ? kandidaten[0] : null); // 8.8.7-osm.216
+            //string? nummer = xr.Element("nummer")?.Value; // 8.8.7-osm.216 // 8.8.7-osm.219
+            //z = (nummer != null ? kandidaten.FirstOrDefault(k => k.Nummer == nummer) : null) // 8.8.7-osm.216 // 8.8.7-osm.219
+              //?? (nummer == null || kandidaten.Count == 1 ? kandidaten[0] : null); // 8.8.7-osm.216 // 8.8.7-osm.219
+            string? nummer = xr.Element("nummer")?.Value; // 8.8.7-osm.219
+            // die Zuege sind parallel geladen, ihre Reihenfolge ist zufaellig - feste Reihenfolge, damit immer derselbe Zug gewaehlt wird
+            kandidaten = kandidaten.OrderBy(k => k.Nummer, StringComparer.Ordinal).ThenBy(k => k.Gattung, StringComparer.Ordinal).ToList(); // 8.8.7-osm.219
+            if (nummer != null) // 8.8.7-osm.219
+            { // 8.8.7-osm.219
+              z = kandidaten.FirstOrDefault(k => k.Nummer == nummer) ?? (kandidaten.Count == 1 ? kandidaten[0] : null); // 8.8.7-osm.219
+            } // 8.8.7-osm.219
+            else if (kandidaten.Count == 1) // 8.8.7-osm.219
+            { // 8.8.7-osm.219
+              z = kandidaten[0]; // 8.8.7-osm.219
+            } // 8.8.7-osm.219
+            else // 8.8.7-osm.219
+            { // 8.8.7-osm.219
+              // Eintrag einer aelteren Version ohne Zugnummer: der Kommentar enthaelt sie oft (Vorgabe "Gattung + Nummer")
+              string kommentar = xr.Element("comment")?.Value ?? ""; // 8.8.7-osm.219
+              z = kandidaten.Where(k => !string.IsNullOrEmpty(k.Nummer) && kommentar.Contains(k.Nummer)).OrderByDescending(k => k.Nummer.Length).FirstOrDefault() ?? kandidaten[0]; // 8.8.7-osm.219
+              _log.Info($"Favorit ohne Zugnummer in {xr.Element("train")?.Value} ({kandidaten.Count} Zuege): {z.Gattung} {z.Nummer} angenommen"); // 8.8.7-osm.219
+            } // 8.8.7-osm.219
           } // 8.8.7-osm.216
           if (z == null) // 8.8.7-osm.216
           { // 8.8.7-osm.216
