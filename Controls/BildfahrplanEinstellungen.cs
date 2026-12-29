@@ -1,4 +1,5 @@
-﻿// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.151 (2026-12-16) - Option Gleisbild-Band
+﻿// BildfahrplanEinstellungen.cs - Version: 8.8.7-osm.215 (2026-12-29) - Einstellungen, Layout und Farben sicher speichern, beschaedigte Dateien aus der Sicherung lesen (Issue 75)
+// BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.151 (2026-12-16) - Option Gleisbild-Band
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.150 (2026-12-16) - Gleisschemalinie, FplRglGgl-Liste
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.143 (2026-12-16) - Linie fuer geladene Fahrtenschreiber-Aufzeichnungen
 // BildfahrplanEinstellungen.cs - Version: 8.8.6-osm.141 (2026-12-16) - Fahrtenschreiber: Zuglinie, Zeitlinie, ein/aus, Plan laeuft mit
@@ -13,6 +14,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows.Media;
 using ZusiStart.Data;
+using ZusiStart.Miscellaneous; // 8.8.7-osm.215
 
 namespace ZusiStart.Controls
 {
@@ -223,7 +225,8 @@ namespace ZusiStart.Controls
       {
         if (File.Exists(DateiPfad)) // 8.8.6-osm.136
         {
-          var e = JsonSerializer.Deserialize<BildfahrplanEinstellungen>(File.ReadAllText(DateiPfad)); // 8.8.6-osm.136
+          //var e = JsonSerializer.Deserialize<BildfahrplanEinstellungen>(File.ReadAllText(DateiPfad)); // 8.8.6-osm.136 // 8.8.7-osm.215
+          SichereDatei.Lies(DateiPfad, "Bildfahrplan-Einstellungen", pfad => JsonSerializer.Deserialize<BildfahrplanEinstellungen>(File.ReadAllText(pfad)), out BildfahrplanEinstellungen? e); // 8.8.7-osm.215
           if (e != null) // 8.8.6-osm.136
           {
             e.Vervollstaendigen(); // 8.8.6-osm.136
@@ -271,7 +274,8 @@ namespace ZusiStart.Controls
       {
         e.Vervollstaendigen(); // 8.8.6-osm.136
         Directory.CreateDirectory(Path.GetDirectoryName(DateiPfad)); // 8.8.6-osm.136
-        File.WriteAllText(DateiPfad, JsonSerializer.Serialize(e, new JsonSerializerOptions { WriteIndented = true })); // 8.8.6-osm.136
+        //File.WriteAllText(DateiPfad, JsonSerializer.Serialize(e, new JsonSerializerOptions { WriteIndented = true })); // 8.8.6-osm.136 // 8.8.7-osm.215
+        SichereDatei.SchreibeText(DateiPfad, JsonSerializer.Serialize(e, new JsonSerializerOptions { WriteIndented = true })); // 8.8.7-osm.215
         _aktuell = e; // 8.8.6-osm.136
         _log.Info($"Bildfahrplan: Einstellungen gespeichert in {DateiPfad}"); // 8.8.6-osm.136
       }

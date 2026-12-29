@@ -1,4 +1,5 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.211 (2026-12-27) - 8.0.20: Spalte Hinweis folgt der Breite sofort -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.218 (2026-12-29) - 8.0.21: Fehler beim Laden der Strecken melden -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.211 (2026-12-27) - 8.0.20: Spalte Hinweis folgt der Breite sofort -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.210 (2026-12-27) - 8.0.19: Geschwindigkeit vor allein stehenden Zs 3 -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.209 (2026-12-27) - 8.0.18: Liste ohne waagerechten Rollbalken -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.208 (2026-12-27) - 8.0.17: Fahrstraßen-Finder, lange Listen schneller -->
@@ -45,7 +46,8 @@
     <!-- <Version>8.0.17</Version> 8.8.7-osm.208 / 8.8.7-osm.209 -->
     <!-- <Version>8.0.18</Version> 8.8.7-osm.209 / 8.8.7-osm.210 -->
     <!-- <Version>8.0.19</Version> 8.8.7-osm.210 / 8.8.7-osm.211 -->
-    <Version>8.0.20</Version> <!-- 8.8.7-osm.211 -->
+    <!-- <Version>8.0.20</Version> 8.8.7-osm.211 / 8.8.7-osm.218 -->
+    <Version>8.0.21</Version> <!-- 8.8.7-osm.218 -->
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>

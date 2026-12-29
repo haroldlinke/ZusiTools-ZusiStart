@@ -1,4 +1,7 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.194 (2026-12-23) - Reiter im Fenster "Information" warten beim Start auf die WebView2-Umgebung
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.214 (2026-12-29) - "Abbrechen" bei ausgeschaltetem Zusi-TCP-Server bricht den Zugstart ab (Issue 77)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.194 (2026-12-23) - Reiter im Fenster "Information" warten beim Start auf die WebView2-Umgebung
 // MainWindow.xaml.cs - Version: 8.8.7-osm.192 (2026-12-23) - "Alle Fenster oeffnen" dockt auch automatisch ausgeblendete Fenster wieder an
 // MainWindow.xaml.cs - Version: 8.8.7-osm.190 (2026-12-23) - letztes Layout in AvalonDockLayout.xml; "Alle Fenster oeffnen" ohne doppeltes Suchformular
 // MainWindow.xaml.cs - Version: 8.8.7-osm.186 (2026-12-21) - Zugstart waehrend laufender Zusi-Fahrt nur nach Rueckfrage
@@ -522,6 +525,8 @@ namespace ZusiStart
     private async void TabControl_SelectionChanged2(object sender, SelectionChangedEventArgs e)
     {
       _log.Debug("Tab selection changed");
+      try // async void: ein Fehler hier wuerde sonst ZusiStart beenden // 8.8.7-osm.218
+      { // 8.8.7-osm.218
       foreach (var item in e.AddedItems)
       {
         var tabItem = (sender as TabControl)?.ItemContainerGenerator.ContainerFromItem(item) as TabItem;
@@ -594,12 +599,18 @@ namespace ZusiStart
           ";
 
             await System.Threading.Tasks.Task.Delay(1500);
-            tvm.WebViewInstance?.CoreWebView2.ExecuteScriptAsync(script);
+            //tvm.WebViewInstance?.CoreWebView2.ExecuteScriptAsync(script); // 8.8.7-osm.218
+            tvm.WebViewInstance?.CoreWebView2?.ExecuteScriptAsync(script); // 8.8.7-osm.218
 
           }
         }
 
       }
+      } // 8.8.7-osm.218
+      catch (Exception ex) // 8.8.7-osm.218
+      { // 8.8.7-osm.218
+        Meldung.Zeige(LocalizationManager.Translate("Der Reiter konnte nicht geladen werden."), ex); // 8.8.7-osm.218
+      } // 8.8.7-osm.218
     }
 
     //private void LanguageSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1021,6 +1032,7 @@ namespace ZusiStart
       } // 8.8.6-osm.124
       if (!m_zugfahrtLayoutAktiv) // waehrend der Zugfahrt ist das aktuelle Layout schon gespeichert // 8.8.6-osm.131
         DataManager.Instance.AktuellesLayoutSpeichern(); // 8.8.6-osm.131
+      DataManager.Instance.RecentTrains.LadenAbschliessen(); // Beenden waehrend des Ladens // 8.8.7-osm.216
       SaveWindowSettings();
       DataManager.Instance.SaveGeneralOptions();
       base.OnClosing(e);
@@ -1749,7 +1761,15 @@ namespace ZusiStart
         string? executablePath = Process.GetCurrentProcess().MainModule?.FileName;
 
         string demosourcedir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(executablePath), "Fahrschule", "Timetables");
-        CopyDirectory(demosourcedir, demoFplPath);
+        //CopyDirectory(demosourcedir, demoFplPath); // 8.8.7-osm.218
+        try // 8.8.7-osm.218
+        { // 8.8.7-osm.218
+          CopyDirectory(demosourcedir, demoFplPath); // 8.8.7-osm.218
+        } // 8.8.7-osm.218
+        catch (Exception ex) // 8.8.7-osm.218
+        { // 8.8.7-osm.218
+          _log.Error("Demofahrplaene fuer die Fahrschule nicht kopiert: " + ex); // ZusiStart laeuft auch ohne sie // 8.8.7-osm.218
+        } // 8.8.7-osm.218
       }
       _log.Debug("Initializing DataManager and loading data");
       DataManager.Instance.InitializeData();
@@ -1802,6 +1822,7 @@ namespace ZusiStart
       }
       _log.Debug("Updating command texts for localization");
       UpdateCommandTexts();
+      App.StartAbgeschlossen = true; // 8.8.7-osm.218
 
     }
 
@@ -2074,26 +2095,32 @@ namespace ZusiStart
     private void OnDelFavoriteTrain(object sender, ExecutedRoutedEventArgs e)
     {
       _log.Debug("Executing Delete Favorite Train command - removing selected recent train from recent trains");
-      Zug zug = DataManager.Instance.SelectedRecentTrain.Train;
+      //Zug zug = DataManager.Instance.SelectedRecentTrain.Train; // 8.8.7-osm.216
 
-      int index = 0;
-      bool found = false;
-      foreach (RecentTrain train in DataManager.Instance.RecentTrains)
-      {
-        if (train.Train.Nummer == zug.Nummer)
-        {
-          found = true;
-          break;
-        }
-        index++;
-      }
-      if (found)
-      {
-        DataManager.Instance.RecentTrains.RemoveAt(index);
-        DataManager.Instance.RecentTrains.Save();
-      }
+      //int index = 0; // 8.8.7-osm.216
+      //bool found = false; // 8.8.7-osm.216
+      //foreach (RecentTrain train in DataManager.Instance.RecentTrains) // 8.8.7-osm.216
+      //{ // 8.8.7-osm.216
+      //  if (train.Train.Nummer == zug.Nummer) // 8.8.7-osm.216
+      //  { // 8.8.7-osm.216
+      //    found = true; // 8.8.7-osm.216
+      //    break; // 8.8.7-osm.216
+      //  } // 8.8.7-osm.216
+      //  index++; // 8.8.7-osm.216
+      //} // 8.8.7-osm.216
+      //if (found) // 8.8.7-osm.216
+      //{ // 8.8.7-osm.216
+      //  DataManager.Instance.RecentTrains.RemoveAt(index); // 8.8.7-osm.216
+      //  DataManager.Instance.RecentTrains.Save(); // 8.8.7-osm.216
+      //} // 8.8.7-osm.216
+      // den gewaehlten Favoriten selbst entfernen, nicht den ersten mit gleicher Zugnummer
+      RecentTrain rt = DataManager.Instance.SelectedRecentTrain; // 8.8.7-osm.216
+      if (rt != null && DataManager.Instance.RecentTrains.Contains(rt)) // 8.8.7-osm.216
+      { // 8.8.7-osm.216
+        DataManager.Instance.RecentTrains.Remove(rt); // 8.8.7-osm.216
+        DataManager.Instance.RecentTrains.Save(); // 8.8.7-osm.216
+      } // 8.8.7-osm.216
     }
-
     //---------------------------------------------------------------------
     private void OnSearchPage(object sender, ExecutedRoutedEventArgs e)
     {
@@ -2223,7 +2250,10 @@ namespace ZusiStart
               _log.Info("ZusiTCPServerenabled NetzwerkServerAutom set to 1");
               return true;
             }
-            break;
+            //break; // 8.8.7-osm.214
+            _log.Error("Der Zusi-TCP-Server konnte nicht eingeschaltet werden (Registry-Eintrag fehlt)"); // 8.8.7-osm.214
+            MessageBox.Show(LocalizationManager.Translate("Der ZUSI TCP Netzwerkserver konnte nicht eingeschaltet werden. Der Zug wird über die Kommandozeile gestartet."), "ZusiStart", MessageBoxButton.OK, MessageBoxImage.Warning); // 8.8.7-osm.214
+            return false; // 8.8.7-osm.214
           case MessageBoxResult.No:
             return false;
             //break; // 8.8.6-osm.168
@@ -2245,7 +2275,8 @@ namespace ZusiStart
     public void OnStartFavTrain(object sender, ExecutedRoutedEventArgs e)
     {
       _log.Debug("Executing Start Favorite Train command - starting selected recent train");
-      Zug zug = DataManager.Instance.SelectedRecentTrain.Train;
+      //Zug zug = DataManager.Instance.SelectedRecentTrain.Train; // 8.8.7-osm.218
+      Zug zug = DataManager.Instance.SelectedRecentTrain?.Train; // 8.8.7-osm.218
       OnStartTrain(zug);
     }
 
@@ -2272,11 +2303,19 @@ namespace ZusiStart
     //---------------------------------------------------------------------
     public void OnStartTrain(Zug zug)
     {
-      _log.Debug($"Starting train: {zug.Gattung} {zug.Nummer} - checking timetable and starting options");
+      //_log.Debug($"Starting train: {zug.Gattung} {zug.Nummer} - checking timetable and starting options"); // 8.8.7-osm.218
+      if (zug == null && !DataManager.Instance.options.RemoteZusi) // entfernter Zusi: Start ohne Zugauswahl moeglich // 8.8.7-osm.218
+      { // 8.8.7-osm.218
+        _log.Info("Zugstart ohne ausgewaehlten Zug"); // 8.8.7-osm.218
+        MessageBox.Show(this, LocalizationManager.Translate("Bitte zuerst einen Zug auswählen."), "ZusiStart", MessageBoxButton.OK, MessageBoxImage.Information); // 8.8.7-osm.218
+        return; // 8.8.7-osm.218
+      } // 8.8.7-osm.218
+      _log.Debug($"Starting train: {zug?.Gattung} {zug?.Nummer} - checking timetable and starting options"); // 8.8.7-osm.218
       if (_fahrpult.FahrtLaeuft) // 8.8.7-osm.186: laufende Fahrt wird beim Zugwechsel beendet
       {
         var antwort = MessageBox.Show(this, // 8.8.7-osm.186
-          string.Format(LocalizationManager.Translate("In Zusi läuft noch eine Fahrt. Diese Fahrt beenden und Zug {0} {1} starten?"), zug.Gattung, zug.Nummer), // 8.8.7-osm.186
+          //string.Format(LocalizationManager.Translate("In Zusi läuft noch eine Fahrt. Diese Fahrt beenden und Zug {0} {1} starten?"), zug.Gattung, zug.Nummer), // 8.8.7-osm.186 // 8.8.7-osm.218
+          string.Format(LocalizationManager.Translate("In Zusi läuft noch eine Fahrt. Diese Fahrt beenden und Zug {0} {1} starten?"), zug?.Gattung, zug?.Nummer), // 8.8.7-osm.218
           "ZusiStart", MessageBoxButton.YesNo, MessageBoxImage.Question); // 8.8.7-osm.186
         _log.Info($"Zugstart waehrend laufender Fahrt: Rueckfrage beantwortet mit {antwort}"); // 8.8.7-osm.186
         if (antwort != MessageBoxResult.Yes) // 8.8.7-osm.186
@@ -2373,6 +2412,18 @@ namespace ZusiStart
         }
         else
         {
+          // vor dem Optimieren und vor dem Verstecken des Fensters fragen, damit "Abbrechen" den Start wirklich abbricht
+          bool? TCPserver = false; // 8.8.7-osm.214
+          if (Properties.Settings.Default.TrainStartMode == 0) // 8.8.7-osm.214
+          { // 8.8.7-osm.214
+            TCPserver = ZusiTCPServerenabled(); // 8.8.7-osm.214
+            if (TCPserver == null) // 8.8.7-osm.214
+            { // 8.8.7-osm.214
+              _log.Info("Zugstart abgebrochen (Zusi-TCP-Server nicht eingeschaltet)"); // 8.8.7-osm.214
+              return; // 8.8.7-osm.214
+            } // 8.8.7-osm.214
+          } // 8.8.7-osm.214
+
           TimeTable timeTable = DataManager.Instance.GetTimeTableOfTrain(zug);
           if (timeTable == null)
           {
@@ -2422,9 +2473,10 @@ namespace ZusiStart
               if (Properties.Settings.Default.TrainStartMode == 0)
               {
                 // ... via TCP interface
-                bool? TCPserver = ZusiTCPServerenabled();
+                //bool? TCPserver = ZusiTCPServerenabled(); // 8.8.7-osm.214
 
-                if (TCPserver != null && TCPserver == true)
+                //if (TCPserver != null && TCPserver == true) // 8.8.7-osm.214
+                if (TCPserver == true) // 8.8.7-osm.214
                 {
                   TrainStartInfo tsi = new() { TimetableFile = tmpTimeTableFileName, TrainNumber = zug.Nummer };
 
@@ -2475,9 +2527,9 @@ namespace ZusiStart
             if (Properties.Settings.Default.TrainStartMode == 0)
             {
               // ... via TCP interface
-              bool? TCPserver = ZusiTCPServerenabled();
-              if (TCPserver == null)
-                return;
+              //bool? TCPserver = ZusiTCPServerenabled(); // 8.8.7-osm.214
+              //if (TCPserver == null) // 8.8.7-osm.214
+                //return; // 8.8.7-osm.214
               if (TCPserver == true)
               {
                 TimeTable tt = DataManager.Instance.GetTimeTableOfTrain(zug);

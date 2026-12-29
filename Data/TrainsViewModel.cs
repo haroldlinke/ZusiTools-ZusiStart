@@ -1,4 +1,5 @@
-﻿// TrainsViewModel.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// TrainsViewModel.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
+// TrainsViewModel.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using Sovoma;
 using Sovoma.WPF;
 using System;
@@ -360,6 +361,7 @@ namespace ZusiStart.Data
         if (recentTrain != null)
         {
           DataManager.Instance.RecentTrains.Remove(recentTrain);
+          DataManager.Instance.RecentTrains.Save(); // 8.8.7-osm.216
           IsFavorite = false;
         }
       });

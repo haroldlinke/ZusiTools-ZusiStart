@@ -1,4 +1,10 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.213 (2026-12-27) - Release 8.8.7.213
+﻿// BuildVersion.cs - Version: 8.8.7-osm.219 (2026-12-29) - Favorit aus einem Fahrplan mit eingebetteten Zuegen wechselt beim Neuladen nicht mehr (Issue 73)
+// BuildVersion.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+// BuildVersion.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
+// BuildVersion.cs - Version: 8.8.7-osm.216 (2026-12-29) - Favoriten gehen nicht mehr verloren (Issue 73)
+// BuildVersion.cs - Version: 8.8.7-osm.215 (2026-12-29) - Einstellungen, Layout und Farben sicher speichern, beschaedigte Dateien aus der Sicherung lesen (Issue 75)
+// BuildVersion.cs - Version: 8.8.7-osm.214 (2026-12-29) - "Abbrechen" bei ausgeschaltetem Zusi-TCP-Server bricht den Zugstart ab (Issue 77)
+// BuildVersion.cs - Version: 8.8.7-osm.213 (2026-12-27) - Release 8.8.7.213
 // BuildVersion.cs - Version: 8.8.7-osm.212 (2026-12-27) - Handbuch: Kennlicht-Fahrstrassen im Fahrstrassen-Finder
 // BuildVersion.cs - Version: 8.8.7-osm.211 (2026-12-27) - Fahrstrassen-Finder: Spalte Hinweis folgt der Breite sofort
 // BuildVersion.cs - Version: 8.8.7-osm.210 (2026-12-27) - Fahrstrassen-Finder: Geschwindigkeit vor allein stehenden Zs 3, Spaltenbreite
@@ -255,7 +261,13 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.210"; // 8.8.7-osm.210 // 8.8.7-osm.211
     //public const string Text = "8.8.7.211"; // 8.8.7-osm.211 // 8.8.7-osm.212
     //public const string Text = "8.8.7.212"; // 8.8.7-osm.212 // 8.8.7-osm.213
-    public const string Text = "8.8.7.213"; // 8.8.7-osm.213
+    //public const string Text = "8.8.7.213"; // 8.8.7-osm.213 // 8.8.7-osm.214
+    //public const string Text = "8.8.7.214"; // 8.8.7-osm.214 // 8.8.7-osm.215
+    //public const string Text = "8.8.7.215"; // 8.8.7-osm.215 // 8.8.7-osm.216
+    //public const string Text = "8.8.7.216"; // 8.8.7-osm.216 // 8.8.7-osm.217
+    //public const string Text = "8.8.7.217"; // 8.8.7-osm.217 // 8.8.7-osm.218
+    //public const string Text = "8.8.7.218"; // 8.8.7-osm.218 // 8.8.7-osm.219
+    public const string Text = "8.8.7.219"; // 8.8.7-osm.219
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -370,6 +382,12 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.210 // 8.8.7-osm.211
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.211 // 8.8.7-osm.212
     //public const string Datum = "2026-12-27"; // 8.8.7-osm.212 // 8.8.7-osm.213
-    public const string Datum = "2026-12-27"; // 8.8.7-osm.213
+    //public const string Datum = "2026-12-27"; // 8.8.7-osm.213 // 8.8.7-osm.214
+    //public const string Datum = "2026-12-29"; // 8.8.7-osm.214 // 8.8.7-osm.215
+    //public const string Datum = "2026-12-29"; // 8.8.7-osm.215 // 8.8.7-osm.216
+    //public const string Datum = "2026-12-29"; // 8.8.7-osm.216 // 8.8.7-osm.217
+    //public const string Datum = "2026-12-29"; // 8.8.7-osm.217 // 8.8.7-osm.218
+    //public const string Datum = "2026-12-29"; // 8.8.7-osm.218 // 8.8.7-osm.219
+    public const string Datum = "2026-12-29"; // 8.8.7-osm.219
   }
 }

@@ -1,4 +1,5 @@
-﻿using Sovoma;
+﻿// ReplacementTrainFile.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
+using Sovoma;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +11,7 @@ using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
 using ZusiStart.Data;
+using ZusiStart.Miscellaneous; // 8.8.7-osm.217
 
 namespace ZusiStart.Classes
 {
@@ -81,10 +83,17 @@ namespace ZusiStart.Classes
 
             try
             {
-                using (FileStream fs = new FileStream(_filename, FileMode.Open, FileAccess.Read, FileShare.Read))
+                //using (FileStream fs = new FileStream(_filename, FileMode.Open, FileAccess.Read, FileShare.Read)) // 8.8.7-osm.217
+                bool gelesen = SichereDatei.Lies(_filename, LocalizationManager.Translate("Ersatzzüge"), pfad => // 8.8.7-osm.217
                 {
-                    XDocument xdoc = XDocument.Load(XmlReader.Create(fs, xrs));
-                    XElement xroot = xdoc.Root;
+                    //XDocument xdoc = XDocument.Load(XmlReader.Create(fs, xrs)); // 8.8.7-osm.217
+                    //XElement xroot = xdoc.Root; // 8.8.7-osm.217
+                    using (FileStream fs = new FileStream(pfad, FileMode.Open, FileAccess.Read, FileShare.Read)) // 8.8.7-osm.217
+                    using (XmlReader reader = XmlReader.Create(fs, xrs)) // 8.8.7-osm.217
+                        return XDocument.Load(reader).Root; // 8.8.7-osm.217
+                }, out XElement? xroot); // 8.8.7-osm.217
+                if (gelesen && xroot != null) // 8.8.7-osm.217
+                { // 8.8.7-osm.217
                     XElement xTrains = xroot.Element("replacementtrains");
                     OnParseDocument(xroot.Name.Namespace, xTrains);
                 }
@@ -106,7 +115,7 @@ namespace ZusiStart.Classes
         public void Save()
         {
             CreateOriginal();
-            CreateBackup();
+            //CreateBackup(); // 8.8.7-osm.217: loeschte die Originaldatei vor dem Schreiben; SichereDatei legt die Sicherung (.bak) an
 
             XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
             {
@@ -116,8 +125,10 @@ namespace ZusiStart.Classes
             if (_encoding != null)
                 xmlWriterSettings.Encoding = _encoding;
 
-            using (XmlWriter writer = XmlWriter.Create(_filename, xmlWriterSettings))
+            //using (XmlWriter writer = XmlWriter.Create(_filename, xmlWriterSettings)) // 8.8.7-osm.217
+            SichereDatei.Schreibe(_filename, tmp => // 8.8.7-osm.217
             {
+                using XmlWriter writer = XmlWriter.Create(tmp, xmlWriterSettings); // 8.8.7-osm.217
                 writer.WriteStartDocument(false);
 
                 writer.WriteStartElement("ZusiStart");
@@ -132,27 +143,29 @@ namespace ZusiStart.Classes
                 writer.WriteEndElement();
                 writer.WriteEndElement();
                 writer.WriteEndDocument();
-            }
+            //} // 8.8.7-osm.217
+            }); // 8.8.7-osm.217
         }
 
         //---------------------------------------------------------------------
-        private void CreateBackup()
-        {
-            if (File.Exists(_filename))
-            {
-                string ext = Path.GetExtension(_filename);
-                ext.Insert(ext.StartsWith(".") ? 1 : 0, "~");
-                string bak = Path.ChangeExtension(_filename, ext);
-                if (File.Exists(bak))
-                {
-                    File.Delete(bak);
-                }
-                if (File.Exists(_filename))
-                {
-                    File.Move(_filename, bak);
-                }
-            }
-        }
+        //private void CreateBackup() // 8.8.7-osm.217
+        //{ // 8.8.7-osm.217
+            //if (File.Exists(_filename)) // 8.8.7-osm.217
+            //{ // 8.8.7-osm.217
+                //string ext = Path.GetExtension(_filename); // 8.8.7-osm.217
+                //ext.Insert(ext.StartsWith(".") ? 1 : 0, "~"); // 8.8.7-osm.217
+                //string bak = Path.ChangeExtension(_filename, ext); // 8.8.7-osm.217
+                //if (File.Exists(bak)) // 8.8.7-osm.217
+                //{ // 8.8.7-osm.217
+                    //File.Delete(bak); // 8.8.7-osm.217
+                //} // 8.8.7-osm.217
+                //if (File.Exists(_filename)) // 8.8.7-osm.217
+                //{ // 8.8.7-osm.217
+                    //File.Move(_filename, bak); // 8.8.7-osm.217
+                //} // 8.8.7-osm.217
+            //} // 8.8.7-osm.217
+        //} // 8.8.7-osm.217
+        // CreateBackup: ersetzt durch SichereDatei.Schreibe
 
         //---------------------------------------------------------------------
         private void CreateOriginal()

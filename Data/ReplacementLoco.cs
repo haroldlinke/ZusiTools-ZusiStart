@@ -1,4 +1,5 @@
-﻿// ReplacementLoco.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// ReplacementLoco.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
+// ReplacementLoco.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // ReplacementLoco.cs - Version: 8.8.5-osm.96 (2026-12-05) - Loktausch: Ersatzlok aus im Hintergrund gelesenen Daten im UI-Thread anlegen
 using Sovoma;
 using System;
@@ -45,6 +46,7 @@ namespace ZusiStart.Data
     private readonly bool _assignVariant;
     private bool _dirty;
     private readonly bool _ignoreChanges;
+    private string? _gespeicherteVariante; // Variante aus der Datei - bleibt erhalten, wenn das Fahrzeug sie gerade nicht kennt // 8.8.7-osm.217
 
     public static readonly DependencyProperty NameProperty = DependencyProperty.Register(
         "Name",
@@ -108,6 +110,7 @@ namespace ZusiStart.Data
       VehicleFile = vehicleFile;
 
       string variant = x.GetAttrValue("variant", "");
+      _gespeicherteVariante = variant; // 8.8.7-osm.217
       foreach (VehicleVariant v in _variants)
       {
         string vName = v.Name;
@@ -139,13 +142,15 @@ namespace ZusiStart.Data
       public string Name = ""; // 8.8.5-osm.96
       public string VehicleFile = ""; // 8.8.5-osm.96
       public string Variant = ""; // 8.8.5-osm.96
+      public XElement? Quelle; // Eintrag der Datei // 8.8.7-osm.217
       public readonly List<(FahrzeugVariante Variante, List<Indusi> Indusis)> Varianten = new(); // 8.8.5-osm.96
     } // 8.8.5-osm.96
 
     // 8.8.5-osm.96: liest Fahrzeug- und Fuehrerstandsdateien einer Ersatzlok - fuer den Hintergrund-Thread
     public static Vorab LiesVorab(XElement x) // 8.8.5-osm.96
     { // 8.8.5-osm.96
-      var vorab = new Vorab { Name = x.GetAttrValue("name", "<unbenannt>") }; // 8.8.5-osm.96
+      //var vorab = new Vorab { Name = x.GetAttrValue("name", "<unbenannt>") }; // 8.8.5-osm.96 // 8.8.7-osm.217
+      var vorab = new Vorab { Name = x.GetAttrValue("name", "<unbenannt>"), Quelle = x }; // 8.8.7-osm.217
       string vehicleFile = Zusi.DataPath[0] + x.GetAttrValue("file", ""); // 8.8.5-osm.96
       if (!File.Exists(vehicleFile)) // 8.8.5-osm.96
       { // 8.8.5-osm.96
@@ -178,6 +183,7 @@ namespace ZusiStart.Data
           _variants.Add(new VehicleVariant(fv, indusis)); // 8.8.5-osm.96
         Name = vorab.Name; // 8.8.5-osm.96
         VehicleFile = vorab.VehicleFile; // 8.8.5-osm.96
+        _gespeicherteVariante = vorab.Variant; // 8.8.7-osm.217
         foreach (VehicleVariant v in _variants) // 8.8.5-osm.96 - gleiche Auswahl wie im Konstruktor mit XElement
         { // 8.8.5-osm.96
           string vName = v.Name; // 8.8.5-osm.96
@@ -210,6 +216,7 @@ namespace ZusiStart.Data
         Name = source.Name;
         SelectedVariant = source.SelectedVariant;
         VehicleFile = source.VehicleFile;
+        _gespeicherteVariante = source._gespeicherteVariante; // 8.8.7-osm.217
 
         _assignVariant = true;
         _dirty = false;
@@ -325,10 +332,12 @@ namespace ZusiStart.Data
       writer.WriteAttribute("name", Name);
       DataPathType dtp = DataPathType.Unknown;
       writer.WriteAttribute("file", Zusi.GetRelativePathOf(VehicleFile, ref dtp));
-      string variant = SelectedVariant.Name;
+      //string variant = SelectedVariant.Name; // 8.8.7-osm.217
+      string? variant = SelectedVariant != null ? SelectedVariant.Name ?? SelectedVariant.Description : _gespeicherteVariante; // 8.8.7-osm.217
       if (variant == null)
       {
-        variant = SelectedVariant.Description;
+        //variant = SelectedVariant.Description; // 8.8.7-osm.217
+        variant = ""; // 8.8.7-osm.217
       }
       writer.WriteAttribute("variant", variant);
       writer.WriteEndElement();
@@ -344,6 +353,7 @@ namespace ZusiStart.Data
       if (_ignoreChanges)
         return;
 
+      _gespeicherteVariante = null; // anderes Fahrzeug // 8.8.7-osm.217
       SelectedVariant = null;
 
       if (!string.IsNullOrEmpty(value) && File.Exists(value))

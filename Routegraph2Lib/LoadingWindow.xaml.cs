@@ -1,4 +1,5 @@
 ﻿// LoadingWindow.xaml.cs
+// Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // Version: 8.8.4-osm.65 (2026-11-28) - Strecken werden mit der ZusiKlassenlib2 gelesen (NetzLader, parallel) statt mit ZusiBfpl.dll
 // Version: 8.8.4-osm.16 (2026-11-25) - beide Ladefenster werden immer geschlossen (sonst beendet sich ZusiStart nicht mehr)
 // Version: 8.8.4-osm.5 (2026-11-24) - Fortschrittsbalken mit Prozentwert (BerechneFortschritt)
@@ -155,10 +156,22 @@ namespace Z8Routegraph2n
 			if (m_canceling)
 				return;
 			m_sucheStrAktuell = dir;
-			var subfiles = System.IO.Directory.GetFiles(dir, filter, System.IO.SearchOption.TopDirectoryOnly);
+			//var subfiles = System.IO.Directory.GetFiles(dir, filter, System.IO.SearchOption.TopDirectoryOnly); // 8.8.7-osm.218
+			string[] subfiles; // 8.8.7-osm.218
+			string[] subdirs; // 8.8.7-osm.218
+			try // 8.8.7-osm.218
+			{ // 8.8.7-osm.218
+				subfiles = System.IO.Directory.GetFiles(dir, filter, System.IO.SearchOption.TopDirectoryOnly); // 8.8.7-osm.218
+				subdirs = System.IO.Directory.GetDirectories(dir, "*", System.IO.SearchOption.TopDirectoryOnly); // 8.8.7-osm.218
+			} // 8.8.7-osm.218
+			catch (Exception ex) when (ex is UnauthorizedAccessException || ex is System.IO.IOException) // 8.8.7-osm.218
+			{ // 8.8.7-osm.218
+				LogHelper.LogException(ex, "Ordner uebersprungen: " + dir); // 8.8.7-osm.218
+				return; // 8.8.7-osm.218
+			} // 8.8.7-osm.218
 			m_sucheStrNum += subfiles.Length;
 			value.AddRange(subfiles);
-			var subdirs = System.IO.Directory.GetDirectories(dir, "*", System.IO.SearchOption.TopDirectoryOnly);
+			//var subdirs = System.IO.Directory.GetDirectories(dir, "*", System.IO.SearchOption.TopDirectoryOnly); // 8.8.7-osm.218
 			foreach (var subdir in subdirs)
 			{
 				FindeSt3RekursivIntern(subdir, filter, value);
@@ -425,8 +438,21 @@ namespace Z8Routegraph2n
 				success = value.OeffneDateienIntern(zusiDataDirs, ausgewaehlteDateien, streckennetz, anfuegen, findeSt3Rekursiv, syncCtx);
 			});
 
-			if (loadingTask.Wait(500))
+			//if (loadingTask.Wait(500)) // 8.8.7-osm.218
+			bool fertig; // 8.8.7-osm.218
+			try // 8.8.7-osm.218
 			{
+				fertig = loadingTask.Wait(500); // 8.8.7-osm.218
+			} // 8.8.7-osm.218
+			catch (AggregateException ex) // 8.8.7-osm.218
+			{ // 8.8.7-osm.218
+				value.Close(); // 8.8.7-osm.218
+				reference.Close(); // 8.8.7-osm.218
+				MeldeLadefehler(ex); // 8.8.7-osm.218
+				return false; // 8.8.7-osm.218
+			} // 8.8.7-osm.218
+			if (fertig) // 8.8.7-osm.218
+			{ // 8.8.7-osm.218
 				// 8.8.4-osm.16: nie angezeigte Fenster trotzdem schliessen - WPF zaehlt sie ab dem Konstruktor als offen,
 				// die Anwendung wuerde sich sonst beim Schliessen des Hauptfensters nicht beenden
 				value.Close();
@@ -463,8 +489,20 @@ namespace Z8Routegraph2n
 
 			value.m_refreshingTimer.Start();
 			value.ShowDialog();
+			if (loadingTask.IsFaulted) // 8.8.7-osm.218
+			{ // 8.8.7-osm.218
+				MeldeLadefehler(loadingTask.Exception); // 8.8.7-osm.218
+				return false; // 8.8.7-osm.218
+			} // 8.8.7-osm.218
 			return success;
 		}
+
+		private static void MeldeLadefehler(AggregateException? fehler) // 8.8.7-osm.218
+		{ // 8.8.7-osm.218
+			Exception ex = fehler?.GetBaseException() ?? new InvalidOperationException(); // 8.8.7-osm.218
+			LogHelper.LogException(ex, "Strecken laden fehlgeschlagen"); // 8.8.7-osm.218
+			MessageBox.Show(RoutegraphHost.Current.Uebersetze("Die Strecken konnten nicht geladen werden.") + "\n\n" + ex.Message, "Routegraph", MessageBoxButton.OK, MessageBoxImage.Error); // 8.8.7-osm.218
+		} // 8.8.7-osm.218
 
 
 

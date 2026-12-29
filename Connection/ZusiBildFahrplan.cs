@@ -1,4 +1,5 @@
-﻿using IpcCommLib;
+﻿// ZusiBildFahrplan.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+using IpcCommLib;
 using log4net;
 using Sovoma;
 using System;
@@ -143,12 +144,24 @@ namespace ZusiStart.Connection
       if (!_pendingStart)
       {
         _pendingStart = true;
+        try // 8.8.7-osm.218
+        { // 8.8.7-osm.218
         _zusi.Value = await Task.Run(() => RunZusi(filename, parameter));
         _pendingStart = false;
         _log.Debug("ZusiBildFahrplan has been started");
         Started?.Invoke(this, EventArgs.Empty);
 
         await Task.Run(() => _runprog.WaitFor());
+        } // 8.8.7-osm.218
+        catch (Exception ex) // 8.8.7-osm.218
+        { // 8.8.7-osm.218
+          _zusi.Value = null; // 8.8.7-osm.218
+          Meldung.Zeige(LocalizationManager.Translate("Der Bildfahrplan konnte nicht gestartet werden."), ex); // 8.8.7-osm.218
+        } // 8.8.7-osm.218
+        finally // 8.8.7-osm.218
+        { // 8.8.7-osm.218
+          _pendingStart = false; // 8.8.7-osm.218
+        } // 8.8.7-osm.218
       }
     }
 
@@ -185,6 +198,7 @@ namespace ZusiStart.Connection
 
       if (processes == null || processes.Length == 0)
       {
+        n = 0; // 8.8.7-osm.218
         if (string.IsNullOrEmpty(parameter))
         {
           _runprog.Start(parameter);
@@ -200,6 +214,8 @@ namespace ZusiStart.Connection
           if (n++ >= 120)
           {
             //throw new InvalidOperationException("ZusiBildFahrplan has not been started within 120 seconds.");
+            _log.Error($"Prozess {_ZusiProcessName} nach 120 s nicht gefunden - Warten beendet"); // 8.8.7-osm.218
+            return null; // 8.8.7-osm.218
           }
 
           processes = Process.GetProcessesByName(_ZusiProcessName);
@@ -220,7 +236,8 @@ namespace ZusiStart.Connection
         }
       }
 
-      return processes[0];
+      //return processes[0]; // 8.8.7-osm.218
+      return processes.Length > 0 ? processes[0] : null; // 8.8.7-osm.218
     }
 
     //---------------------------------------------------------------------
