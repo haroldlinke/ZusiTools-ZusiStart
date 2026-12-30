@@ -1,0 +1,201 @@
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
+// StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
+// StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Fahrt ab einem Signal im Zuglauf starten (Zug im temporaeren Fahrplan kuerzen)
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace ZusiStart.Data
+{
+  /// <summary>Eine Fahrstrasse, ueber die ein Zug aufgleisen kann (Name "Start -> Ziel" aus der .st3).</summary>
+  public record Startfahrstrasse(string Name, double Laenge);
+
+  /// <summary>Ein Signal im Zuglauf, vor dem der Zug starten kann.</summary>
+  /// <param name="ErsterEintrag">Index des ersten Fahrplaneintrags, der erhalten bleibt</param>
+  /// <param name="Fahrstrasse">Startfahrstrasse; der Zug steht vor ihrem Zielsignal</param>
+  /// <param name="Halt">Der Zug haelt hier laut Fahrplan und steht dann vor dem Signal; sonst faehrt er beim Start schon</param>
+  //public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz) // 8.8.7-osm.235
+  public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz, bool Halt) // 8.8.7-osm.235
+  {
+    public string ZeitText => Zeit.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    public string StartText => Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.235
+    public string Hinweis => ZuKurz ? "Fahrstraße kürzer als der Zug" : "";
+  }
+
+  /// <summary>
+  /// Fahrt ab einem Signal: Zusi kann nicht zurueckspringen. Stattdessen bekommt der Zug im temporaeren Fahrplan eine andere
+  /// Startfahrstrasse, und die Fahrplaneintraege davor entfallen. Massgeblich ist das ZIEL der Startfahrstrasse:
+  /// Mit "Kohlscheid A -> Kohlscheid E1" steht der Zug vor E1 (in Zusi ausprobiert am 30.12.2026).
+  /// Haelt der Zug am Ziel nicht, faehrt er schon ab dem Anfang der Startfahrstrasse: mit "Abzw Richterich K -> Kohlscheid A" // 8.8.7-osm.235
+  /// beginnt er im Fahren am Abzw Richterich und kommt am Fahrt zeigenden Signal A vorbei (ebenso ausprobiert). // 8.8.7-osm.235
+  /// </summary>
+  public static class StartAbSignal
+  {
+    private const string Pfeil = " -> ";
+    private const string Aufgleispunkt = "Aufgleispunkt";
+    private const string Zeitformat = "yyyy-MM-dd HH:mm:ss";
+
+    /// <summary>Liest nur die Zugfahrstrassen eines Streckenmoduls (.st3).</summary>
+    public static List<Startfahrstrasse> LeseFahrstrassen(Stream st3)
+    {
+      var liste = new List<Startfahrstrasse>();
+      using var reader = XmlReader.Create(st3, new XmlReaderSettings { IgnoreComments = true, IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Prohibit });
+      while (reader.Read())
+      {
+        if (reader.NodeType != XmlNodeType.Element || reader.Name != "Fahrstrasse")
+          continue;
+        string? name = reader.GetAttribute("FahrstrName");
+        string? typ = reader.GetAttribute("FahrstrTyp");
+        if (string.IsNullOrEmpty(name) || (typ != null && typ != "TypZug"))
+          continue;
+        double.TryParse(reader.GetAttribute("Laenge"), NumberStyles.Float, CultureInfo.InvariantCulture, out double laenge);
+        liste.Add(new Startfahrstrasse(name, laenge));
+      }
+      return liste;
+    }
+
+    /// <summary>Streckenmodule (.st3) eines Fahrplans, relativ zum Zusi-Datenordner.</summary>
+    public static List<string> Streckenmodule(XDocument fpn)
+      => fpn.Descendants("StrModul").Elements("Datei").Select(d => (string?)d.Attribute("Dateiname") ?? "")
+            .Where(d => d.EndsWith(".st3", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    // Eingebettete Zuege stehen in Zusi-Dateien als <Zug>, im optimierten temporaeren Fahrplan aber als <trn>
+    private static bool IstZug(XElement e) => e.Name == "Zug" || e.Name == "trn"; // 8.8.7-osm.234
+
+    /// <summary>Alle Zuege mit dieser Gattung und Nummer; Verweise auf Zugdateien haben keine Nummer und zaehlen nicht.</summary>
+    public static IEnumerable<XElement> Zuege(XDocument dokument, string? gattung, string? nummer)
+      //=> dokument.Descendants("Zug").Where(z => ((string?)z.Attribute("Nummer") ?? "") == (nummer ?? "") // 8.8.7-osm.234
+      => dokument.Descendants().Where(z => IstZug(z) && ((string?)z.Attribute("Nummer") ?? "") == (nummer ?? "") // 8.8.7-osm.234
+                                             && ((string?)z.Attribute("Gattung") ?? "") == (gattung ?? "")
+                                             && z.Elements("FahrplanEintrag").Any());
+
+    /// <summary>Abfahrt des ersten Eintrags, der eine hat (wie Zug.Aufgleiszeit), sonst dessen Ankunft.</summary>
+    public static DateTime? Startzeit(XElement zug)
+      => zug.Elements("FahrplanEintrag").Select(e => Zeit(e, "Abf")).FirstOrDefault(z => z != null)
+      ?? zug.Elements("FahrplanEintrag").Select(e => Zeit(e, "Ank")).FirstOrDefault(z => z != null);
+
+    /// <summary>Alle Signale im Zuglauf, vor denen der Zug starten kann, in der Reihenfolge der Fahrt.</summary>
+    public static List<Startstelle> Ermittle(XElement zug, IEnumerable<Startfahrstrasse> fahrstrassen)
+    {
+      var nachZiel = fahrstrassen.Where(f => f.Name.Contains(Pfeil)).DistinctBy(f => f.Name).ToLookup(f => Ziel(f.Name));
+      var eintraege = zug.Elements("FahrplanEintrag").ToList();
+      double.TryParse((string?)zug.Attribute("FplZuglaenge"), NumberStyles.Float, CultureInfo.InvariantCulture, out double zuglaenge);
+      var stellen = new List<Startstelle>();
+      var vorherige = new List<string>();       // Signale des vorigen Eintrags mit Signal
+      var vorgegeben = new HashSet<string>();   // dort vorgeschriebene Fahrstrassen
+      for (int i = 0; i < eintraege.Count; i++)
+      {
+        var signale = Signale(eintraege[i]);
+        if (signale.Count == 0)
+          continue;
+        string betrst = Betriebsstelle(eintraege[i]);
+
+        // Der Halt am Bahnsteig steht oft als eigener Eintrag ohne Signal davor und gehoert dann dazu
+        int erster = i;
+        while (erster > 0 && Betriebsstelle(eintraege[erster - 1]) == betrst && Signale(eintraege[erster - 1]).Count == 0)
+          erster--;
+        // Nach dem Wenden, Kuppeln oder Abhaengen passt der Zugverband vom Start nicht mehr
+        if (eintraege.Take(erster).Any(AendertZugverband))
+          break;
+
+        DateTime? zeit = Zeit(eintraege[erster], "Ank") ?? Zeit(eintraege[erster], "Abf");
+        if (erster > 0 && zeit != null)
+        {
+          foreach (string signal in signale)
+          {
+            string ziel = betrst + " " + signal;
+            var beste = nachZiel[Schluessel(ziel)]
+              .OrderBy(f => ZuKurz(f, zuglaenge))
+              .ThenBy(f => Rang(f.Name, vorherige, vorgegeben))
+              .ThenBy(f => f.Name, StringComparer.Ordinal)
+              .FirstOrDefault();
+            if (beste != null)
+              //stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge))); // 8.8.7-osm.235
+              stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge), Zeit(eintraege[erster], "Ank") != null)); // 8.8.7-osm.235
+          }
+        }
+        vorherige = signale.Select(s => Schluessel(betrst + " " + s)).ToList();
+        vorgegeben = eintraege[i].Elements("FahrplanFahrstrasseEintrag").Select(f => (string?)f.Attribute("FahrplanFahrstrasse") ?? "").ToHashSet();
+      }
+      return stellen;
+    }
+
+    /// <summary>Kuerzt den Zug, sodass er vor dem Signal der Startstelle steht. false = Zug passt nicht zur Startstelle.</summary>
+    public static bool Kuerze(XElement zug, Startstelle stelle)
+    {
+      var eintraege = zug.Elements("FahrplanEintrag").ToList();
+      if (stelle.ErsterEintrag <= 0 || stelle.ErsterEintrag >= eintraege.Count)
+        return false;
+      XElement erster = eintraege[stelle.ErsterEintrag];
+      XElement? mitSignal = eintraege.Skip(stelle.ErsterEintrag).FirstOrDefault(e => Signale(e).Count > 0);
+      if (Betriebsstelle(erster) != stelle.Betriebsstelle || mitSignal == null || !Signale(mitSignal).Contains(stelle.Signal)
+          || (Zeit(erster, "Ank") ?? Zeit(erster, "Abf")) != stelle.Zeit)
+        return false;
+
+      foreach (var e in eintraege.Take(stelle.ErsterEintrag))
+      {
+        if (e.NextNode is XText leer && string.IsNullOrWhiteSpace(leer.Value))
+          leer.Remove();
+        e.Remove();
+      }
+      // Durchfahrten haben nur eine Abfahrtzeit, der erste Eintrag eines Zuges hat auch eine Ankunft: eine Minute vorher aufgleisen
+      if (Zeit(erster, "Ank") == null && Zeit(erster, "Abf") is DateTime abfahrt)
+        erster.SetAttributeValue("Ank", abfahrt.AddMinutes(-1).ToString(Zeitformat, CultureInfo.InvariantCulture));
+
+      zug.SetAttributeValue("FahrstrName", stelle.Fahrstrasse);
+      zug.SetAttributeValue("spAnfang", null);         // galt fuer die alte Startfahrstrasse // 8.8.7-osm.235
+      zug.SetAttributeValue("StartVorschubweg", null); // ebenso
+      zug.Elements("Aufgleisreferenz").Remove();       // ebenso
+      return true;
+    }
+
+    /// <summary>Kuerzt den Zug in den Dateien des temporaeren Fahrplans. Ausnahme, wenn er in keiner davon gefunden wurde.</summary>
+    public static void KuerzeDateien(IEnumerable<string> dateien, string? gattung, string? nummer, Startstelle stelle)
+    {
+      bool gefunden = false;
+      foreach (string datei in dateien.Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists))
+      {
+        var dokument = XDocument.Load(datei, LoadOptions.PreserveWhitespace);
+        XElement? zug = Zuege(dokument, gattung, nummer).FirstOrDefault(z => Kuerze(z, stelle));
+        if (zug == null)
+          continue;
+        gefunden = true;
+        // Faehrt der Zug allein, muss Zusi nicht erst ab der alten Startzeit vorspulen
+        XElement? fahrplan = dokument.Root?.Element("Fahrplan");
+        //if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements("Zug").Count() == 1 // 8.8.7-osm.234
+        if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements().Count(IstZug) == 1 // 8.8.7-osm.234
+            && Zeit(zug.Element("FahrplanEintrag")!, "Ank") is DateTime start)
+          fahrplan.SetAttributeValue("AnfangsZeit", start.ToString(Zeitformat, CultureInfo.InvariantCulture));
+        using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None });
+        dokument.Save(writer);
+      }
+      if (!gefunden)
+        throw new InvalidOperationException($"Zug {gattung} {nummer} wurde im temporären Fahrplan nicht gefunden und konnte nicht gekürzt werden.");
+    }
+
+    // zuerst Aufgleispunkte, dann die im Fahrplan vorgeschriebene Fahrstrasse, dann die ab dem vorigen Signal, zuletzt andere
+    private static int Rang(string name, List<string> vorherige, HashSet<string> vorgegeben)
+      => Start(name) == Aufgleispunkt ? 0 : vorgegeben.Contains(name) ? 1 : vorherige.Contains(Start(name)) ? 2 : 3;
+
+    private static bool ZuKurz(Startfahrstrasse f, double zuglaenge) => f.Laenge > 0 && zuglaenge > 0 && f.Laenge < zuglaenge;
+    private static string Start(string name) => Schluessel(name.Substring(0, name.IndexOf(Pfeil, StringComparison.Ordinal)));
+    private static string Ziel(string name) => Schluessel(name.Substring(name.LastIndexOf(Pfeil, StringComparison.Ordinal) + Pfeil.Length));
+
+    // "Geilenkirchen N2 (Bahnsteigkreuzung)" -> "Geilenkirchen N2", "Abzw Richterich H\" -> "Abzw Richterich H"
+    private static string Schluessel(string name) => Regex.Replace(name, @"\s*\([^()]*\)\s*$", "").TrimEnd('\\', ' ');
+
+    private static bool AendertZugverband(XElement eintrag) => ((string?)eintrag.Attribute("FzgVerbandAktion") ?? "0") != "0";
+    private static string Betriebsstelle(XElement eintrag) => (string?)eintrag.Attribute("Betrst") ?? "";
+    private static List<string> Signale(XElement eintrag)
+      => eintrag.Elements("FahrplanSignalEintrag").Select(s => (string?)s.Attribute("FahrplanSignal") ?? "").Where(s => s.Length > 0).ToList();
+
+    private static DateTime? Zeit(XElement eintrag, string attribut)
+      => DateTime.TryParse((string?)eintrag.Attribute(attribut), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime zeit) ? zeit : null;
+  }
+}

@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden, Zugstart nur von deren Seiten (Fund 30)
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.233 (2026-12-30) - Fahrt ab Signal: Zug im temporaeren Fahrplan gekuerzt starten
+// MainWindow.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden, Zugstart nur von deren Seiten (Fund 30)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.229 (2026-12-30) - Fehler beim Loeschen der Lieblingszuege melden (Fund 24)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.227 (2026-12-30) - Beenden kann angehalten werden, solange Bedingungen nicht gespeichert sind (Fund 25)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.223 (2026-12-29) - Lok- und Zugtausch nur bei OK uebernehmen (Issue 84)
@@ -699,6 +700,7 @@ namespace ZusiStart
       CommandBindings.Add(new CommandBinding(MinimizeCommand, OnMinimize, OnCanMinimize));
       CommandBindings.Add(new CommandBinding(ExitGameCommand, OnExitGame));
       CommandBindings.Add(new CommandBinding(StartTrainCommand, OnStartTrain, OnCanStartTrain));
+      CommandBindings.Add(new CommandBinding(StartAbSignalCommand, OnStartAbSignal, OnCanStartAbSignal)); // 8.8.7-osm.233
       CommandBindings.Add(new CommandBinding(StartFavTrainCommand, OnStartFavTrain, OnCanStartFavTrain));
       CommandBindings.Add(new CommandBinding(TimeTablesPageCommand, OnTimeTablePage));
       CommandBindings.Add(new CommandBinding(SearchPageCommand, OnSearchPage, OnCanSearchPage));
@@ -2362,7 +2364,9 @@ namespace ZusiStart
     }
 
     //---------------------------------------------------------------------
-    public void OnStartTrain(Zug zug)
+    //public void OnStartTrain(Zug zug) // 8.8.7-osm.233
+    // startstelle: Fahrt erst ab diesem Signal beginnen, null = ganzer Zuglauf
+    public void OnStartTrain(Zug zug, Startstelle? startstelle = null) // 8.8.7-osm.233
     {
       //_log.Debug($"Starting train: {zug.Gattung} {zug.Nummer} - checking timetable and starting options"); // 8.8.7-osm.218
       if (zug == null && !DataManager.Instance.options.RemoteZusi) // entfernter Zusi: Start ohne Zugauswahl moeglich // 8.8.7-osm.218
@@ -2495,7 +2499,8 @@ namespace ZusiStart
 
           ZusiDocumentBase? doc = timeTable?.GetDocument();
 
-          if (Properties.Settings.Default.OptimiseSchedule == 0)
+          //if (Properties.Settings.Default.OptimiseSchedule == 0) // 8.8.7-osm.233
+          if (Properties.Settings.Default.OptimiseSchedule == 0 || startstelle != null) // gekuerzt wird nur der temporaere Fahrplan // 8.8.7-osm.233
           {
 
             //System.Windows.Application.Current.Dispatcher.Invoke(() =>
@@ -2511,6 +2516,10 @@ namespace ZusiStart
             string tempzugfilename = "";
 
             tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName);
+            if (startstelle != null && !string.IsNullOrEmpty(tempzugfilename)) // 8.8.7-osm.233
+            { // 8.8.7-osm.233
+              StartAbSignal.KuerzeDateien(new[] { tmpTimeTableFileName, tempzugfilename }, zug.Gattung, zug.Nummer, startstelle); // 8.8.7-osm.233
+            } // 8.8.7-osm.233
 
             if (!string.IsNullOrEmpty(tempzugfilename))
             {

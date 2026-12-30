@@ -1,4 +1,7 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.232 (2026-12-30) - Release 8.8.7.232
+﻿// BuildVersion.cs - Version: 8.8.7-osm.235 (2026-12-30) - Fahrt ab Signal: Auswahl zeigt Start im Stand oder im Fahren
+// BuildVersion.cs - Version: 8.8.7-osm.234 (2026-12-30) - Fahrt ab Signal: Zug im temporaeren Fahrplan finden
+// BuildVersion.cs - Version: 8.8.7-osm.233 (2026-12-30) - Fahrt ab Signal (testweise)
+// BuildVersion.cs - Version: 8.8.7-osm.232 (2026-12-30) - Release 8.8.7.232
 // BuildVersion.cs - Version: 8.8.7-osm.231 (2026-12-30) - acht niedrige Funde aus dem Code-Review (24 bis 28, 30 bis 32)
 // BuildVersion.cs - Version: 8.8.7-osm.226 (2026-12-29) - mittlere Funde aus dem Code-Review (Issues 78 bis 95)
 // BuildVersion.cs - Version: 8.8.7-osm.219 (2026-12-29) - Favorit aus einem Fahrplan mit eingebetteten Zuegen wechselt beim Neuladen nicht mehr (Issue 73)
@@ -273,7 +276,10 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.219"; // 8.8.7-osm.219 // 8.8.7-osm.226
     //public const string Text = "8.8.7.226"; // 8.8.7-osm.226 // 8.8.7-osm.231
     //public const string Text = "8.8.7.231"; // 8.8.7-osm.231 // 8.8.7-osm.232
-    public const string Text = "8.8.7.232"; // 8.8.7-osm.232
+    //public const string Text = "8.8.7.232"; // 8.8.7-osm.232 // 8.8.7-osm.233
+    //public const string Text = "8.8.7.233"; // 8.8.7-osm.233 // 8.8.7-osm.234
+    //public const string Text = "8.8.7.234"; // 8.8.7-osm.234 // 8.8.7-osm.235
+    public const string Text = "8.8.7.235"; // 8.8.7-osm.235
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -397,6 +403,9 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-29"; // 8.8.7-osm.219 // 8.8.7-osm.226
     //public const string Datum = "2026-12-29"; // 8.8.7-osm.226 // 8.8.7-osm.231
     //public const string Datum = "2026-12-30"; // 8.8.7-osm.231 // 8.8.7-osm.232
-    public const string Datum = "2026-12-30"; // 8.8.7-osm.232
+    //public const string Datum = "2026-12-30"; // 8.8.7-osm.232 // 8.8.7-osm.233
+    //public const string Datum = "2026-12-30"; // 8.8.7-osm.233 // 8.8.7-osm.234
+    //public const string Datum = "2026-12-30"; // 8.8.7-osm.234 // 8.8.7-osm.235
+    public const string Datum = "2026-12-30"; // 8.8.7-osm.235
   }
 }
