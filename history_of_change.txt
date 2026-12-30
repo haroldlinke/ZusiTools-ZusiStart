@@ -1,5 +1,5 @@
 ﻿
-8.8.7.231 - 30.12.2026
+8.8.7.232 - 30.12.2026
 Hinweise:
 - Einstellungen, Fenster-Layout, Favoriten, Ersatzloks und Ersatzzüge werden jetzt mit einer Sicherung des vorigen Stands gespeichert. Ist eine dieser Dateien beschädigt, verwendet ZusiStart die Sicherung und weist darauf hin.
 - Die Logdatei enthält jetzt auch Warnungen, dafür keine ausführlichen Zeilen mehr. Für die Fehlersuche lassen sie sich in den Optionen mit "Ausführliches Log für die Fehlersuche" einschalten.
