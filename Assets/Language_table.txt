@@ -160,6 +160,7 @@ Zugdaten beim Tracking anzeigen - ZusiMeter-Layout-Datei:,Show train data during
 Neue RenderEngine verwenden,Use new render engine,Utiliser le nouveau moteur de rendu
 Blickwinkel:,Viewing angle:,Angle de vue :
 Dekozüge in eigener Liste anzeigen,Show decorative trains in separate list,Afficher les trains décoratifs dans une liste séparée
+Ausführliches Log für die Fehlersuche,Detailed log for troubleshooting,Journal détaillé pour le dépannage
 ZusiStart nicht verstecken,Do not hide ZusiStart,Ne pas cacher ZusiStart
 Verhalten bei Zugfahrt:,Behaviour while driving:,Comportement pendant la conduite :
 ZusiStart verstecken,Hide ZusiStart,Cacher ZusiStart

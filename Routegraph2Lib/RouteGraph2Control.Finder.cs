@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
+﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.225 (2026-12-29) - bei Abbruch bleibt der bisherige Routegraph (Issue 94)
+// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.197 (2026-12-27) - Finder in eigenem Fenster
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.196 (2026-12-26) - gesperrte Verbindungen in zweiter Farbe zeigen
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.195 (2026-12-26) - neu: Fahrstrassen-Finder (Klick auf Signale, Hervorhebung, Fenster "Bedingungen")
@@ -141,9 +142,11 @@ namespace ZusiCLIProject.Routegraph2
       if (dateinamen == null || dateinamen.Count == 0)
         return;
       s_finderOrdner = System.IO.Path.GetDirectoryName(dateinamen[0]) ?? "";
-      var netz = anfuegen ? EigenesStreckennetzFuerAnfuegen() : EigenesStreckennetz();
-      var vorher = anfuegen ? netz.Select(kv => kv.Value).ToHashSet() : new HashSet<Strecke>();
-      LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, netz, anfuegen, false, delegate (LoadingWindow? loadingWindow)
+      //var netz = anfuegen ? EigenesStreckennetzFuerAnfuegen() : EigenesStreckennetz(); // 8.8.7-osm.225
+      //var vorher = anfuegen ? netz.Select(kv => kv.Value).ToHashSet() : new HashSet<Strecke>(); // 8.8.7-osm.225
+      //LoadingWindow.OeffneDateien(ZusiDaten.Verzeichnisse(), dateinamen, netz, anfuegen, false, delegate (LoadingWindow? loadingWindow) // 8.8.7-osm.225
+      var vorher = anfuegen ? m_streckennetz.Select(kv => kv.Value).ToHashSet() : new HashSet<Strecke>(); // 8.8.7-osm.225
+      LadeStrecken(dateinamen, anfuegen, false, delegate () // 8.8.7-osm.225
       {
         if (!anfuegen)
           SetzeTitel(dateinamen);

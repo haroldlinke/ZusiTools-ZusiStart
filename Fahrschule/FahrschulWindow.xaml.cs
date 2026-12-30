@@ -1,4 +1,5 @@
-﻿// FahrschulWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+﻿// FahrschulWindow.xaml.cs - Version: 8.8.7-osm.220 (2026-12-29) - Beim Schliessen des Fensters Verbindung trennen und Beobachter beenden (Issue 92)
+// FahrschulWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // FahrschulWindow.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
 using System;
 using System.Collections.Generic;
@@ -41,6 +42,24 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
       baseUri = "file:///" + System.Web.HttpUtility.UrlPathEncode(baseUri + @"\_InstSetup\language\Deutsch\Demo\").Replace("\\\\", "\\").Replace("\\", "/");
       webBrowser.Navigate(new Uri(baseUri + "start.htm"));
       StopZp9Observer = false;
+      Closed += (s, a) => Beenden(); // 8.8.7-osm.220
+    } // 8.8.7-osm.220
+
+    // Fenster geschlossen: Beobachter stoppen und Verbindung trennen
+    private void Beenden() // 8.8.7-osm.220
+    { // 8.8.7-osm.220
+      StopZp9Observer = true; // 8.8.7-osm.220
+      ZusiTcpSocket socket = tcpSocket; // 8.8.7-osm.220
+      tcpSocket = null; // 8.8.7-osm.220
+      try // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        socket?.TcpConnection?.Close(); // 8.8.7-osm.220
+      } // 8.8.7-osm.220
+      catch (Exception ex) // 8.8.7-osm.220
+      { // 8.8.7-osm.220
+        _log.Error("Fahrschule: Verbindung nicht geschlossen: " + ex.Message); // 8.8.7-osm.220
+      } // 8.8.7-osm.220
+      _log.Info("Fahrschule beendet"); // 8.8.7-osm.220
     }
 
     ZusiTcpSocket tcpSocket = null;
@@ -129,6 +148,8 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
         bool schleudernWsp = false;
         tcpSocket.AttibuteRead += delegate (object sender, AttributeEventArgs e)
         {
+          if (tcpSocket == null) // inzwischen getrennt // 8.8.7-osm.220
+            return; // 8.8.7-osm.220
           if (e.OpenNodes.SequenceEqual(new short[] { 0x0002, 0x000A }) && (e.Attribute == 0x0019) && (indusiWsp == ""))
           {
             var kvm = new List<KeyValuePair<float, string>>();
@@ -268,6 +289,8 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
         };
         Zp9EmpfangenEvent = delegate ()
         {
+          if (tcpSocket == null) // inzwischen getrennt // 8.8.7-osm.220
+            return; // 8.8.7-osm.220
           webBrowser.Navigate(new Uri(baseUri + "Abfahrauftrag.htm"));
           if (chbAutopause.IsChecked.Value)
             tcpSocket.WriteShortInt(new short[] { 0x0002, 0x010B, 0x0001 }, 0x0001, 1); //Pause ein
@@ -347,7 +370,8 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
         }
       }
     }
-    private bool StopZp9Observer = false;
+    //private bool StopZp9Observer = false; // 8.8.7-osm.220
+    private volatile bool StopZp9Observer = false; // 8.8.7-osm.220
     private SynchronizationContext Sync;
     private bool Zp9Empfangen = false;
     private Action Zp9EmpfangenEvent;
@@ -364,6 +388,8 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
           zp9Observer.Handle = w;
           var thr = new System.Threading.Thread(delegate ()
           {
+            try // 8.8.7-osm.220
+            { // 8.8.7-osm.220
             while (true)
             {
               if (Zp9Empfangen)
@@ -373,6 +399,8 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
               if (tcpSocket == null)
                 break;
               System.Threading.Thread.Sleep(1000);
+              if (StopZp9Observer || tcpSocket == null) // 8.8.7-osm.220
+                break; // 8.8.7-osm.220
               System.Drawing.Rectangle mySize = new();
               Sync.Send(delegate (object o) { mySize = new System.Drawing.Rectangle((int)this.Left, (int)this.Top, (int)this.Width, (int)this.Height); }, null);
               if (!zp9Observer.Check(mySize))
@@ -381,7 +409,13 @@ namespace ZusiCLIProject.Zusi3Fahrschule2
               Sync.Post(delegate (object o) { Zp9EmpfangenEvent(); }, null);
               break;
             }
+            } // 8.8.7-osm.220
+            catch (Exception ex) // 8.8.7-osm.220
+            { // 8.8.7-osm.220
+              _log.Error("Fahrschule: Beobachter abgebrochen: " + ex.Message); // 8.8.7-osm.220
+            } // 8.8.7-osm.220
           });
+          thr.IsBackground = true; // 8.8.7-osm.220
           thr.Start();
         }
       }

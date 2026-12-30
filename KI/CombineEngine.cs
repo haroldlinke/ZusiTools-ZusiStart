@@ -1,4 +1,5 @@
-﻿// CombineEngine.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
+﻿// CombineEngine.cs - Version: 8.8.7-osm.221 (2026-12-29) - Suche mit "nicht" immer mit dem aktuellen Zugbestand (Issue 80)
+// CombineEngine.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // CombineEngine.cs
 using GMap.NET.MapProviders;
 using log4net;
@@ -20,7 +21,8 @@ namespace ZusiStart.KI
     private static readonly ILog _log = LogManager.GetLogger(typeof(CombineEngine));
     private readonly ZusiLocalKiEngine _local;
     //private List<KIResult> _allResults = new List<KIResult>();
-    private HashSet<ulong> _allResults2 = new HashSet<ulong>();
+    //private HashSet<ulong> _allResults2 = new HashSet<ulong>(); // 8.8.7-osm.221
+
 
     /******************************************
      * CombineEngine
@@ -126,12 +128,14 @@ namespace ZusiStart.KI
 
       if (negate)
       {
-        if (_allResults2.Count == 0)
-        {
-          // Wenn _allResults leer ist, fülle es mit allen Zügen
-          _allResults2 = DataManager.Instance._allTrains.Select(t => t.ID).ToHashSet();
-        }
-        var all = _allResults2;
+        //if (_allResults2.Count == 0) // 8.8.7-osm.221
+        //{ // 8.8.7-osm.221
+          //// Wenn _allResults leer ist, fülle es mit allen Zügen // 8.8.7-osm.221
+          //_allResults2 = DataManager.Instance._allTrains.Select(t => t.ID).ToHashSet(); // 8.8.7-osm.221
+        //} // 8.8.7-osm.221
+        //var all = _allResults2; // 8.8.7-osm.221
+        // immer aus dem aktuellen Bestand: nach "Neu laden" und waehrend des Ladens aendert er sich
+        var all = DataManager.Instance._allTrains.Select(t => t.ID).ToHashSet(); // 8.8.7-osm.221
         result = ApplyNegation(all, result);
       }
 

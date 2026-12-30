@@ -1,4 +1,5 @@
-﻿// ZusiSim.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
+﻿// ZusiSim.cs - Version: 8.8.7-osm.220 (2026-12-29) - Abfrage, ob Zusi gerade gestartet wird (Issue 78)
+// ZusiSim.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
 using IpcCommLib;
 using log4net;
@@ -44,13 +45,15 @@ namespace ZusiStart.Connection
         private static readonly Lazy<ZusiSim> _instance = new(() => new ZusiSim());
 
         private readonly Simulator _sim = new(SimulatorState.Minimized);
-        private bool _pendingStart;
+        //private bool _pendingStart; // 8.8.7-osm.220
+        private volatile bool _pendingStart; // 8.8.7-osm.220
         private readonly ThreadSafeVar<Process> _zusi = new();
         private bool _vorhandenerProzess; // 8.8.7-osm.181: Zusi lief schon, nicht von ZusiStart gestartet
 
         //---------------------------------------------------------------------
         public static ZusiSim Instance => _instance.Value;
         public static bool CanStart => Instance._sim.CanStart;
+        public static bool StartLaeuft => Instance._pendingStart; // 8.8.7-osm.220
         //public static bool IsStarted => Instance._zusi.Value != null; // 8.8.7-osm.181
         public static bool IsStarted => Instance.IsStarted_impl(); // 8.8.7-osm.181
 
@@ -173,6 +176,7 @@ namespace ZusiStart.Connection
                 catch (Exception ex) // 8.8.7-osm.218
                 { // 8.8.7-osm.218
                     _zusi.Value = null; // 8.8.7-osm.218
+                    _pendingStart = false; // vor dem Ereignis, damit der offene Zugstart verworfen wird // 8.8.7-osm.220
                     Meldung.Zeige(LocalizationManager.Translate("Zusi konnte nicht gestartet werden."), ex); // 8.8.7-osm.218
                     Terminated?.Invoke(this, EventArgs.Empty); // Hauptfenster wieder zeigen // 8.8.7-osm.218
                     return; // 8.8.7-osm.218

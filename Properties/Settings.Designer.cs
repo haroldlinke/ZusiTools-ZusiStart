@@ -1,4 +1,5 @@
-﻿// Settings.Designer.cs - Version: 8.8.7-osm.197 (2026-12-27) - RG_FinderFenster
+﻿// Settings.Designer.cs - Version: 8.8.7-osm.225 (2026-12-29) - LOG_Ausfuehrlich
+// Settings.Designer.cs - Version: 8.8.7-osm.197 (2026-12-27) - RG_FinderFenster
 // Settings.Designer.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition
 // Settings.Designer.cs - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen
 // Settings.Designer.cs - Version: 8.8.5-osm.98 (2026-12-05) - BFP_AutoErzeugen
@@ -889,6 +890,22 @@ namespace ZusiStart.Properties
       set
       {
         this["ZM_FensterPosition"] = value; // 8.8.6-osm.124
+      }
+    }
+
+    // 8.8.7-osm.225: Debug-Zeilen ins Log schreiben (Optionen "Ausfuehrliches Log")
+    [global::System.Configuration.UserScopedSettingAttribute()]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.Configuration.DefaultSettingValueAttribute("False")]
+    public bool LOG_Ausfuehrlich // 8.8.7-osm.225
+    {
+      get
+      {
+        return ((bool)(this["LOG_Ausfuehrlich"])); // 8.8.7-osm.225
+      }
+      set
+      {
+        this["LOG_Ausfuehrlich"] = value; // 8.8.7-osm.225
       }
     }
 

@@ -1,4 +1,5 @@
-﻿// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// BildfahrplanControl.xaml.cs - Version: 8.8.7-osm.224 (2026-12-29) - Halt ohne Abfahrtszeit erzeugt keinen Punkt ausserhalb des Plans mehr (Issue 90)
+// BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.167 (2026-12-17) - alle Buchfahrplan-Teile einer Datei (ZusiKlassenLib 8.1.1)
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.166 (2026-12-17) - Strecke aus dem Buchfahrplan: unplausible km-Wechsel nicht mitzaehlen
 // BildfahrplanControl.xaml.cs - Version: 8.8.6-osm.161 (2026-12-17) - Wendezuege: Strecke aus dem Buchfahrplan nur bis zum Wendebahnhof
@@ -770,10 +771,12 @@ namespace ZusiStart.Controls
         }
         else
         {
-          if (dep.HasValue && ChkFullPlan.IsChecked == true && arr.Value != DateTime.MinValue)
+          //if (dep.HasValue && ChkFullPlan.IsChecked == true && arr.Value != DateTime.MinValue) // 8.8.7-osm.224
+          if (dep.HasValue && ChkFullPlan.IsChecked == true && dep.Value != DateTime.MinValue) // 8.8.7-osm.224
           {
             // error in time
-            _log.Error($"Error in time for train {zug.Gattung}{zug.Nummer} at station {name} at {arr.Value}");
+            //_log.Error($"Error in time for train {zug.Gattung}{zug.Nummer} at station {name} at {arr.Value}"); // 8.8.7-osm.224
+            _log.Error($"Error in time for train {zug.Gattung}{zug.Nummer} at station {name} at {dep.Value}"); // 8.8.7-osm.224
             result.Add(new StationPoint
             {
               Name = name,
