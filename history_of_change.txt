@@ -1,4 +1,8 @@
 ﻿
+8.8.7.233 - 30.12.2026
+Neu:
+- Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst vor einem Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren.
+
 8.8.7.232 - 30.12.2026
 Hinweise:
 - Einstellungen, Fenster-Layout, Favoriten, Ersatzloks und Ersatzzüge werden jetzt mit einer Sicherung des vorigen Stands gespeichert. Ist eine dieser Dateien beschädigt, verwendet ZusiStart die Sicherung und weist darauf hin.

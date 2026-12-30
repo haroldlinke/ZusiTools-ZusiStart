@@ -1,0 +1,109 @@
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Startstellen ermitteln und Zug kuerzen
+using System.Text;
+using System.Xml.Linq;
+using Xunit;
+using ZusiStart.Data;
+
+namespace ZusiStart.Tests
+{
+  public class StartAbSignalTests : MitOrdner
+  {
+    private const string Zug = """
+      <Zug Gattung="N" Nummer="5505" FplZuglaenge="90" spAnfang="10" StartVorschubweg="50" FahrstrName="Aufgleispunkt -&gt; Aachen Hbf N3">
+      <Datei Dateiname="Timetables\A.fpn" NurInfo="1"/>
+      <FahrplanEintrag Ank="1979-07-27 04:08:00" Abf="1979-07-27 04:15:00" Betrst="Aachen Hbf"><FahrplanSignalEintrag FahrplanSignal="N3"/></FahrplanEintrag>
+      <FahrplanEintrag Abf="1979-07-27 04:22:00" Betrst="Abzw Richterich"><FahrplanSignalEintrag FahrplanSignal="K"/></FahrplanEintrag>
+      <FahrplanEintrag Abf="1979-07-27 04:24:00" Betrst="Kohlscheid"><FahrplanSignalEintrag FahrplanSignal="A"/><FahrplanFahrstrasseEintrag FahrplanFahrstrasse="Kohlscheid A -&gt; Kohlscheid E1 (rechts)"/></FahrplanEintrag>
+      <FahrplanEintrag Ank="1979-07-27 04:24:30" Abf="1979-07-27 04:25:00" Betrst="Kohlscheid"/>
+      <FahrplanEintrag Abf="1979-07-27 04:25:00" Betrst="Kohlscheid"><FahrplanSignalEintrag FahrplanSignal="E1"/></FahrplanEintrag>
+      <FahrplanEintrag Ank="1979-07-27 04:28:40" Abf="1979-07-27 04:29:20" Betrst="Herzogenrath"><FahrplanSignalEintrag FahrplanSignal="N1"/><FahrplanSignalEintrag FahrplanSignal="N3"/></FahrplanEintrag>
+      </Zug>
+      """;
+
+    private static readonly Startfahrstrasse[] Fahrstrassen =
+    {
+      new("Aufgleispunkt -> Aachen Hbf N3", 300),
+      new("Abzw Richterich K -> Kohlscheid A", 1500),
+      new("Kohlscheid A -> Kohlscheid E1", 700),
+      new("Kohlscheid A -> Kohlscheid E1 (rechts)", 700),
+      new("Herzogenrath A -> Herzogenrath N3", 800),
+      new("Aufgleispunkt -> Herzogenrath N3", 200),
+      new("Aufgleispunkt -> Herzogenrath N1", 50),
+    };
+
+    private static List<Startstelle> Stellen(XElement zug) => StartAbSignal.Ermittle(zug, Fahrstrassen);
+
+    [Fact]
+    public void StartfahrstrasseEndetAmGewaehltenSignal()
+    {
+      Assert.Equal(new[]
+      {
+        "2 Kohlscheid A 04:24:00 Abzw Richterich K -> Kohlscheid A",
+        "3 Kohlscheid E1 04:24:30 Kohlscheid A -> Kohlscheid E1 (rechts)", // vorgeschriebene Fahrstrasse, Halt davor bleibt
+        "5 Herzogenrath N1 04:28:40 Aufgleispunkt -> Herzogenrath N1",
+        "5 Herzogenrath N3 04:28:40 Aufgleispunkt -> Herzogenrath N3",     // Aufgleispunkt vor Hauptsignal
+      }, Stellen(XElement.Parse(Zug)).Select(s => $"{s.ErsterEintrag} {s.Betriebsstelle} {s.Signal} {s.ZeitText} {s.Fahrstrasse}"));
+    }
+
+    [Fact]
+    public void ZuKurzeFahrstrasseWirdGekennzeichnet()
+      => Assert.Equal(new[] { "N1" }, Stellen(XElement.Parse(Zug)).Where(s => s.ZuKurz).Select(s => s.Signal));
+
+    [Fact]
+    public void NachWendenKeineStartstelleMehr()
+    {
+      var zug = XElement.Parse(Zug);
+      zug.Elements("FahrplanEintrag").ElementAt(3).SetAttributeValue("FzgVerbandAktion", "2");
+      Assert.Equal(new[] { "A", "E1" }, Stellen(zug).Select(s => s.Signal));
+    }
+
+    [Fact]
+    public void DurchfahrtBekommtAnkunftEineMinuteVorher()
+    {
+      var zug = XElement.Parse(Zug);
+      Assert.True(StartAbSignal.Kuerze(zug, Stellen(zug)[0]));
+      Assert.Equal("Abzw Richterich K -> Kohlscheid A", (string?)zug.Attribute("FahrstrName"));
+      Assert.Null(zug.Attribute("spAnfang"));
+      Assert.Null(zug.Attribute("StartVorschubweg"));
+      Assert.Equal(4, zug.Elements("FahrplanEintrag").Count());
+      Assert.Equal("1979-07-27 04:23:00", (string?)zug.Element("FahrplanEintrag")!.Attribute("Ank"));
+      Assert.NotNull(zug.Element("Datei"));
+    }
+
+    [Fact]
+    public void AndererZugWirdNichtGekuerzt()
+    {
+      var stelle = Stellen(XElement.Parse(Zug))[1];
+      var anderer = XElement.Parse(Zug.Replace("04:24:30", "05:24:30"));
+      Assert.False(StartAbSignal.Kuerze(anderer, stelle));
+      Assert.Equal(6, anderer.Elements("FahrplanEintrag").Count());
+    }
+
+    [Theory]
+    [InlineData(false, "1979-07-27 04:24:30")] // Zug faehrt allein: Fahrplan beginnt mit ihm
+    [InlineData(true, "1979-07-27 04:00:00")]
+    public void ZugInDerFahrplandatei(bool weitererZug, string anfangszeit)
+    {
+      string pfad = Datei("Test.fpn");
+      File.WriteAllText(pfad, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<Zusi><Fahrplan AnfangsZeit=\"1979-07-27 04:00:00\">\r\n"
+        + (weitererZug ? "<Zug><Datei Dateiname=\"x.trn\"/></Zug>" : "") + Zug + "</Fahrplan></Zusi>", new UTF8Encoding(true));
+      var stelle = Stellen(XElement.Parse(Zug))[1];
+      StartAbSignal.KuerzeDateien(new[] { pfad, Datei("fehlt.trn") }, "N", "5505", stelle);
+
+      var fahrplan = XDocument.Load(pfad).Root!.Element("Fahrplan")!;
+      Assert.Equal(anfangszeit, (string?)fahrplan.Attribute("AnfangsZeit"));
+      Assert.Equal(3, fahrplan.Elements("Zug").Last().Elements("FahrplanEintrag").Count());
+      Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, File.ReadAllBytes(pfad).Take(3));
+      Assert.Throws<InvalidOperationException>(() => StartAbSignal.KuerzeDateien(new[] { pfad }, "N", "1", stelle));
+    }
+
+    [Fact]
+    public void LiestNurZugfahrstrassen()
+    {
+      var st3 = new MemoryStream(Encoding.UTF8.GetBytes("<Zusi><Strecke><StrElement Nr=\"1\"/>"
+        + "<Fahrstrasse FahrstrName=\"A -&gt; B\" FahrstrTyp=\"TypZug\" Laenge=\"12.5\"><FahrstrStart Ref=\"1\"/></Fahrstrasse>"
+        + "<Fahrstrasse FahrstrName=\"C -&gt; D\" FahrstrTyp=\"TypRangier\"/></Strecke></Zusi>"));
+      Assert.Equal(new[] { new Startfahrstrasse("A -> B", 12.5) }, StartAbSignal.LeseFahrstrassen(st3));
+    }
+  }
+}

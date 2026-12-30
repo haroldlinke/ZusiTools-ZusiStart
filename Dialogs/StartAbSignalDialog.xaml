@@ -1,0 +1,27 @@
+﻿<!-- StartAbSignalDialog.xaml - Version: 8.8.7-osm.233 (2026-12-30) - neu: Signal auswaehlen, vor dem die Fahrt beginnt -->
+<Window x:Class="ZusiStart.Dialogs.StartAbSignalDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fahrt ab Signal" Width="760" Height="520" MinWidth="520" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True">
+  <DockPanel Margin="12">
+    <TextBlock x:Name="Kopf" DockPanel.Dock="Top" FontWeight="Bold" FontSize="16"/>
+    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,8"
+               Text="Der Zug steht zu Beginn vor dem gewählten Signal, der Fahrplan davor entfällt. Nach einer Zwangsbremsung am besten ein bis zwei Signale früher einsteigen, weil Zugbeeinflussung und Bremse neu beginnen."/>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+      <Button x:Name="BtnStart" Content="Fahrt starten" IsDefault="True" IsEnabled="False" Click="Start_Click" Style="{DynamicResource ZusiStartGreenButtonStyle}" Margin="0,0,6,0"/>
+      <Button Content="Abbrechen" IsCancel="True" Style="{DynamicResource ZusiStartRedButtonStyle}"/>
+    </StackPanel>
+    <ListView x:Name="Liste" SelectionMode="Single" SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick">
+      <ListView.View>
+        <GridView>
+          <GridViewColumn Header="Zeit" Width="70" DisplayMemberBinding="{Binding ZeitText}"/>
+          <GridViewColumn Header="Betriebsstelle" Width="170" DisplayMemberBinding="{Binding Betriebsstelle}"/>
+          <GridViewColumn Header="Signal" Width="70" DisplayMemberBinding="{Binding Signal}"/>
+          <GridViewColumn Header="Startfahrstraße" Width="250" DisplayMemberBinding="{Binding Fahrstrasse}"/>
+          <GridViewColumn Header="Hinweis" Width="150" DisplayMemberBinding="{Binding Hinweis}"/>
+        </GridView>
+      </ListView.View>
+    </ListView>
+  </DockPanel>
+</Window>
