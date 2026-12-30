@@ -1,4 +1,5 @@
-﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.234 (2026-12-30) - temporaerer Fahrplan mit <trn>
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.235 (2026-12-30) - Halt oder Durchfahrt an der Startstelle
+// StartAbSignalTests.cs - Version: 8.8.7-osm.234 (2026-12-30) - temporaerer Fahrplan mit <trn>
 // StartAbSignalTests.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Startstellen ermitteln und Zug kuerzen
 using System.Text;
 using System.Xml.Linq;
@@ -49,6 +50,11 @@ namespace ZusiStart.Tests
     [Fact]
     public void ZuKurzeFahrstrasseWirdGekennzeichnet()
       => Assert.Equal(new[] { "N1" }, Stellen(XElement.Parse(Zug)).Where(s => s.ZuKurz).Select(s => s.Signal));
+
+    [Fact]
+    public void OhneHaltStartetDerZugImFahren() // 8.8.7-osm.235
+      => Assert.Equal(new[] { "fahrend ab Abzw Richterich K", "steht vor dem Signal", "steht vor dem Signal", "steht vor dem Signal" },
+                      Stellen(XElement.Parse(Zug)).Select(s => s.StartText));
 
     [Fact]
     public void NachWendenKeineStartstelleMehr()

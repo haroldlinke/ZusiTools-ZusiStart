@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
+// StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
 // StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Fahrt ab einem Signal im Zuglauf starten (Zug im temporaeren Fahrplan kuerzen)
 using System;
 using System.Collections.Generic;
@@ -18,9 +19,12 @@ namespace ZusiStart.Data
   /// <summary>Ein Signal im Zuglauf, vor dem der Zug starten kann.</summary>
   /// <param name="ErsterEintrag">Index des ersten Fahrplaneintrags, der erhalten bleibt</param>
   /// <param name="Fahrstrasse">Startfahrstrasse; der Zug steht vor ihrem Zielsignal</param>
-  public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz)
+  /// <param name="Halt">Der Zug haelt hier laut Fahrplan und steht dann vor dem Signal; sonst faehrt er beim Start schon</param>
+  //public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz) // 8.8.7-osm.235
+  public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz, bool Halt) // 8.8.7-osm.235
   {
     public string ZeitText => Zeit.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    public string StartText => Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.235
     public string Hinweis => ZuKurz ? "Fahrstraße kürzer als der Zug" : "";
   }
 
@@ -28,6 +32,8 @@ namespace ZusiStart.Data
   /// Fahrt ab einem Signal: Zusi kann nicht zurueckspringen. Stattdessen bekommt der Zug im temporaeren Fahrplan eine andere
   /// Startfahrstrasse, und die Fahrplaneintraege davor entfallen. Massgeblich ist das ZIEL der Startfahrstrasse:
   /// Mit "Kohlscheid A -> Kohlscheid E1" steht der Zug vor E1 (in Zusi ausprobiert am 30.12.2026).
+  /// Haelt der Zug am Ziel nicht, faehrt er schon ab dem Anfang der Startfahrstrasse: mit "Abzw Richterich K -> Kohlscheid A" // 8.8.7-osm.235
+  /// beginnt er im Fahren am Abzw Richterich und kommt am Fahrt zeigenden Signal A vorbei (ebenso ausprobiert). // 8.8.7-osm.235
   /// </summary>
   public static class StartAbSignal
   {
@@ -110,7 +116,8 @@ namespace ZusiStart.Data
               .ThenBy(f => f.Name, StringComparer.Ordinal)
               .FirstOrDefault();
             if (beste != null)
-              stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge)));
+              //stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge))); // 8.8.7-osm.235
+              stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge), Zeit(eintraege[erster], "Ank") != null)); // 8.8.7-osm.235
           }
         }
         vorherige = signale.Select(s => Schluessel(betrst + " " + s)).ToList();
@@ -142,8 +149,8 @@ namespace ZusiStart.Data
         erster.SetAttributeValue("Ank", abfahrt.AddMinutes(-1).ToString(Zeitformat, CultureInfo.InvariantCulture));
 
       zug.SetAttributeValue("FahrstrName", stelle.Fahrstrasse);
-      zug.SetAttributeValue("spAnfang", null);         // Start im Stand
-      zug.SetAttributeValue("StartVorschubweg", null); // galt fuer die alte Startfahrstrasse
+      zug.SetAttributeValue("spAnfang", null);         // galt fuer die alte Startfahrstrasse // 8.8.7-osm.235
+      zug.SetAttributeValue("StartVorschubweg", null); // ebenso
       zug.Elements("Aufgleisreferenz").Remove();       // ebenso
       return true;
     }
