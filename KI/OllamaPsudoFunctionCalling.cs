@@ -1,4 +1,5 @@
-﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.117 (2026-12-09) - ONNX-Laufzeit nur im Debug-Build
+﻿// OllamaPsudoFunctionCalling.cs - Version: 8.8.7-osm.229 (2026-12-30) - Zugsuche nach Fahrzeit ueberspringt Zuege ohne Fahrzeit (Fund 26)
+// OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.117 (2026-12-09) - ONNX-Laufzeit nur im Debug-Build
 // OllamaPsudoFunctionCalling.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // OllamaPsudoFunctionCalling.cs - Version: 8.8.4-osm.36 (2026-11-26) - ONNX-Modell erst bei Bedarf laden; fehlt es, laeuft die KI-Suche trotzdem
 
@@ -355,7 +356,10 @@ Frage: {question}
 
       bool IsMatch(Zug z)
       {
-        var duration = z.JourneyTime.Value.TotalSeconds;
+        //var duration = z.JourneyTime.Value.TotalSeconds; // 8.8.7-osm.229
+        if (z.JourneyTime is not { } fahrzeit) // Zug ohne Fahrzeit // 8.8.7-osm.229
+          return false; // 8.8.7-osm.229
+        var duration = fahrzeit.TotalSeconds; // 8.8.7-osm.229
 
         switch (mode)
         {

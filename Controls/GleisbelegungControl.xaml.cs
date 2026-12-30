@@ -1,4 +1,5 @@
-﻿// GleisbelegungControl.xaml.cs - Version: 8.8.7-osm.224 (2026-12-29) - Doppelbelegung auch erkennen, wenn ein Zug lange im Gleis steht (Issue 89)
+﻿// GleisbelegungControl.xaml.cs - Version: 8.8.7-osm.228 (2026-12-30) - Fahrplaneintraege ohne Betriebsstelle ueberspringen (Fund 32)
+// GleisbelegungControl.xaml.cs - Version: 8.8.7-osm.224 (2026-12-29) - Doppelbelegung auch erkennen, wenn ein Zug lange im Gleis steht (Issue 89)
 // GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // GleisbelegungControl.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // GleisbelegungControl.xaml.cs - Version: 8.8.5-osm.99 (2026-12-05) - Gleisbestimmung in GleisZuordnung ausgelagert (gemeinsam mit dem Bildfahrplan)
@@ -1289,12 +1290,17 @@ namespace ZusiStart.Controls
       public string AusfahrtNach { get; set; }
     }
 
+    // Fahrplaneintraege ohne Betriebsstelle kommen in Zusi vor
+    private static bool IstStation(FahrplanEintrag e, string station) // 8.8.7-osm.228
+      => e.Bestrst != null && e.Bestrst.Trim().Equals((station ?? "").Trim(), StringComparison.OrdinalIgnoreCase); // 8.8.7-osm.228
+
     public FahrtrichtungInfo DetectDirectionFromFahrplan(List<FahrplanEintrag> entries, string station)
     {
       var info = new FahrtrichtungInfo();
 
-      int index = entries.FindIndex(e =>
-          e.Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase));
+      //int index = entries.FindIndex(e => // 8.8.7-osm.228
+          //e.Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase)); // 8.8.7-osm.228
+      int index = entries.FindIndex(e => IstStation(e, station)); // 8.8.7-osm.228
 
       if (index < 0)
         return info;
@@ -1314,7 +1320,8 @@ namespace ZusiStart.Controls
     {
       for (int i = startIndex; i < entries.Count; i++)
       {
-        if (!entries[i].Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase))
+        //if (!entries[i].Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase)) // 8.8.7-osm.228
+        if (!string.IsNullOrWhiteSpace(entries[i].Bestrst) && !IstStation(entries[i], station)) // 8.8.7-osm.228
           return entries[i].Bestrst;
       }
       return null;
@@ -1324,7 +1331,8 @@ namespace ZusiStart.Controls
     {
       for (int i = startIndex; i >= 0; i--)
       {
-        if (!entries[i].Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase))
+        //if (!entries[i].Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase)) // 8.8.7-osm.228
+        if (!string.IsNullOrWhiteSpace(entries[i].Bestrst) && !IstStation(entries[i], station)) // 8.8.7-osm.228
           return entries[i].Bestrst;
       }
       return null;
@@ -1335,8 +1343,9 @@ namespace ZusiStart.Controls
     {
       var info = new FahrtrichtungInfo();
 
-      int index = entries.FindIndex(e =>
-          e.Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase));
+      //int index = entries.FindIndex(e => // 8.8.7-osm.228
+          //e.Bestrst.Equals(station, StringComparison.OrdinalIgnoreCase)); // 8.8.7-osm.228
+      int index = entries.FindIndex(e => IstStation(e, station)); // 8.8.7-osm.228
 
       if (index < 0)
         return info;

@@ -1,4 +1,7 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.223 (2026-12-29) - Lok- und Zugtausch nur bei OK uebernehmen (Issue 84)
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden, Zugstart nur von deren Seiten (Fund 30)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.229 (2026-12-30) - Fehler beim Loeschen der Lieblingszuege melden (Fund 24)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.227 (2026-12-30) - Beenden kann angehalten werden, solange Bedingungen nicht gespeichert sind (Fund 25)
+// MainWindow.xaml.cs - Version: 8.8.7-osm.223 (2026-12-29) - Lok- und Zugtausch nur bei OK uebernehmen (Issue 84)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.221 (2026-12-29) - Neu laden waehrend des Ladens gesperrt; Fensterposition auf mehreren Bildschirmen und bei minimiertem Fenster (Issues 80, 82)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.220 (2026-12-29) - Nur eine Schleife fuer Fahrpultdaten, Fehler beim Zugstart melden, Fahrschule beim Schliessen trennen (Issues 78, 79, 91, 92)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
@@ -165,7 +168,8 @@ namespace ZusiStart
     private static readonly ILog _log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
     public static string _url_zusi_strecken_karte = "https://www.zusi-sk.eu/#10.5/50.96983/6/";
-    public static string _url_zusi_datenbank = "http://zusidatenbank.de/?zusistart";
+    //public static string _url_zusi_datenbank = "http://zusidatenbank.de/?zusistart"; // 8.8.7-osm.231
+    public static string _url_zusi_datenbank = ZusiDatenbank.Startseite; // 8.8.7-osm.231
     private static string _zusibildfahrplan_mode = "FPL";
 
 
@@ -1045,6 +1049,11 @@ namespace ZusiStart
       SaveWindowSettings();
       DataManager.Instance.SaveGeneralOptions();
       base.OnClosing(e);
+      if (e.Cancel) // z. B. ungespeicherte Bedingungen im Fahrstrassen-Finder: ZusiStart laeuft weiter // 8.8.7-osm.227
+      { // 8.8.7-osm.227
+        _log.Info("Beenden abgebrochen (nicht gespeicherte Daten)"); // 8.8.7-osm.227
+        return; // 8.8.7-osm.227
+      } // 8.8.7-osm.227
       Dispose(true);
     }
 
@@ -3347,7 +3356,8 @@ namespace ZusiStart
             //}
           }
         }
-        else if (newSource.Contains("?zugstart="))
+        //else if (newSource.Contains("?zugstart=")) // 8.8.7-osm.231
+        else if (newSource.Contains("?zugstart=") && ZusiDatenbank.IstSeite(newSource)) // Zugstart nur von der Zusi-Datenbank // 8.8.7-osm.231
         {
           //starte aktuellen Zug:
           object _sender = null;
@@ -3512,6 +3522,13 @@ namespace ZusiStart
         object _sender = null;
         ExecutedRoutedEventArgs _e = null;
         e.Cancel = true;
+        // geprueft wird die Seite, auf der der Link steht; der Link selbst nennt keinen Rechner
+        string seite = (sender as CoreWebView2)?.Source; // 8.8.7-osm.231
+        if (!ZusiDatenbank.IstSeite(seite)) // 8.8.7-osm.231
+        { // 8.8.7-osm.231
+          _log.Warn($"Zugstart abgelehnt, Seite gehoert nicht zur Zusi-Datenbank: {seite}"); // 8.8.7-osm.231
+          return; // 8.8.7-osm.231
+        } // 8.8.7-osm.231
         DataManager.Instance.main_window.OnStartTrain(_sender, _e);
         // Navigate to the new URL
         //webView2.CoreWebView2.Navigate("https://newurl.com");
@@ -5463,7 +5480,11 @@ setTimeout(() => {
           DataManager.Instance.ClearRecentTrains();
           System.IO.File.Delete(RecentTrainsCollection.FileName);
         }
-        catch { }
+        //catch { } // 8.8.7-osm.229
+        catch (Exception ex) // 8.8.7-osm.229
+        { // 8.8.7-osm.229
+          Meldung.Zeige(LocalizationManager.Translate("Die Lieblingszüge konnten nicht gelöscht werden."), ex); // 8.8.7-osm.229
+        } // 8.8.7-osm.229
       }
 
       return res;

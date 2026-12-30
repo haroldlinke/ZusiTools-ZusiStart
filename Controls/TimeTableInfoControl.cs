@@ -1,4 +1,5 @@
-﻿// TimeTableInfoControl.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
+﻿// TimeTableInfoControl.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden (Fund 30)
+// TimeTableInfoControl.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // TimeTableInfoControl.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using log4net;
 using Microsoft.VisualBasic.ApplicationServices;
@@ -446,7 +447,8 @@ namespace ZusiStart.Controls
           DataPathType dtp = DataPathType.Unknown;
           string orgRelativeTimetableName = Zusi.GetRelativePathOf(zug.GetDocument().Filename, ref dtp);
           orgRelativeTimetableName = orgRelativeTimetableName.Replace("\\", "%5C");
-          string url = "http://zusidatenbank.de/fahrplanzug/" + orgRelativeTimetableName;
+          //string url = "http://zusidatenbank.de/fahrplanzug/" + orgRelativeTimetableName; // 8.8.7-osm.231
+          string url = ZusiDatenbank.Basis + "fahrplanzug/" + orgRelativeTimetableName; // 8.8.7-osm.231
 
 
           //DataManager.Instance.webview_ZDB.Source = new Uri(url);

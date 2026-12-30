@@ -1,5 +1,5 @@
 ﻿
-8.8.7.226 - 29.12.2026
+8.8.7.231 - 30.12.2026
 Hinweise:
 - Einstellungen, Fenster-Layout, Favoriten, Ersatzloks und Ersatzzüge werden jetzt mit einer Sicherung des vorigen Stands gespeichert. Ist eine dieser Dateien beschädigt, verwendet ZusiStart die Sicherung und weist darauf hin.
 - Die Logdatei enthält jetzt auch Warnungen, dafür keine ausführlichen Zeilen mehr. Für die Fehlersuche lassen sie sich in den Optionen mit "Ausführliches Log für die Fehlersuche" einschalten.
@@ -25,15 +25,25 @@ Korrekturen:
   - Nach "Fahrpläne neu laden" stehen die Favoriten nicht mehr doppelt in der Liste.
   - Favoriten aus Fahrplänen, deren Züge alle in der Fahrplandatei stehen, zeigen nach jedem Laden denselben Zug. Ältere Favoriten aus solchen Fahrplänen bitte prüfen und bei falschem Zug einmal löschen und neu hinzufügen.
   - Beim Löschen verschwindet immer der ausgewählte Favorit, auch wenn mehrere Züge dieselbe Nummer haben.
+  - Favoriten, die per Rechtsklick auf den Zug entfernt werden, bleiben auch nach dem Neustart entfernt.
 - Loktausch und Zugtausch:
   - Ersatzloks und Ersatzzüge gehen nicht mehr verloren, wenn beim Speichern etwas schiefgeht oder eine Fahrzeugdatei fehlt.
   - Nach "Rückgängig" arbeiten Loktausch und Zugtausch wieder mit den ursprünglichen Fahrzeugen.
   - "Zugänderung permanent speichern" funktioniert jetzt unabhängig davon, wie tief der Fahrplan in Unterordnern liegt, und meldet, ob das Speichern geklappt hat.
-- Der Gleisbelegungsplan zeigt auch Konflikte mit Zügen, die ein Gleis sehr lange belegen.
+- Gleisbelegungsplan:
+  - Der Plan zeigt auch Konflikte mit Zügen, die ein Gleis sehr lange belegen.
+  - Eigene Gleiszuordnungen bleiben auch bei Signalnamen mit Komma und bei Bahnhofsnamen mit Sonderzeichen erhalten.
+  - Fahrpläne mit Einträgen ohne Betriebsstelle führen nicht mehr zu einem Fehler.
 - Der Bildfahrplan zeichnet im Gesamtplan keine Linien mehr aus dem Bild hinaus.
 - Routegraph:
   - Nach einem Fehler oder Abbruch beim Laden verschwindet das Wartefenster, und der bisherige Routegraph bleibt stehen.
   - Die Fahrstraßenliste bleibt nicht mehr bei "werden aufgelöst" stehen, wenn währenddessen weitere Module geladen werden.
+  - Sind beim Beenden noch Bedingungen im Fahrstraßen-Finder ungespeichert, lässt sich das Beenden abbrechen. Klappt das Speichern nicht, bleibt ZusiStart offen.
+- Die Zusi-Datenbank wird verschlüsselt geladen, und nur ihre eigenen Seiten können einen Zug starten.
+- Die Zugsuche nach Fahrzeit funktioniert auch dann, wenn einzelne Züge keine Fahrzeit haben.
+- Der Buchfahrplan legt keine überflüssigen Bilddateien mehr im Programmordner ab.
+- Ein laufendes ZusiDisplay wird jetzt erkannt und startet nicht mehr doppelt.
+- Bei der Installation wird der Eintrag im Zusi-Menü auch für andere angemeldete Benutzer angelegt.
 - ZusiStart startet auch dann, wenn die gespeicherten Optionen oder das Fenster-Layout beschädigt sind.
 - Wird die Frage nach dem ausgeschalteten TCP-Server mit "Abbrechen" beantwortet, startet Zusi nicht mehr und ZusiStart bleibt sichtbar.
 - Bei unerwarteten Fehlern beendet sich ZusiStart nicht mehr ohne Rückfrage, sondern zeigt eine Meldung und lässt weiterarbeiten.

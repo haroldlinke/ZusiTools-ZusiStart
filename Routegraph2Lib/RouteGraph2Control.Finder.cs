@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.225 (2026-12-29) - bei Abbruch bleibt der bisherige Routegraph (Issue 94)
+﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.227 (2026-12-30) - Beenden anhalten, solange Bedingungen nicht gespeichert sind (Fund 25)
+// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.225 (2026-12-29) - bei Abbruch bleibt der bisherige Routegraph (Issue 94)
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.197 (2026-12-27) - Finder in eigenem Fenster
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.196 (2026-12-26) - gesperrte Verbindungen in zweiter Farbe zeigen
@@ -273,9 +274,20 @@ namespace ZusiCLIProject.Routegraph2
         int anzahl = m_finder.Verwaltung.Ungespeicherte.Count();
         if (e.Cancel || anzahl == 0)
           return;
-        if (MessageBox.Show(fenster, "Die Bedingungen für fahrstr_gen sind noch nicht gespeichert.\n\nJetzt speichern?", "Fahrstraßen-Finder",
-                            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        //if (MessageBox.Show(fenster, "Die Bedingungen für fahrstr_gen sind noch nicht gespeichert.\n\nJetzt speichern?", "Fahrstraßen-Finder", // 8.8.7-osm.227
+                            //MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes) // 8.8.7-osm.227
+        var antwort = MessageBox.Show(fenster, "Die Bedingungen für fahrstr_gen sind noch nicht gespeichert.\n\nJetzt speichern?", "Fahrstraßen-Finder", // 8.8.7-osm.227
+                                      MessageBoxButton.YesNoCancel, MessageBoxImage.Question); // 8.8.7-osm.227
+        if (antwort == MessageBoxResult.No) // 8.8.7-osm.227
+          return; // 8.8.7-osm.227
+        if (antwort == MessageBoxResult.Yes) // 8.8.7-osm.227
           BedingungenFenster.SpeichereAlle(fenster, m_finder.Verwaltung);
+        // Abbrechen, Dateidialog abgebrochen oder Speichern gescheitert: Programm offen lassen, sonst gehen die Bedingungen verloren
+        if (m_finder.Verwaltung.Ungespeicherte.Any()) // 8.8.7-osm.227
+        { // 8.8.7-osm.227
+          Log.Info($"Beenden angehalten: Bedingungen für fahrstr_gen nicht gespeichert (Antwort {antwort})"); // 8.8.7-osm.227
+          e.Cancel = true; // 8.8.7-osm.227
+        } // 8.8.7-osm.227
       };
     }
   }

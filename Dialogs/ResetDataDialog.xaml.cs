@@ -1,4 +1,5 @@
-﻿using System;
+﻿// ResetDataDialog.xaml.cs - Version: 8.8.7-osm.229 (2026-12-30) - "Zuruecksetzen" nur, wenn Lieblingszuege angekreuzt sind (Fund 24)
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -72,13 +73,15 @@ namespace ZusiStart.Dialogs
         //---------------------------------------------------------------------
         private void ResetDataDialog_Loaded(object sender, RoutedEventArgs e)
         {
-            DeleteCache = true;
+            //DeleteCache = true; // 8.8.7-osm.229
+            // Zwischenspeicher und Vorschaubilder gibt es in dieser Form nicht mehr, die Schalter dafuer waren ausgeblendet
         }
 
         //---------------------------------------------------------------------
         private void OnCanOk(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = DeleteCache || DeletePictures || DeleteRecentTrains;
+            //e.CanExecute = DeleteCache || DeletePictures || DeleteRecentTrains; // 8.8.7-osm.229
+            e.CanExecute = DeleteRecentTrains; // 8.8.7-osm.229
         }
     }
 }
