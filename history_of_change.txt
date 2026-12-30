@@ -1,5 +1,5 @@
 ﻿
-8.8.7.233 - 30.12.2026
+8.8.7.234 - 30.12.2026
 Neu:
 - Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst vor einem Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren.
 

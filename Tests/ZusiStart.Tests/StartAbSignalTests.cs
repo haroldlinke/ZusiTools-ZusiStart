@@ -1,4 +1,5 @@
-﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Startstellen ermitteln und Zug kuerzen
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.234 (2026-12-30) - temporaerer Fahrplan mit <trn>
+// StartAbSignalTests.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Startstellen ermitteln und Zug kuerzen
 using System.Text;
 using System.Xml.Linq;
 using Xunit;
@@ -80,19 +81,21 @@ namespace ZusiStart.Tests
     }
 
     [Theory]
-    [InlineData(false, "1979-07-27 04:24:30")] // Zug faehrt allein: Fahrplan beginnt mit ihm
-    [InlineData(true, "1979-07-27 04:00:00")]
-    public void ZugInDerFahrplandatei(bool weitererZug, string anfangszeit)
+    [InlineData("Zug", false, "1979-07-27 04:24:30")] // Zug faehrt allein: Fahrplan beginnt mit ihm
+    [InlineData("Zug", true, "1979-07-27 04:00:00")]
+    [InlineData("trn", false, "1979-07-27 04:24:30")] // so schreibt die Fahrplan-Optimierung die Zuege // 8.8.7-osm.234
+    [InlineData("trn", true, "1979-07-27 04:00:00")] // 8.8.7-osm.234
+    public void ZugInDerFahrplandatei(string element, bool weitererZug, string anfangszeit) // 8.8.7-osm.234
     {
       string pfad = Datei("Test.fpn");
       File.WriteAllText(pfad, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<Zusi><Fahrplan AnfangsZeit=\"1979-07-27 04:00:00\">\r\n"
-        + (weitererZug ? "<Zug><Datei Dateiname=\"x.trn\"/></Zug>" : "") + Zug + "</Fahrplan></Zusi>", new UTF8Encoding(true));
+        + ((weitererZug ? "<Zug><Datei Dateiname=\"x.trn\"/></Zug>" : "") + Zug).Replace("<Zug", "<" + element).Replace("</Zug", "</" + element) + "</Fahrplan></Zusi>", new UTF8Encoding(true));
       var stelle = Stellen(XElement.Parse(Zug))[1];
       StartAbSignal.KuerzeDateien(new[] { pfad, Datei("fehlt.trn") }, "N", "5505", stelle);
 
       var fahrplan = XDocument.Load(pfad).Root!.Element("Fahrplan")!;
       Assert.Equal(anfangszeit, (string?)fahrplan.Attribute("AnfangsZeit"));
-      Assert.Equal(3, fahrplan.Elements("Zug").Last().Elements("FahrplanEintrag").Count());
+      Assert.Equal(3, fahrplan.Elements(element).Last().Elements("FahrplanEintrag").Count());
       Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, File.ReadAllBytes(pfad).Take(3));
       Assert.Throws<InvalidOperationException>(() => StartAbSignal.KuerzeDateien(new[] { pfad }, "N", "1", stelle));
     }

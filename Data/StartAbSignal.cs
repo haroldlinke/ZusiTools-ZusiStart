@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Fahrt ab einem Signal im Zuglauf starten (Zug im temporaeren Fahrplan kuerzen)
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
+// StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Fahrt ab einem Signal im Zuglauf starten (Zug im temporaeren Fahrplan kuerzen)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -58,9 +59,13 @@ namespace ZusiStart.Data
       => fpn.Descendants("StrModul").Elements("Datei").Select(d => (string?)d.Attribute("Dateiname") ?? "")
             .Where(d => d.EndsWith(".st3", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    // Eingebettete Zuege stehen in Zusi-Dateien als <Zug>, im optimierten temporaeren Fahrplan aber als <trn>
+    private static bool IstZug(XElement e) => e.Name == "Zug" || e.Name == "trn"; // 8.8.7-osm.234
+
     /// <summary>Alle Zuege mit dieser Gattung und Nummer; Verweise auf Zugdateien haben keine Nummer und zaehlen nicht.</summary>
     public static IEnumerable<XElement> Zuege(XDocument dokument, string? gattung, string? nummer)
-      => dokument.Descendants("Zug").Where(z => ((string?)z.Attribute("Nummer") ?? "") == (nummer ?? "")
+      //=> dokument.Descendants("Zug").Where(z => ((string?)z.Attribute("Nummer") ?? "") == (nummer ?? "") // 8.8.7-osm.234
+      => dokument.Descendants().Where(z => IstZug(z) && ((string?)z.Attribute("Nummer") ?? "") == (nummer ?? "") // 8.8.7-osm.234
                                              && ((string?)z.Attribute("Gattung") ?? "") == (gattung ?? "")
                                              && z.Elements("FahrplanEintrag").Any());
 
@@ -156,7 +161,8 @@ namespace ZusiStart.Data
         gefunden = true;
         // Faehrt der Zug allein, muss Zusi nicht erst ab der alten Startzeit vorspulen
         XElement? fahrplan = dokument.Root?.Element("Fahrplan");
-        if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements("Zug").Count() == 1
+        //if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements("Zug").Count() == 1 // 8.8.7-osm.234
+        if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements().Count(IstZug) == 1 // 8.8.7-osm.234
             && Zeit(zug.Element("FahrplanEintrag")!, "Ank") is DateTime start)
           fahrplan.SetAttributeValue("AnfangsZeit", start.ToString(Zeitformat, CultureInfo.InvariantCulture));
         using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None });
