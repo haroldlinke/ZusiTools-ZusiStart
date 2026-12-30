@@ -1,4 +1,5 @@
-﻿// Buchfahrplan2.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
+﻿// Buchfahrplan2.cs - Version: 8.8.7-osm.230 (2026-12-30) - Seiten nicht mehr zusaetzlich als Result_N.gdi.png speichern (Fund 28)
+// Buchfahrplan2.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: Selbstzuweisung
 using log4net;
 using System.Drawing;
 using System.Windows.Media.Imaging;
@@ -164,7 +165,8 @@ namespace ZusiBuchfahrplanlib
                 gra.Dispose();
                 if ((engine.TextRenderingHint == System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit) || (engine.TextRenderingHint == System.Drawing.Text.TextRenderingHint.SingleBitPerPixel))
                   bmp = bmp.Clone(new Rectangle(new Point(0, 0), paperSize), (drawEngine.UsedMoreThanTwoColors) ? System.Drawing.Imaging.PixelFormat.Format4bppIndexed : System.Drawing.Imaging.PixelFormat.Format1bppIndexed);
-                bmp.Save("Result_" + fileIndex + ".gdi.png");
+                //bmp.Save("Result_" + fileIndex + ".gdi.png"); // 8.8.7-osm.230
+
                 result_bitmap = bmp;
               });
             }

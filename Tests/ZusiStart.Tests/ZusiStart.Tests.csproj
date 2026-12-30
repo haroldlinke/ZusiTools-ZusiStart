@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.226 (2026-12-29) - neu: automatische Tests fuer Teile ohne Oberflaeche (Issue 95) -->
+﻿<!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.231 (2026-12-30) - Tests fuer Gleiszuordnung und Zusi-Datenbank (Funde 30, 32) -->
+<!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.226 (2026-12-29) - neu: automatische Tests fuer Teile ohne Oberflaeche (Issue 95) -->
 <!-- Aufruf im Projektordner: dotnet test Tests\ZusiStart.Tests
      Routegraph2Lib wird als Projekt getestet. ZusiStart.csproj laesst sich nicht mit dotnet bauen (COM-Referenz), deshalb
      werden die Dateien aus ZusiStart, die ohne Oberflaeche auskommen, hier einzeln eingebunden. -->
@@ -28,6 +29,8 @@
     <Compile Include="..\..\Miscellaneous\SichereDatei.cs" Link="ZusiStart\SichereDatei.cs" />
     <Compile Include="..\..\Miscellaneous\LogVerwaltung.cs" Link="ZusiStart\LogVerwaltung.cs" />
     <Compile Include="..\..\Data\TempFahrplanDateien.cs" Link="ZusiStart\TempFahrplanDateien.cs" />
+    <Compile Include="..\..\Gleisbelegung\GleisZuordnung.cs" Link="ZusiStart\GleisZuordnung.cs" /> <!-- 8.8.7-osm.231 -->
+    <Compile Include="..\..\Miscellaneous\ZusiDatenbank.cs" Link="ZusiStart\ZusiDatenbank.cs" /> <!-- 8.8.7-osm.231 -->
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,6 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.223 (2026-12-29) - Bereits gespeicherten geaenderten Zug erneut speichern (Issue 84)
+﻿// DataManager.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden (Fund 30)
+// DataManager.cs - Version: 8.8.7-osm.229 (2026-12-30) - La-Nummer ist ein Text, kein Fahrplan (Fund 27)
+// DataManager.cs - Version: 8.8.7-osm.223 (2026-12-29) - Bereits gespeicherten geaenderten Zug erneut speichern (Issue 84)
 // DataManager.cs - Version: 8.8.7-osm.222 (2026-12-29) - Zuege mit gleicher Nummer unterscheiden, geaenderten Zug in jeder Ordnertiefe speichern und melden, nur Temp-Ordner leeren (Issues 83, 87, 88)
 // DataManager.cs - Version: 8.8.7-osm.221 (2026-12-29) - Neu laden: Optionen und Layout bleiben, keine zwei Ladevorgaenge gleichzeitig, Zwischenspeicher der Zugsuche leeren; Optionen ohne Dialog speichern (Issues 80, 81)
 // DataManager.cs - Version: 8.8.7-osm.217 (2026-12-29) - Ersatzloks und Ersatzzuege gehen beim Speichern nicht mehr verloren (Issue 74)
@@ -204,9 +206,11 @@ namespace ZusiStart.Data
     public bool RO_starttime_no_decotrains { get; set; }
     public bool RO_trainselectioncriteria_Stations { get; set; }
     public bool RO_trainselection_Streckenmodule { get; set; }
-    public bool RO_use_vorlaufzeit { get; set; }
+    //public bool RO_use_vorlaufzeit { get; set; } // 8.8.7-osm.229
+    public bool RO_use_vorlaufzeit { get; set; } // ohne Wirkung, nur noch wegen alter config.json; 0 Minuten = kein Vorlauf // 8.8.7-osm.229
     public int RO_vorlaufzeit { get; set; } = 0;
-    public bool RO_use_nachlaufzeit { get; set; }
+    //public bool RO_use_nachlaufzeit { get; set; } // 8.8.7-osm.229
+    public bool RO_use_nachlaufzeit { get; set; } // ohne Wirkung, nur noch wegen alter config.json; 0 Minuten = kein Nachlauf // 8.8.7-osm.229
     public int RO_nachlaufzeit { get; set; } = 0;
     public string Buchfahrplanlayout { get; set; }
     // 8.8.4-osm.21: Stand der einmaligen Umstellungen der gespeicherten Optionen (fehlt in alten config.json -> 0)
@@ -1013,7 +1017,8 @@ namespace ZusiStart.Data
       {
           new TabViewModel(tab_title_docu, zusistartquickdoc_absolutePath,tooltip:LocalizationManager.Translate("Fahrplan Dokumentation")) { Id = "FplDocu" }, // 8.8.7-osm.194
           new TabViewModel(tab_title_Streckenkarte, "https://www.zusi-sk.eu/#10.5/50.96983/6/",tooltip:LocalizationManager.Translate("Die Zusi Streckenkarte - Streckenauswahl durch <Stern>")) { Id = "Streckenkarte" }, // 8.8.7-osm.194
-          new TabViewModel(tab_title_Zusi_DB, "http://zusidatenbank.de/?zusistart",tooltip:LocalizationManager.Translate("Zusi Datenbank für komplexe Zugsuchen")) { Id = "ZusiDB" }, // 8.8.7-osm.194
+          //new TabViewModel(tab_title_Zusi_DB, "http://zusidatenbank.de/?zusistart",tooltip:LocalizationManager.Translate("Zusi Datenbank für komplexe Zugsuchen")) { Id = "ZusiDB" }, // 8.8.7-osm.194 // 8.8.7-osm.231
+          new TabViewModel(tab_title_Zusi_DB, ZusiDatenbank.Startseite,tooltip:LocalizationManager.Translate("Zusi Datenbank für komplexe Zugsuchen")) { Id = "ZusiDB" }, // 8.8.7-osm.194 // 8.8.7-osm.231
           new TabViewModel(tab_title_buchfahrplan, "", isImageTab: true, tooltip:LocalizationManager.Translate("Buchfahrplan des ausgewählten Zuges")) { Id = "Buchfahrplan" }, // 8.8.7-osm.194
           new TabViewModel(tab_title_La_Hdb, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_La.pdf", true, tooltip:LocalizationManager.Translate("Handbuch der Langsamfahrstellen")) { Id = "LaHandbuch" }, // 8.8.7-osm.194
           new TabViewModel(tab_title_Ersatzfahrplan, @"Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_999.pdf,Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_996.pdf,Timetables\Deutschland\Infrastrukturdaten\Zusi_Ersatzfahrplan_993.pdf", true, tooltip:LocalizationManager.Translate("Ersatzfahrplanhefte dienen beim Vorbild als Rückfallebene für EBuLa ") ) { Id = "Ersatzfahrplan" }, // 8.8.7-osm.194
@@ -2333,8 +2338,9 @@ namespace ZusiStart.Data
       main_window.ZDBButtonVisibility = options.Show_ZDB ? Visibility.Visible : Visibility.Collapsed;
       main_window.BfpButtonVisibility = options.Show_Bfpl ? Visibility.Visible : Visibility.Collapsed;
 
-      if (options.ZDB_Url == "https://www.zusidatenbank.de")
-        options.ZDB_Url = "http://zusidatenbank.de/?zusistart";
+      //if (options.ZDB_Url == "https://www.zusidatenbank.de") // 8.8.7-osm.231
+        //options.ZDB_Url = "http://zusidatenbank.de/?zusistart"; // 8.8.7-osm.231
+      options.ZDB_Url = ZusiDatenbank.Umgestellt(options.ZDB_Url); // 8.8.7-osm.231
 
       if (options.RemoteZusi)
       {
@@ -3425,13 +3431,16 @@ Keine Erklärungen außerhalb des JSON.
     //---------------------------------------------------------------------
     private static void OnSelectedLaNumberChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-      _log.Debug("OnSelectedLaNumberChanged called with new value=" + (e.NewValue != null ? ((TimeTableRelation)e.NewValue).TimeTable.Name : "null"));
+      //_log.Debug("OnSelectedLaNumberChanged called with new value=" + (e.NewValue != null ? ((TimeTableRelation)e.NewValue).TimeTable.Name : "null")); // 8.8.7-osm.229
+      _log.Debug("OnSelectedLaNumberChanged called with new value=" + (e.NewValue as string ?? "null")); // 8.8.7-osm.229
       DataManager dm = d as DataManager;
-      dm?.OnSelectedLaNumberChanged((TimeTableRelation)e.NewValue);
+      //dm?.OnSelectedLaNumberChanged((TimeTableRelation)e.NewValue); // 8.8.7-osm.229
+      dm?.OnSelectedLaNumberChanged(e.NewValue as string); // 8.8.7-osm.229
     }
 
     //---------------------------------------------------------------------
-    public void OnSelectedLaNumberChanged(TimeTableRelation value)
+    //public void OnSelectedLaNumberChanged(TimeTableRelation value) // 8.8.7-osm.229
+    public void OnSelectedLaNumberChanged(string? value) // gesucht wird in MainWindow.SelectedLaNumberChanged // 8.8.7-osm.229
     {
       //_timeTableTrains.Clear();
       ////_allTimeTableTrains.Clear();
@@ -4367,7 +4376,8 @@ Keine Erklärungen außerhalb des JSON.
           DataPathType dtp = DataPathType.Unknown;
           string orgRelativeTimetableName = Zusi.GetRelativePathOf(SelectedTimeTableRelation.TimeTable.GetDocument().Filename, ref dtp);
           orgRelativeTimetableName = orgRelativeTimetableName.Replace("\\", "%5C");
-          string url = "http://zusidatenbank.de/fahrplan/" + orgRelativeTimetableName;
+          //string url = "http://zusidatenbank.de/fahrplan/" + orgRelativeTimetableName; // 8.8.7-osm.231
+          string url = ZusiDatenbank.Basis + "fahrplan/" + orgRelativeTimetableName; // 8.8.7-osm.231
           DataManager.Instance.set_websource("Zusi-DB", url);
         }
       }

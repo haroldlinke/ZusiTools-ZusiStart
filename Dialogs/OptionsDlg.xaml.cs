@@ -1,10 +1,13 @@
-﻿// OptionsDlg.xaml.cs - Version: 8.8.7-osm.225 (2026-12-29) - Option "Ausfuehrliches Log für die Fehlersuche" (Issue 93)
+﻿// OptionsDlg.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden (Fund 30)
+// OptionsDlg.xaml.cs - Version: 8.8.7-osm.229 (2026-12-30) - ausgeblendete Haekchen fuer Vorlauf-/Nachlaufzeit entfernt, es gelten die Minuten (Fund 24)
+// OptionsDlg.xaml.cs - Version: 8.8.7-osm.225 (2026-12-29) - Option "Ausfuehrliches Log für die Fehlersuche" (Issue 93)
 // OptionsDlg.xaml.cs - Version: 8.8.7-osm.221 (2026-12-29) - Optionen sofort speichern und nicht angezeigte Werte behalten (Issue 81)
 // OptionsDlg.xaml.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: unbenutzte Variablen/Felder, abgeschalteter Code
 // OptionsDlg.xaml.cs - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken"
 // OptionsDlg.xaml.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 using System;
 using System.IO;
+using ZusiStart.Miscellaneous; // 8.8.7-osm.231
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -193,9 +196,11 @@ namespace ZusiStart.Dialogs
         opt.RO_starttime_no_decotrains = CheckBox_RO_starttime_no_decotrains.IsChecked ?? false; // 8.8.7-osm.221
         opt.RO_trainselectioncriteria_Stations = CheckBox_RO_trainselectioncriteria_Stations.IsChecked ?? false; // 8.8.7-osm.221
         opt.RO_trainselection_Streckenmodule = CheckBox_RO_trainselection_Streckenmodule.IsChecked ?? false; // 8.8.7-osm.221
-        opt.RO_use_vorlaufzeit = CheckBox_RO_Vorlauf.IsChecked ?? false; // 8.8.7-osm.221
+        //opt.RO_use_vorlaufzeit = CheckBox_RO_Vorlauf.IsChecked ?? false; // 8.8.7-osm.221 // 8.8.7-osm.229
+
         opt.RO_vorlaufzeit = TextBox_RO_Vorlauf.Value; // 8.8.7-osm.221
-        opt.RO_use_nachlaufzeit = CheckBox_RO_Nachlauf.IsChecked ?? false; // 8.8.7-osm.221
+        //opt.RO_use_nachlaufzeit = CheckBox_RO_Nachlauf.IsChecked ?? false; // 8.8.7-osm.221 // 8.8.7-osm.229
+
         opt.RO_nachlaufzeit = TextBox_RO_Nachlauf.Value; // 8.8.7-osm.221
         opt.Buchfahrplanlayout = buchfahrplanlayout_selection; // 8.8.7-osm.221
         DataManager.Instance.SaveGeneralOptions(); // sofort in die Datei, nicht erst beim Beenden // 8.8.7-osm.221
@@ -262,7 +267,8 @@ namespace ZusiStart.Dialogs
         TextBox_ZDB_URL.Text = local_options.ZDB_Url;
       else
       {
-        TextBox_ZDB_URL.Text = "http://zusidatenbank.de/?zusistart";
+        //TextBox_ZDB_URL.Text = "http://zusidatenbank.de/?zusistart"; // 8.8.7-osm.231
+        TextBox_ZDB_URL.Text = ZusiDatenbank.Startseite; // 8.8.7-osm.231
       }
 
       //CheckBox_Bfpl.IsChecked = local_options.Show_Bfpl;
@@ -351,9 +357,11 @@ namespace ZusiStart.Dialogs
       CheckBox_RO_starttime_no_decotrains.IsChecked= local_options.RO_starttime_no_decotrains;
       CheckBox_RO_trainselectioncriteria_Stations.IsChecked= local_options.RO_trainselectioncriteria_Stations;
       CheckBox_RO_trainselection_Streckenmodule.IsChecked = local_options.RO_trainselection_Streckenmodule;
-      CheckBox_RO_Vorlauf.IsChecked = local_options.RO_use_vorlaufzeit;
+      //CheckBox_RO_Vorlauf.IsChecked = local_options.RO_use_vorlaufzeit; // 8.8.7-osm.229
+
       TextBox_RO_Vorlauf.Value= local_options.RO_vorlaufzeit;
-      CheckBox_RO_Nachlauf.IsChecked = local_options.RO_use_nachlaufzeit;
+      //CheckBox_RO_Nachlauf.IsChecked = local_options.RO_use_nachlaufzeit; // 8.8.7-osm.229
+
       TextBox_RO_Nachlauf.Value = local_options.RO_nachlaufzeit;
 
       string currentLang = DataManager.CurrentLanguage ?? "auto";

@@ -1,4 +1,5 @@
-﻿// Startup.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
+﻿// Startup.cs - Version: 8.8.7-osm.230 (2026-12-30) - Zusi-Menueeintrag auch fuer andere Benutzer anlegen (Fund 31)
+// Startup.cs - Version: 8.8.6-osm.168 (2026-12-18) - Compiler-Warnungen: doppelte using-Direktiven; unbenutzte Felder, ToString-Aufruf im Log
 // Startup.cs - Version: 8.8.6-osm.109 (2026-12-08) - ZusiKlassenLib 8.1.0 (NuGet) statt eigenem Ordner ZusiKlassenlib2
 // Startup.cs - Version: 8.8.4-osm.54 (2026-11-27) - Log zeigt die Build-Version
 using IWshRuntimeLibrary; // Make sure to add the reference
@@ -171,11 +172,15 @@ namespace ZusiStart
 
       try  // check for Zusi3 entry
       {
-        using (Registry.Users.OpenSubKey(keyval, writable: true))
+        //using (Registry.Users.OpenSubKey(keyval, writable: true)) // 8.8.7-osm.230
+        using (var key = Registry.Users.OpenSubKey(keyval, writable: true)) // null = Schluessel fehlt // 8.8.7-osm.230
         {
-          _log.Debug("create_ZUSI_menu_entry key " + keyval + " found");
-          zusi3found = true;
-          nozusifound = true;
+          //_log.Debug("create_ZUSI_menu_entry key " + keyval + " found"); // 8.8.7-osm.230
+          //zusi3found = true; // 8.8.7-osm.230
+          //nozusifound = true; // 8.8.7-osm.230
+          zusi3found = key != null; // 8.8.7-osm.230
+          if (zusi3found) // 8.8.7-osm.230
+            _log.Debug("create_ZUSI_menu_entry key " + keyval + " found"); // 8.8.7-osm.230
         }
       }
       catch
@@ -189,11 +194,16 @@ namespace ZusiStart
         try
         {
           keyval = userid + "\\Software\\Zusi3\\Fahrsimsteam\\Einstellungen";
-          using (Registry.Users.OpenSubKey(keyval, writable: true))
+          //using (Registry.Users.OpenSubKey(keyval, writable: true)) // 8.8.7-osm.230
+          using (var key = Registry.Users.OpenSubKey(keyval, writable: true)) // 8.8.7-osm.230
           {
-            _log.Debug("create_ZUSI_menu_entry key " + keyval + " found");
-            zusisteamfound = true;
-            nozusifound = false;
+            //_log.Debug("create_ZUSI_menu_entry key " + keyval + " found"); // 8.8.7-osm.230
+            //zusisteamfound = true; // 8.8.7-osm.230
+            //nozusifound = false; // 8.8.7-osm.230
+            zusisteamfound = key != null; // 8.8.7-osm.230
+            nozusifound = !zusisteamfound; // 8.8.7-osm.230
+            if (zusisteamfound) // 8.8.7-osm.230
+              _log.Debug("create_ZUSI_menu_entry key " + keyval + " found"); // 8.8.7-osm.230
           }
         }
         catch
@@ -205,7 +215,8 @@ namespace ZusiStart
 
       if (nozusifound)
       {
-        _log.Error("create_ZUSI_menu_entry no ZUSI entry found");
+        //_log.Error("create_ZUSI_menu_entry no ZUSI entry found"); // 8.8.7-osm.230
+        _log.Info($"create_ZUSI_menu_entry: kein Zusi bei Benutzer {userid}"); // normal fuer Systemkonten // 8.8.7-osm.230
         return;
       }
 
@@ -213,6 +224,7 @@ namespace ZusiStart
       string menu_keyVal = ((!zusisteamfound) ? (userid + "\\SOFTWARE\\Zusi3\\Fahrsim\\Einstellungen\\Menu" + Bezeichnertext) : (userid + "\\SOFTWARE\\Zusi3\\Fahrsimsteam\\Einstellungen\\Menu" + Bezeichnertext));
 
       ZUSI_write_ext_menuval_to_Regkey_HKUS(menu_keyVal, 0, "Deutsch", Bezeichnertext, Vatermenu, MenuIndex, text2, Params);
+      _log.Info($"create_ZUSI_menu_entry: Zusi-Menue fuer Benutzer {userid} bearbeitet"); // 8.8.7-osm.230
 
     }
 
