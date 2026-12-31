@@ -1,10 +1,13 @@
-﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.235 (2026-12-30) - Halt oder Durchfahrt an der Startstelle
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.236 (2026-12-31) - geladener Zug wird wie die Zugdatei gekuerzt
+// StartAbSignalTests.cs - Version: 8.8.7-osm.235 (2026-12-30) - Halt oder Durchfahrt an der Startstelle
 // StartAbSignalTests.cs - Version: 8.8.7-osm.234 (2026-12-30) - temporaerer Fahrplan mit <trn>
 // StartAbSignalTests.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Startstellen ermitteln und Zug kuerzen
 using System.Text;
 using System.Xml.Linq;
 using Xunit;
 using ZusiStart.Data;
+using ZusiStart.KlLib2; // 8.8.7-osm.236
+using Zusi = ZusiCLIProject.FileLibrary.Zusi3.Zusi; // 8.8.7-osm.236
 
 namespace ZusiStart.Tests
 {
@@ -105,6 +108,29 @@ namespace ZusiStart.Tests
       Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, File.ReadAllBytes(pfad).Take(3));
       Assert.Throws<InvalidOperationException>(() => StartAbSignal.KuerzeDateien(new[] { pfad }, "N", "1", stelle));
     }
+
+    private static ZusiCLIProject.FileLibrary.Zusi3.Zug Geladen(string zug) // 8.8.7-osm.236
+      => Zusi.Deserialize(new MemoryStream(Encoding.UTF8.GetBytes("<Zusi>" + zug + "</Zusi>"))).Zuege.Single(); // 8.8.7-osm.236
+
+    [Theory] // 8.8.7-osm.236
+    [InlineData(0)] // Durchfahrt // 8.8.7-osm.236
+    [InlineData(1)] // Halt vor dem Signal // 8.8.7-osm.236
+    [InlineData(3)] // 8.8.7-osm.236
+    public void GeladenerZugWirdGenausoGekuerztWieDieDatei(int nr) // 8.8.7-osm.236
+    { // 8.8.7-osm.236
+      var datei = XElement.Parse(Zug); // 8.8.7-osm.236
+      var stelle = Stellen(datei)[nr]; // 8.8.7-osm.236
+      Assert.True(StartAbSignal.Kuerze(datei, stelle)); // 8.8.7-osm.236
+      var zug = Geladen(Zug); // 8.8.7-osm.236
+      Assert.True(zug.Kuerze(stelle)); // 8.8.7-osm.236
+
+      var erwartet = Geladen(datei.ToString()); // 8.8.7-osm.236
+      Assert.Equal(erwartet.FahrstrName, zug.FahrstrName); // 8.8.7-osm.236
+      Assert.Equal(erwartet.Attributes.Select(a => a.Name), zug.Attributes.Select(a => a.Name)); // 8.8.7-osm.236
+      Assert.Equal(erwartet.Eintraege.Select(e => (e.Betrst, e.Ank, e.Abf)), zug.Eintraege.Select(e => (e.Betrst, e.Ank, e.Abf))); // 8.8.7-osm.236
+      Assert.Equal(stelle.Aufgleiszeit, zug.Eintraege[0].Ank); // 8.8.7-osm.236
+      Assert.False(zug.Kuerze(stelle)); // schon gekuerzt // 8.8.7-osm.236
+    } // 8.8.7-osm.236
 
     [Fact]
     public void LiestNurZugfahrstrassen()
