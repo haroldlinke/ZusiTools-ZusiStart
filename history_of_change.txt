@@ -1,7 +1,7 @@
 ﻿
-8.8.7.235 - 30.12.2026
+8.8.7.236 - 31.12.2026
 Neu:
-- Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren.
+- Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
 
 8.8.7.232 - 30.12.2026
 Hinweise:

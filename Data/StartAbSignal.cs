@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.236 (2026-12-31) - Aufgleiszeit der Startstelle fuer die Fahrplan-Optimierung
+// StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
 // StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
 // StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Fahrt ab einem Signal im Zuglauf starten (Zug im temporaeren Fahrplan kuerzen)
 using System;
@@ -23,6 +24,8 @@ namespace ZusiStart.Data
   //public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz) // 8.8.7-osm.235
   public record Startstelle(int ErsterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, string Fahrstrasse, bool ZuKurz, bool Halt) // 8.8.7-osm.235
   {
+    /// <summary>Ankunft am ersten Eintrag; Durchfahrten haben keine und gleisen eine Minute vorher auf.</summary> // 8.8.7-osm.236
+    public DateTime Aufgleiszeit => Halt ? Zeit : Zeit.AddMinutes(-1); // 8.8.7-osm.236
     public string ZeitText => Zeit.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     public string StartText => Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.235
     public string Hinweis => ZuKurz ? "Fahrstraße kürzer als der Zug" : "";
