@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.250 (2027-01-01) - Zug starten, sobald Zusi bereit ist
+﻿// BuildVersion.cs - Version: 8.8.7-osm.251 (2027-01-01) - Abschnitt fahren: nicht mehr auf dem Gegengleis starten
+// BuildVersion.cs - Version: 8.8.7-osm.250 (2027-01-01) - Zug starten, sobald Zusi bereit ist
 // BuildVersion.cs - Version: 8.8.7-osm.249 (2027-01-01) - feste Wartezeit beim Start von Zusi zurueck, Fenster von Zusi protokollieren
 // BuildVersion.cs - Version: 8.8.7-osm.248 (2027-01-01) - Zugstart beschleunigt
 // BuildVersion.cs - Version: 8.8.7-osm.247 (2027-01-01) - Handbuch: Abschnitt fahren, Optimierung, Weichennummern, 750 V
@@ -302,7 +303,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.247"; // 8.8.7-osm.247 // 8.8.7-osm.248
     //public const string Text = "8.8.7.248"; // 8.8.7-osm.248 // 8.8.7-osm.249
     //public const string Text = "8.8.7.249"; // 8.8.7-osm.249 // 8.8.7-osm.250
-    public const string Text = "8.8.7.250"; // 8.8.7-osm.250
+    //public const string Text = "8.8.7.250"; // 8.8.7-osm.250 // 8.8.7-osm.251
+    public const string Text = "8.8.7.251"; // 8.8.7-osm.251
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
