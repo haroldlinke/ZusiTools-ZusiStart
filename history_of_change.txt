@@ -1,5 +1,5 @@
 ﻿
-8.8.7.247 - 01.01.2027
+8.8.7.249 - 01.01.2027
 Hinweise:
 - Das deutsche Handbuch beschreibt jetzt "Abschnitt fahren …", die neue Option der Fahrplan-Optimierung, die Weichennummern im Fahrstraßen-Finder und das ausführliche Log für die Fehlersuche.
 
@@ -14,6 +14,7 @@ Neu:
 
 Korrekturen:
 - Zugstart:
+  - Der erste Zugstart eines großen Fahrplans geht jetzt schneller, weil ZusiStart die Streckenmodule schon beim Auswählen des Fahrplans liest.
   - Die Fahrplan-Optimierung ist bei großen Fahrplänen deutlich schneller. Sie behält nur noch Züge, die auf der Strecke des ausgewählten Zuges fahren. Bisher blieben auch viele Züge von weiter entfernten Strecken übrig.
   - Auch nach einem Lok- oder Zugtausch wählt die Fahrplan-Optimierung Züge und Streckenmodule nach der Strecke aus. Bisher richtete sie sich dann nur nach der Uhrzeit.
   - Mit eingeschalteter Fahrplan-Optimierung startet der Zug jetzt auch, wenn der TCP-Server von Zusi ausgeschaltet bleibt.
