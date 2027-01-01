@@ -1,4 +1,5 @@
-﻿// modell.cs - Version: 8.8.7-osm.225 (2026-12-29) - Abbruch beim Laden laesst das Netz unveraendert (Issue 94)
+﻿// modell.cs - Version: 8.8.7-osm.237 (2027-01-01) - Stromsystem 750 V Gleichstrom
+// modell.cs - Version: 8.8.7-osm.225 (2026-12-29) - Abbruch beim Laden laesst das Netz unveraendert (Issue 94)
 // modell.cs - Version: 8.8.7-osm.210 (2026-12-27) - Signalmatrix: Geschwindigkeitsvorgabe je Zeile (allein stehende Zs 3)
 // modell.cs - Version: 8.8.7-osm.201 (2026-12-27) - Element.Laenge
 // modell.cs - Version: 8.8.7-osm.195 (2026-12-26) - Signalmatrix, Register und Vorzugsstrang fuer den Fahrstrassen-Finder; eigenes Datenverzeichnis
@@ -212,6 +213,7 @@ namespace ZusiCLIProject.Routegraph2.Modell
         DC_1500V = 4,
         DC_1200V_Stromschiene = 5,
         DC_3000V = 6,
+        DC_750V = 7, // 8.8.7-osm.237 (F750VDCBerlin)
       }
 
       public Element()

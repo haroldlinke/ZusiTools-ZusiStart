@@ -5,6 +5,9 @@ Neu:
 - Routegraph:
   - Der Fahrstraßen-Finder zeigt auf Wunsch an jeder Weiche ihre Nummer im Gleisplan. Einschalten lässt sich das im Finder mit "Weichennummern anzeigen".
 
+Korrekturen:
+- Routegraph: Unter "Visualisieren", "Fahrleitung" haben Strecken mit 750 V Gleichstrom jetzt eine eigene Farbe und stehen in der Legende. Bisher erschienen sie schwarz wie Strecken ohne Fahrleitung.
+
 8.8.7.232 - 30.12.2026
 Hinweise:
 - Einstellungen, Fenster-Layout, Favoriten, Ersatzloks und Ersatzzüge werden jetzt mit einer Sicherung des vorigen Stands gespeichert. Ist eine dieser Dateien beschädigt, verwendet ZusiStart die Sicherung und weist darauf hin.
