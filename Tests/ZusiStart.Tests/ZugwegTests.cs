@@ -267,7 +267,8 @@ namespace ZusiStart.Tests
         <Zug Gattung="N" Nummer="1" FahrstrName="Aufgleispunkt -&gt; A N1">
         <FahrplanEintrag Ank="2000-01-01 10:00:00" Abf="2000-01-01 10:01:00" Betrst="A"/>
         <FahrplanEintrag Ank="2000-01-01 11:00:00" Abf="2000-01-01 11:01:00" Betrst="B"/>
-        <FahrplanEintrag Ank="2000-01-01 12:00:00" Abf="2000-01-01 12:01:00" Betrst="C"/></Zug>
+        <FahrplanEintrag Ank="2000-01-01 12:00:00" Abf="2000-01-01 12:01:00" Betrst="C"/>
+        <FahrzeugVarianten Bezeichnung="default" ZufallsWert="1"/></Zug>
         """));
       var d = FahrplanauswahlLader.Uebernimm(zug, "0123", ende: new Endstelle(1, "B", "", default, true, default, false));
       Assert.Equal((2, Uhr("11:01")), (d.Halte.Count, d.Abgleiszeit));
