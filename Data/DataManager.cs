@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug vor der Fahrplan-Optimierung kuerzen
+﻿// DataManager.cs - Version: 8.8.7-osm.241 (2027-01-01) - BuildTempTimeTable schreibt die Zuege in den Fahrplan statt in einzelne Dateien; Vergleich mit der Auswahl ohne ZusiCLIProject
+// DataManager.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug vor der Fahrplan-Optimierung kuerzen
 // DataManager.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden (Fund 30)
 // DataManager.cs - Version: 8.8.7-osm.229 (2026-12-30) - La-Nummer ist ein Text, kein Fahrplan (Fund 27)
 // DataManager.cs - Version: 8.8.7-osm.223 (2026-12-29) - Bereits gespeicherten geaenderten Zug erneut speichern (Issue 84)
@@ -5051,13 +5052,30 @@ Keine Erklärungen außerhalb des JSON.
     }
 
     //---------------------------------------------------------------------
+    private FahrplanauswahlVergleich.Ergebnis? _auswahlAlt; // letztes Ergebnis von BuildTempTimeTable2 // 8.8.7-osm.241
+    private void VergleicheAuswahl(Zug zug, TimeTable fahrplan, Startstelle? startstelle) // 8.8.7-osm.241
+    { // 8.8.7-osm.241
+      try // 8.8.7-osm.241
+      { // 8.8.7-osm.241
+        if (_auswahlAlt != null && !options.StartOnlySelectedTrain) // 8.8.7-osm.241
+          FahrplanauswahlVergleich.Starte(zug, fahrplan, startstelle, _auswahlAlt); // 8.8.7-osm.241
+      } // 8.8.7-osm.241
+      catch (Exception ex) // darf den Zugstart nicht verhindern // 8.8.7-osm.241
+      { // 8.8.7-osm.241
+        _log.Error("Vergleich Fahrplanauswahl gescheitert: " + ex); // 8.8.7-osm.241
+      } // 8.8.7-osm.241
+    } // 8.8.7-osm.241
+
     //public string BuildTempTimeTable(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename) // 8.8.6-osm.109 // 8.8.7-osm.236
     // startstelle: Zug beginnt erst dort; er wird vor der Optimierung gekuerzt, damit sie nur den Rest des Zuglaufs beruecksichtigt // 8.8.7-osm.236
-    public string BuildTempTimeTable(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename, Startstelle? startstelle = null) // 8.8.7-osm.236
+    //public string BuildTempTimeTable(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename, Startstelle? startstelle = null) // 8.8.7-osm.236 // 8.8.7-osm.241
+    // einzeldateien: fuer den Start ueber die Befehlszeile, er braucht die Zugdatei; sonst stehen alle Zuege im Fahrplan selbst // 8.8.7-osm.241
+    public string BuildTempTimeTable(ZusiKlassenLib.Fahrplan.Zug Selected_Train, TimeTable timeTable, out string tempTimeTableFilename, Startstelle? startstelle = null, bool einzeldateien = false) // 8.8.7-osm.241
     {
       _log.Debug("BuildTempTimeTable called for Selected_Train=" + (Selected_Train != null ? Selected_Train.Nummer : "null") + " and timeTable=" + (timeTable != null ? timeTable.Name : "null"));
       tempTimeTableFilename = "";
-      if ((Properties.Settings.Default.TrainStartMode == 0) && (CurrentTrainItem == null || (!CurrentTrainItem.IsLocoReplaced && !CurrentTrainItem.IsTrainReplaced)) && (DataManager.Instance.options.RO_trainselectioncriteria_Stations))
+      //if ((Properties.Settings.Default.TrainStartMode == 0) && (CurrentTrainItem == null || (!CurrentTrainItem.IsLocoReplaced && !CurrentTrainItem.IsTrainReplaced)) && (DataManager.Instance.options.RO_trainselectioncriteria_Stations)) // 8.8.7-osm.241
+      if (!einzeldateien && (Properties.Settings.Default.TrainStartMode == 0) && (CurrentTrainItem == null || (!CurrentTrainItem.IsLocoReplaced && !CurrentTrainItem.IsTrainReplaced)) && (DataManager.Instance.options.RO_trainselectioncriteria_Stations)) // 8.8.7-osm.241
       {
 
         try
@@ -5066,6 +5084,7 @@ Keine Erklärungen außerhalb des JSON.
           string tmpzugfilename = BuildTempTimeTable2(Selected_Train, timeTable, out tempTimeTableFilename, startstelle); // 8.8.7-osm.236
           if (!string.IsNullOrEmpty(tempTimeTableFilename))
           {
+            VergleicheAuswahl(Selected_Train, timeTable, startstelle); // 8.8.7-osm.241
             return tmpzugfilename;
           }
         }
@@ -5360,8 +5379,13 @@ Keine Erklärungen außerhalb des JSON.
                 zd.Root.StartSpeed = 0;
               }
             }
-            _log.Debug(string.Format("BuildTempTimeTable: {0} wird gespeichert unter {1}", zug.Gattung + zug.Nummer, tmpTrainfileName));
-            zd.SaveAs(tmpTrainfileName);
+            //_log.Debug(string.Format("BuildTempTimeTable: {0} wird gespeichert unter {1}", zug.Gattung + zug.Nummer, tmpTrainfileName)); // 8.8.7-osm.241
+            //zd.SaveAs(tmpTrainfileName); // 8.8.7-osm.241
+            if (einzeldateien) // 8.8.7-osm.241
+            { // 8.8.7-osm.241
+              _log.Debug(string.Format("BuildTempTimeTable: {0} wird gespeichert unter {1}", zug.Gattung + zug.Nummer, tmpTrainfileName)); // 8.8.7-osm.241
+              zd.SaveAs(tmpTrainfileName); // 8.8.7-osm.241
+            } // 8.8.7-osm.241
 
             //if (zug.BuchfahrplanRohDatei?.Dateiname == Selected_Train.BuchfahrplanRohDatei?.Dateiname)
             //if (zug.Nummer == Selected_Train.Nummer) // 8.8.7-osm.222
@@ -5370,9 +5394,20 @@ Keine Erklärungen außerhalb des JSON.
               result = tmpTrainfileName;
             }
 
-            TrainLink tl = ZusiObject.CreateNew<TrainLink>(tmpTimeTable, "Zug");
-            tl.Datei = Datei.CreateNew(tl, tmpRelativeTrainfileName, false);
-            tmpTimeTable.Trains.Add(new TrainReference(tl));
+            //TrainLink tl = ZusiObject.CreateNew<TrainLink>(tmpTimeTable, "Zug"); // 8.8.7-osm.241
+            //tl.Datei = Datei.CreateNew(tl, tmpRelativeTrainfileName, false); // 8.8.7-osm.241
+            //tmpTimeTable.Trains.Add(new TrainReference(tl)); // 8.8.7-osm.241
+            if (einzeldateien) // 8.8.7-osm.241
+            { // 8.8.7-osm.241
+              TrainLink tl = ZusiObject.CreateNew<TrainLink>(tmpTimeTable, "Zug"); // 8.8.7-osm.241
+              tl.Datei = Datei.CreateNew(tl, tmpRelativeTrainfileName, false); // 8.8.7-osm.241
+              tmpTimeTable.Trains.Add(new TrainReference(tl)); // 8.8.7-osm.241
+            } // 8.8.7-osm.241
+            else // 8.8.7-osm.241
+            { // 8.8.7-osm.241
+              tmpZug.NodeName = "trn"; // so heissen Zuege, die im Fahrplan selbst stehen // 8.8.7-osm.241
+              tmpTimeTable.Trains.Add(new TrainReference(tmpZug)); // 8.8.7-osm.241
+            } // 8.8.7-osm.241
 
             //if (tmpZug.StartTime is DateTime startTime) // 8.8.7-osm.236
             if ((istAusgewaehlt && startstelle != null ? startstelle.Aufgleiszeit : tmpZug.StartTime) is DateTime startTime) // 8.8.7-osm.236
@@ -6029,6 +6064,7 @@ Keine Erklärungen außerhalb des JSON.
         }
       }
       optimized_modulecount = selectedtimetable.Streckendateien.Count();
+      _auswahlAlt = new FahrplanauswahlVergleich.Ergebnis(new_zug_list.Select(z => $"{z.Gattung} {z.Nummer}").ToList(), selectedtimetable.Streckendateien.Select(x => x.Datei.Dateiname).ToList()); // 8.8.7-osm.241
 
       //ZusiDisplay anpassen
       _log.Debug("BuildTempTimeTable2: Anpassung ZusiDisplay wird gestartet");
@@ -6416,7 +6452,8 @@ Keine Erklärungen außerhalb des JSON.
     //---------------------------------------------------------------------
     // Zug im frisch eingelesenen Fahrplan wiederfinden: Nummer, dann Dateipfad, dann Gattung, Startzeit und Zuglauf
     // (eine Nummer kann im Fahrplan mehrfach vorkommen; in einem Fahrplan ohne .trn haben alle Zuege denselben Pfad)
-    private static Zug? FindeAusgewaehltenZug(Zug gesucht, IEnumerable<Zug> zuege) // 8.8.7-osm.222
+    //private static Zug? FindeAusgewaehltenZug(Zug gesucht, IEnumerable<Zug> zuege) // 8.8.7-osm.222 // 8.8.7-osm.241
+    internal static Zug? FindeAusgewaehltenZug(Zug gesucht, IEnumerable<Zug> zuege) // 8.8.7-osm.241
     { // 8.8.7-osm.222
       string datei = gesucht.GetDocument()?.Filename ?? ""; // 8.8.7-osm.222
       var treffer = zuege.Where(z => z.Nummer == gesucht.Nummer) // 8.8.7-osm.222

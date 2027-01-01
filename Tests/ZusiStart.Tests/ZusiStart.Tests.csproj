@@ -1,4 +1,5 @@
-﻿<!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: geladenen Zug kuerzen (ZusiBfpl) -->
+﻿<!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.241 (2027-01-01) - Wegsuche und Auswahl fuer die Fahrplan-Optimierung -->
+<!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: geladenen Zug kuerzen (ZusiBfpl) -->
 <!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.233 (2026-12-30) - Tests fuer Fahrt ab Signal -->
 <!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.231 (2026-12-30) - Tests fuer Gleiszuordnung und Zusi-Datenbank (Funde 30, 32) -->
 <!-- ZusiStart.Tests.csproj - Version: 8.8.7-osm.226 (2026-12-29) - neu: automatische Tests fuer Teile ohne Oberflaeche (Issue 95) -->
@@ -33,6 +34,8 @@
     <Compile Include="..\..\Data\TempFahrplanDateien.cs" Link="ZusiStart\TempFahrplanDateien.cs" />
     <Compile Include="..\..\Data\StartAbSignal.cs" Link="ZusiStart\StartAbSignal.cs" /> <!-- 8.8.7-osm.233 -->
     <Compile Include="..\..\KlLib2\ZugKuerzen.cs" Link="ZusiStart\ZugKuerzen.cs" /> <!-- 8.8.7-osm.236 -->
+    <Compile Include="..\..\Data\Zugweg.cs" Link="ZusiStart\Zugweg.cs" /> <!-- 8.8.7-osm.241 -->
+    <Compile Include="..\..\Data\FahrplanauswahlLader.cs" Link="ZusiStart\FahrplanauswahlLader.cs" /> <!-- 8.8.7-osm.241 -->
     <Compile Include="..\..\Gleisbelegung\GleisZuordnung.cs" Link="ZusiStart\GleisZuordnung.cs" /> <!-- 8.8.7-osm.231 -->
     <Compile Include="..\..\Miscellaneous\ZusiDatenbank.cs" Link="ZusiStart\ZusiDatenbank.cs" /> <!-- 8.8.7-osm.231 -->
   </ItemGroup>

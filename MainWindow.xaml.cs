@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug wird schon vor der Fahrplan-Optimierung gekuerzt
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.241 (2027-01-01) - Zugdateien nur noch fuer den Start ueber die Befehlszeile
+// MainWindow.xaml.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug wird schon vor der Fahrplan-Optimierung gekuerzt
 // MainWindow.xaml.cs - Version: 8.8.7-osm.233 (2026-12-30) - Fahrt ab Signal: Zug im temporaeren Fahrplan gekuerzt starten
 // MainWindow.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden, Zugstart nur von deren Seiten (Fund 30)
 // MainWindow.xaml.cs - Version: 8.8.7-osm.229 (2026-12-30) - Fehler beim Loeschen der Lieblingszuege melden (Fund 24)
@@ -2521,7 +2522,8 @@ namespace ZusiStart
             //{ // 8.8.7-osm.233 // 8.8.7-osm.236
             //  StartAbSignal.KuerzeDateien(new[] { tmpTimeTableFileName, tempzugfilename }, zug.Gattung, zug.Nummer, startstelle); // 8.8.7-osm.233 // 8.8.7-osm.236
             //} // 8.8.7-osm.233 // 8.8.7-osm.236
-            tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.236
+            //tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.236 // 8.8.7-osm.241
+            tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle, einzeldateien: TCPserver != true); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.241
 
             if (!string.IsNullOrEmpty(tempzugfilename))
             {
