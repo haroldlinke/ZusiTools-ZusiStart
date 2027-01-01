@@ -1,4 +1,5 @@
-﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.243 (2027-01-01) - Test fuer ZugKuerzen auskommentiert
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Ende der Fahrt
+// StartAbSignalTests.cs - Version: 8.8.7-osm.243 (2027-01-01) - Test fuer ZugKuerzen auskommentiert
 // StartAbSignalTests.cs - Version: 8.8.7-osm.236 (2026-12-31) - geladener Zug wird wie die Zugdatei gekuerzt
 // StartAbSignalTests.cs - Version: 8.8.7-osm.235 (2026-12-30) - Halt oder Durchfahrt an der Startstelle
 // StartAbSignalTests.cs - Version: 8.8.7-osm.234 (2026-12-30) - temporaerer Fahrplan mit <trn>
@@ -142,6 +143,73 @@ namespace ZusiStart.Tests
         + "<Fahrstrasse FahrstrName=\"A -&gt; B\" FahrstrTyp=\"TypZug\" Laenge=\"12.5\"><FahrstrStart Ref=\"1\"/></Fahrstrasse>"
         + "<Fahrstrasse FahrstrName=\"C -&gt; D\" FahrstrTyp=\"TypRangier\"/></Strecke></Zusi>"));
       Assert.Equal(new[] { new Startfahrstrasse("A -> B", 12.5) }, StartAbSignal.LeseFahrstrassen(st3));
+    }
+
+    // --- 8.8.7-osm.245: Ende der Fahrt ---
+    private static string Text(IEnumerable<Endstelle> enden)
+      => string.Join("|", enden.Select(e => $"{e.LetzterEintrag} {e.Betriebsstelle} {e.Signal} {e.DauerText}{(e.Fahrplanende ? " Ende" : e.Halt ? "" : " Signal")}"));
+
+    [Theory]
+    [InlineData(0, "1 Abzw Richterich K 7 min Signal|2 Kohlscheid A 9 min Signal|4 Kohlscheid E1 10 min|5 Herzogenrath N1/N3 14 min Ende")] // Halt am Bahnsteig mit Signal danach
+    [InlineData(2, "4 Kohlscheid E1 0 min|5 Herzogenrath N1/N3 5 min Ende")]
+    [InlineData(3, "5 Herzogenrath N1/N3 4 min Ende")] // der Startbahnhof selbst ist kein Ende
+    [InlineData(5, "")]
+    public void EndenAbBeginn(int ersterEintrag, string erwartet)
+      => Assert.Equal(erwartet, Text(StartAbSignal.ErmittleEnden(XElement.Parse(Zug), ersterEintrag)));
+
+    [Theory]
+    [InlineData("10", "20,50,70,100", 60, 50)]   // gleich weit weg: der fruehere
+    [InlineData("", "20,58,100", 60, 58)]
+    [InlineData("59", "20,100", 60, 59)]         // kein Halt in der Naehe: Signal
+    [InlineData("59", "20,70,100", 60, 70)]      // Halt geht vor
+    [InlineData("", "20,40", 60, 40)]            // Fahrplan ist kuerzer
+    public void EndeZurFahrtdauer(string signale, string halte, int minuten, int erwartet)
+    {
+      static IEnumerable<int> Zahlen(string s) => s.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse);
+      var enden = Zahlen(halte).Select(m => (m, true)).Concat(Zahlen(signale).Select(m => (m, false))).OrderBy(x => x.m)
+        .Select(x => new Endstelle(x.m, "B", "N1", default, x.Item2, TimeSpan.FromMinutes(x.m), false)).ToList();
+      Assert.Equal(erwartet, StartAbSignal.SchlageEndeVor(enden, minuten)!.LetzterEintrag);
+    }
+
+    [Fact]
+    public void KuerztVornUndHinten()
+    {
+      var zug = XElement.Parse(Zug);
+      var start = Stellen(zug)[0];
+      var ende = StartAbSignal.ErmittleEnden(zug, start.ErsterEintrag)[0];
+      Assert.True(StartAbSignal.Kuerze(zug, start, ende));
+      var eintraege = zug.Elements("FahrplanEintrag").ToList();
+      Assert.Equal(new[] { "Kohlscheid", "Kohlscheid", "Kohlscheid" }, eintraege.Select(e => (string?)e.Attribute("Betrst")));
+      Assert.Equal("1979-07-27 04:25:00", (string?)eintraege[2].Attribute("Ank"));
+      Assert.NotNull(zug.Element("Datei"));
+    }
+
+    [Fact]
+    public void EndetVorDemWenden()
+    {
+      var zug = XElement.Parse(Zug.Replace("</Zug>", """
+        <FahrplanEintrag Ank="1979-07-27 04:28:40" Abf="1979-07-27 04:29:20" Betrst="Herzogenrath"><FahrplanSignalEintrag FahrplanSignal="L1"/></FahrplanEintrag>
+        <FahrplanEintrag Ank="1979-07-27 05:00:00" Abf="1979-07-27 05:01:00" Betrst="Kohlscheid"><FahrplanSignalEintrag FahrplanSignal="F"/></FahrplanEintrag></Zug>
+        """));
+      var halt = zug.Elements("FahrplanEintrag").ElementAt(5);
+      halt.SetAttributeValue("FzgVerbandAktion", "2");
+      halt.SetAttributeValue("FzgVerbandWendeSignalabstand", "100");
+      var enden = StartAbSignal.ErmittleEnden(zug);
+      Assert.Equal(new[] { 1, 2, 4, 5, 7 }, enden.Select(e => e.LetzterEintrag)); // der Halt nach dem Wenden ist derselbe
+      Assert.True(StartAbSignal.Kuerze(zug, null, enden[3]));
+      Assert.Equal(6, zug.Elements("FahrplanEintrag").Count());
+      Assert.DoesNotContain(halt.Attributes(), a => a.Name.LocalName.StartsWith("FzgVerband"));
+      Assert.Equal("Aufgleispunkt -> Aachen Hbf N3", (string?)zug.Attribute("FahrstrName"));
+      Assert.Equal("10", (string?)zug.Attribute("spAnfang")); // der Anfang bleibt, wie er war
+    }
+
+    [Fact]
+    public void UnpassendesEndeKuerztNichts()
+    {
+      var zug = XElement.Parse(Zug);
+      var ende = StartAbSignal.ErmittleEnden(zug)[1] with { Betriebsstelle = "Aachen Hbf" };
+      Assert.False(StartAbSignal.Kuerze(zug, Stellen(zug)[0], ende));
+      Assert.Equal(6, zug.Elements("FahrplanEintrag").Count());
     }
   }
 }
