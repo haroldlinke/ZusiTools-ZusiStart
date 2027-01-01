@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.243 (2027-01-01) - BuildTempTimeTable2, BuildTempTrain und CheckImportance2 auskommentiert
+﻿// DataManager.cs - Version: 8.8.7-osm.244 (2027-01-01) - Option: bei Fahrt ab Signal auch die anderen Zuege kuerzen
+// DataManager.cs - Version: 8.8.7-osm.243 (2027-01-01) - BuildTempTimeTable2, BuildTempTrain und CheckImportance2 auskommentiert
 // DataManager.cs - Version: 8.8.7-osm.242 (2027-01-01) - BuildTempTimeTable waehlt Zuege und Module selbst aus, BuildTempTimeTable2 (ZusiCLIProject) wird nicht mehr aufgerufen
 // DataManager.cs - Version: 8.8.7-osm.241 (2027-01-01) - BuildTempTimeTable schreibt die Zuege in den Fahrplan statt in einzelne Dateien
 // DataManager.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug vor der Fahrplan-Optimierung kuerzen
@@ -210,6 +211,7 @@ namespace ZusiStart.Data
     public bool RO_starttime_no_decotrains { get; set; }
     public bool RO_trainselectioncriteria_Stations { get; set; }
     public bool RO_trainselection_Streckenmodule { get; set; }
+    public bool RO_andere_zuege_kuerzen { get; set; } // nur bei Fahrt ab Signal // 8.8.7-osm.244
     //public bool RO_use_vorlaufzeit { get; set; } // 8.8.7-osm.229
     public bool RO_use_vorlaufzeit { get; set; } // ohne Wirkung, nur noch wegen alter config.json; 0 Minuten = kein Vorlauf // 8.8.7-osm.229
     public int RO_vorlaufzeit { get; set; } = 0;
@@ -253,6 +255,7 @@ namespace ZusiStart.Data
       RO_starttime_no_decotrains = false;
       RO_trainselectioncriteria_Stations = false;
       RO_trainselection_Streckenmodule = false;
+      RO_andere_zuege_kuerzen = false; // 8.8.7-osm.244
       Buchfahrplanlayout = "Automatisch aus TRN-Datei";
     }
   }
@@ -5199,13 +5202,17 @@ Keine Erklärungen außerhalb des JSON.
       }
 
       Zug ausgewaehlterZug = FindeAusgewaehltenZug(Selected_Train, _allTimeTableTrains); // 8.8.7-osm.222
+      Dictionary<Zug, Zugkuerzung>? kuerzungen = null; // andere Zuege, die nur einen Teil ihres Laufwegs fahren // 8.8.7-osm.244
+      var kuerzenInDatei = new List<(string Datei, string? Gattung, string? Nummer, Zugkuerzung Kuerzung)>(); // 8.8.7-osm.244
       HashSet<Zug>? bleiben = null; // null: Auswahl nur nach der Zeit (CheckImportance) // 8.8.7-osm.242
       original_modulecount = tmpTimeTable.StrModules.Count; // 8.8.7-osm.242
       if (options.RO_trainselectioncriteria_Stations && !options.StartOnlySelectedTrain && ausgewaehlterZug != null) // 8.8.7-osm.242
       { // 8.8.7-osm.242
         try // 8.8.7-osm.242
         { // 8.8.7-osm.242
-          var auswahl = FahrplanauswahlLader.Waehle(ausgewaehlterZug, _allTimeTableTrains.ToList(), timeTable.StrModules.Select(m => m.Datei?.Dateiname), LODZugList, options.RO_vorlaufzeit, options.RO_nachlaufzeit, startstelle); // 8.8.7-osm.242
+          //var auswahl = FahrplanauswahlLader.Waehle(ausgewaehlterZug, _allTimeTableTrains.ToList(), timeTable.StrModules.Select(m => m.Datei?.Dateiname), LODZugList, options.RO_vorlaufzeit, options.RO_nachlaufzeit, startstelle); // 8.8.7-osm.242 // 8.8.7-osm.244
+          var auswahl = FahrplanauswahlLader.Waehle(ausgewaehlterZug, _allTimeTableTrains.ToList(), timeTable.StrModules.Select(m => m.Datei?.Dateiname), LODZugList, options.RO_vorlaufzeit, options.RO_nachlaufzeit, startstelle, options.RO_andere_zuege_kuerzen); // 8.8.7-osm.242 // 8.8.7-osm.244
+          kuerzungen = auswahl.Kuerzungen; // 8.8.7-osm.244
           bleiben = auswahl.Zuege; // 8.8.7-osm.242
           bool noetig(StrModul m) => auswahl.AlleModule || auswahl.Module.Contains(FahrplanauswahlLader.Modulpfad(m.Datei?.Dateiname)); // 8.8.7-osm.242
           used_streckenmodule = tmpTimeTable.StrModules.Where(noetig).Select(m => Path.GetFileName(m.Datei.Dateiname)).ToList(); // zeigt der Routegraph an // 8.8.7-osm.242
@@ -5427,7 +5434,11 @@ Keine Erklärungen außerhalb des JSON.
               zug.CheckDecoTrain(); // 8.8.7-osm.242
               zaehltFuerStartzeit = !zug.IsDecoTrain; // 8.8.7-osm.242
             } // 8.8.7-osm.242
-            if (zaehltFuerStartzeit && (istAusgewaehlt && startstelle != null ? startstelle.Aufgleiszeit : tmpZug.StartTime) is DateTime startTime) // 8.8.7-osm.242
+            Zugkuerzung? kuerzung = null; // 8.8.7-osm.244
+            if (kuerzungen?.TryGetValue(zug, out kuerzung) == true) // 8.8.7-osm.244
+              kuerzenInDatei.Add((einzeldateien ? tmpTrainfileName : tmpTimeTableName, zug.Gattung, zug.Nummer, kuerzung!)); // 8.8.7-osm.244
+            //if (zaehltFuerStartzeit && (istAusgewaehlt && startstelle != null ? startstelle.Aufgleiszeit : tmpZug.StartTime) is DateTime startTime) // 8.8.7-osm.242 // 8.8.7-osm.244
+            if (zaehltFuerStartzeit && (istAusgewaehlt && startstelle != null ? startstelle.Aufgleiszeit : kuerzung?.Aufgleiszeit ?? tmpZug.StartTime) is DateTime startTime) // 8.8.7-osm.242 // 8.8.7-osm.244
             {
               //startTime -= TimeSpan.FromMinutes(10);
 
@@ -5562,6 +5573,14 @@ Keine Erklärungen außerhalb des JSON.
         result = "";
         MessageBox.Show(ex.Message, LocalizationManager.Translate("Die Timetable kann nicht gespeichert werden"), MessageBoxButton.OK, MessageBoxImage.Error);
       }
+
+      if (result != "") // 8.8.7-osm.244
+        foreach (var gruppe in kuerzenInDatei.GroupBy(k => k.Datei)) // 8.8.7-osm.244
+        { // 8.8.7-osm.244
+          var fehlend = StartAbSignal.KuerzeAndere(gruppe.Key, gruppe.Select(k => (k.Gattung, k.Nummer, k.Kuerzung))); // 8.8.7-osm.244
+          if (fehlend.Count > 0) // 8.8.7-osm.244
+            _log.Error($"BuildTempTimeTable: Züge konnten nicht gekürzt werden: {string.Join(", ", fehlend)}"); // 8.8.7-osm.244
+        } // 8.8.7-osm.244
 
       // hier liegen die Zuege nur als Dateien vor: Auswahl und Anfangszeit richten sich schon nach der Startstelle, gekuerzt wird die Datei // 8.8.7-osm.236
       if (startstelle != null && result != "") // 8.8.7-osm.236

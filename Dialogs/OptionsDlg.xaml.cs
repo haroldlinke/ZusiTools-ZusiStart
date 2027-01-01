@@ -1,4 +1,5 @@
-﻿// OptionsDlg.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden (Fund 30)
+﻿// OptionsDlg.xaml.cs - Version: 8.8.7-osm.244 (2027-01-01) - Option: bei Fahrt ab Signal auch die anderen Zuege kuerzen
+// OptionsDlg.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden (Fund 30)
 // OptionsDlg.xaml.cs - Version: 8.8.7-osm.229 (2026-12-30) - ausgeblendete Haekchen fuer Vorlauf-/Nachlaufzeit entfernt, es gelten die Minuten (Fund 24)
 // OptionsDlg.xaml.cs - Version: 8.8.7-osm.225 (2026-12-29) - Option "Ausfuehrliches Log für die Fehlersuche" (Issue 93)
 // OptionsDlg.xaml.cs - Version: 8.8.7-osm.221 (2026-12-29) - Optionen sofort speichern und nicht angezeigte Werte behalten (Issue 81)
@@ -196,6 +197,7 @@ namespace ZusiStart.Dialogs
         opt.RO_starttime_no_decotrains = CheckBox_RO_starttime_no_decotrains.IsChecked ?? false; // 8.8.7-osm.221
         opt.RO_trainselectioncriteria_Stations = CheckBox_RO_trainselectioncriteria_Stations.IsChecked ?? false; // 8.8.7-osm.221
         opt.RO_trainselection_Streckenmodule = CheckBox_RO_trainselection_Streckenmodule.IsChecked ?? false; // 8.8.7-osm.221
+        opt.RO_andere_zuege_kuerzen = CheckBox_RO_andere_zuege_kuerzen.IsChecked ?? false; // 8.8.7-osm.244
         //opt.RO_use_vorlaufzeit = CheckBox_RO_Vorlauf.IsChecked ?? false; // 8.8.7-osm.221 // 8.8.7-osm.229
 
         opt.RO_vorlaufzeit = TextBox_RO_Vorlauf.Value; // 8.8.7-osm.221
@@ -357,6 +359,7 @@ namespace ZusiStart.Dialogs
       CheckBox_RO_starttime_no_decotrains.IsChecked= local_options.RO_starttime_no_decotrains;
       CheckBox_RO_trainselectioncriteria_Stations.IsChecked= local_options.RO_trainselectioncriteria_Stations;
       CheckBox_RO_trainselection_Streckenmodule.IsChecked = local_options.RO_trainselection_Streckenmodule;
+      CheckBox_RO_andere_zuege_kuerzen.IsChecked = local_options.RO_andere_zuege_kuerzen; // 8.8.7-osm.244
       //CheckBox_RO_Vorlauf.IsChecked = local_options.RO_use_vorlaufzeit; // 8.8.7-osm.229
 
       TextBox_RO_Vorlauf.Value= local_options.RO_vorlaufzeit;

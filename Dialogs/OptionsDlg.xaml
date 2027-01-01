@@ -1,4 +1,5 @@
-﻿<!-- OptionsDlg.xaml - Version: 8.8.7-osm.229 (2026-12-30) - ausgeblendete Häkchen für Vorlauf-/Nachlaufzeit entfernt (Fund 24) -->
+﻿<!-- OptionsDlg.xaml - Version: 8.8.7-osm.244 (2027-01-01) - Option: bei Fahrt ab Signal auch die anderen Züge kürzen -->
+<!-- OptionsDlg.xaml - Version: 8.8.7-osm.229 (2026-12-30) - ausgeblendete Häkchen für Vorlauf-/Nachlaufzeit entfernt (Fund 24) -->
 <!-- OptionsDlg.xaml - Version: 8.8.7-osm.225 (2026-12-29) - Option "Ausführliches Log für die Fehlersuche" (Issue 93) -->
 <!-- OptionsDlg.xaml - Version: 8.8.6-osm.131 (2026-12-15) - Auswahl "Verhalten bei Zugfahrt" statt Checkbox "ZusiStart nicht verstecken" -->
 <Window x:Class="ZusiStart.Dialogs.OptionsDlg"
@@ -121,6 +122,7 @@
           <CheckBox x:Name="CheckBox_RO_starttime_no_decotrains" Content="{Binding Source='Startzeitanpassung: Dekozüge nicht berücksichtigen', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom" />
           <CheckBox x:Name="CheckBox_RO_trainselectioncriteria_Stations" Content="{Binding Source='Zugauswahl: Nur Züge im optimierten Fahrplan berücksichtigen, die die vom ausgewählten Zug befahrenen Streckenmodule ebenfalls in diesem Zeitraum befahren', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom" />
           <CheckBox x:Name="CheckBox_RO_trainselection_Streckenmodule" Content="{Binding Source='Streckenmodulauswahl: Nur Streckenmodule im optimierten Fahrplan berücksichtigen, die die von Zügen befahrenen werden', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom" />
+          <CheckBox x:Name="CheckBox_RO_andere_zuege_kuerzen" Content="{Binding Source='Fahrt ab Signal: Andere Züge nur während der eigenen Fahrt fahren lassen (wirkt nur zusammen mit der Zugauswahl)', Converter={StaticResource Loc}}" Margin="12,6,12,0" VerticalAlignment="Bottom" /> <!-- 8.8.7-osm.244 -->
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto"/>

@@ -1,4 +1,5 @@
-﻿// ZugwegTests.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl aus gelesenen Zuegen und Modulen
+﻿// ZugwegTests.cs - Version: 8.8.7-osm.244 (2027-01-01) - andere Zuege bei Fahrt ab Signal kuerzen
+// ZugwegTests.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl aus gelesenen Zuegen und Modulen
 // ZugwegTests.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges und Auswahl der Zuege und Module
 using System.Xml.Linq;
 using Xunit;
@@ -200,6 +201,62 @@ namespace ZusiStart.Tests
       Assert.False(r.AlleModule);
       Assert.Equal(FahrplanauswahlLader.Modulpfad(module[0]), Assert.Single(r.Module));
       Assert.Equal("1,2,4", Text(FahrplanauswahlLader.Waehle(zuege[0], zuege, module, "0123", 0, 120).Zuege.Select(z => z.Nummer)));
+    }
+
+    // --- 8.8.7-osm.244: andere Zuege kuerzen ---
+    private static Zugkuerzung? Kuerzung(Zugdaten anderer, out Fahrplanauswahl r, string von = "10:40", string bis = "10:41")
+    {
+      var ich = Z("Ich", "A N1 -> B F", H(von, bis, "B", "F"));
+      r = Fahrplanauswahl.Berechne(Netz(), ich, new[] { ich, anderer }, 0, 0, andereKuerzen: true);
+      Assert.Contains(anderer, r.Zuege);
+      return r.Kuerzungen.GetValueOrDefault(anderer);
+    }
+
+    [Fact]
+    public void KuerztAnderenZugVornUndHinten()
+    {
+      // haelt in B (Bahnsteig ohne Signal, dann Signal), wendet spaeter in A und faehrt wieder nach C
+      var k = Kuerzung(Z("Z", "Aufgleispunkt -> A N1", H("09:00", "09:00", "A", "N1"), H(null, "10:00", "B", "F"), H("10:10", "10:40", "B", ""), H(null, "10:40", "B", "N1"),
+        H("10:45", "10:50", "A", "N1"), H(null, "11:00", "B", "F"), H(null, "11:10", "B", "N1"), H("11:30", null, "C", "N1")), out var r);
+      Assert.Equal(new Startstelle(2, "B", "N1", Uhr("10:10")!.Value, "B F -> B N1", false, true), k!.Anfang);
+      Assert.Equal((Uhr("10:40"), 5), (k.Aufgleiszeit, k.LetzterEintrag)); // steht schon seit 10:10, gleist zu Beginn des Zeitfensters auf
+      Assert.Equal("a,b", Text(r.Module));                                  // ohne c und x am Ende des Laufwegs
+    }
+
+    [Fact]
+    public void KuerztNichtUeberDasWendenHinaus()
+    {
+      var k = Kuerzung(Z("Z", "Aufgleispunkt -> A N1", H("09:00", "09:00", "A", "N1"), H("09:10", "09:20", "B", "F", wendet: true), H("10:20", "10:45", "B", "N1"), H("11:00", null, "C", "N1")), out _);
+      Assert.Equal((1, Uhr("09:10"), null), (k!.Anfang!.ErsterEintrag, k.Aufgleiszeit, k.LetzterEintrag)); // hinten bleibt es beim letzten Eintrag
+    }
+
+    [Theory]
+    [InlineData(100, "Aufgleispunkt -> A N1")] // moeglichst ab Aufgleispunkt
+    [InlineData(101, "B N1 -> A N1")]          // dort zu lang
+    [InlineData(901, null)]
+    public void StartfahrstrasseMussLangGenugSein(double laenge, string? name)
+    {
+      var netz = Netz();
+      var weg = netz.SucheWeg(Z("Z", "B N1 -> A N1", H("10:00", "10:00", "A", "N1")));
+      Assert.Equal(name, netz.Startfahrstrasse(weg.Abschnitte[0].Fahrstrasse, laenge)?.Name);
+    }
+
+    [Fact]
+    public void SchreibtGekuerzteZuegeInDenFahrplan()
+    {
+      static string Eintrag(string ort, string zeiten) => $"""<FahrplanEintrag {zeiten} Betrst="{ort}"><FahrplanSignalEintrag FahrplanSignal="N1"/></FahrplanEintrag>""";
+      string Zug(string nummer, string b) => $"""<trn Gattung="N" Nummer="{nummer}" FahrstrName="alt" spAnfang="5">{Eintrag("A", "Abf=\"2000-01-01 09:00:00\"")}{Eintrag("B", b)}{Eintrag("C", "Abf=\"2000-01-01 11:00:00\"")}{Eintrag("D", "Abf=\"2000-01-01 12:00:00\"")}</trn>""";
+      string datei = Datei("T.fpn"), b = "Ank=\"2000-01-01 10:00:00\" Abf=\"2000-01-01 10:40:00\"";
+      File.WriteAllText(datei, $"<Zusi><Fahrplan AnfangsZeit=\"2000-01-01 09:00:00\">{Zug("1", b)}{Zug("1", b)}{Zug("2", b)}</Fahrplan></Zusi>");
+      var k = new Zugkuerzung(new Startstelle(1, "B", "N1", Uhr("10:00")!.Value, "neu", false, true), Uhr("10:30"), 2);
+
+      Assert.Equal(new[] { "N 3" }, StartAbSignal.KuerzeAndere(datei, new (string?, string?, Zugkuerzung)[] { ("N", "1", k), ("N", "1", k), ("N", "3", k) }));
+
+      var zuege = XDocument.Load(datei).Descendants("trn").ToList();
+      string Orte(XElement z) => string.Concat(z.Elements("FahrplanEintrag").Select(e => (string?)e.Attribute("Betrst")));
+      Assert.Equal(new[] { "BC", "BC", "ABCD" }, zuege.Select(Orte));
+      Assert.Equal(("neu", null, "2000-01-01 10:30:00"), ((string?)zuege[0].Attribute("FahrstrName"), (string?)zuege[0].Attribute("spAnfang"), (string?)zuege[0].Element("FahrplanEintrag")!.Attribute("Ank")));
+      Assert.Equal("alt", (string?)zuege[2].Attribute("FahrstrName"));
     }
   }
 }

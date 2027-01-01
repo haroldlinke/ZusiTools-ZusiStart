@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.236 (2026-12-31) - Aufgleiszeit der Startstelle fuer die Fahrplan-Optimierung
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.244 (2027-01-01) - auch die anderen Zuege im temporaeren Fahrplan kuerzen
+// StartAbSignal.cs - Version: 8.8.7-osm.236 (2026-12-31) - Aufgleiszeit der Startstelle fuer die Fahrplan-Optimierung
 // StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
 // StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
 // StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: Fahrt ab einem Signal im Zuglauf starten (Zug im temporaeren Fahrplan kuerzen)
@@ -130,7 +131,9 @@ namespace ZusiStart.Data
     }
 
     /// <summary>Kuerzt den Zug, sodass er vor dem Signal der Startstelle steht. false = Zug passt nicht zur Startstelle.</summary>
-    public static bool Kuerze(XElement zug, Startstelle stelle)
+    //public static bool Kuerze(XElement zug, Startstelle stelle) // 8.8.7-osm.244
+    /// <param name="aufgleiszeit">ersetzt die Ankunft am ersten Eintrag</param> // 8.8.7-osm.244
+    public static bool Kuerze(XElement zug, Startstelle stelle, DateTime? aufgleiszeit = null) // 8.8.7-osm.244
     {
       var eintraege = zug.Elements("FahrplanEintrag").ToList();
       if (stelle.ErsterEintrag <= 0 || stelle.ErsterEintrag >= eintraege.Count)
@@ -150,6 +153,8 @@ namespace ZusiStart.Data
       // Durchfahrten haben nur eine Abfahrtzeit, der erste Eintrag eines Zuges hat auch eine Ankunft: eine Minute vorher aufgleisen
       if (Zeit(erster, "Ank") == null && Zeit(erster, "Abf") is DateTime abfahrt)
         erster.SetAttributeValue("Ank", abfahrt.AddMinutes(-1).ToString(Zeitformat, CultureInfo.InvariantCulture));
+      if (aufgleiszeit is { } auf) // 8.8.7-osm.244
+        erster.SetAttributeValue("Ank", auf.ToString(Zeitformat, CultureInfo.InvariantCulture)); // 8.8.7-osm.244
 
       zug.SetAttributeValue("FahrstrName", stelle.Fahrstrasse);
       zug.SetAttributeValue("spAnfang", null);         // galt fuer die alte Startfahrstrasse // 8.8.7-osm.235
@@ -175,12 +180,52 @@ namespace ZusiStart.Data
         if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements().Count(IstZug) == 1 // 8.8.7-osm.234
             && Zeit(zug.Element("FahrplanEintrag")!, "Ank") is DateTime start)
           fahrplan.SetAttributeValue("AnfangsZeit", start.ToString(Zeitformat, CultureInfo.InvariantCulture));
-        using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None });
-        dokument.Save(writer);
+        //using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None }); // 8.8.7-osm.244
+        //dokument.Save(writer); // 8.8.7-osm.244
+        Speichere(dokument, datei); // 8.8.7-osm.244
       }
       if (!gefunden)
         throw new InvalidOperationException($"Zug {gattung} {nummer} wurde im temporären Fahrplan nicht gefunden und konnte nicht gekürzt werden.");
     }
+
+    private static void Speichere(XDocument dokument, string datei) // 8.8.7-osm.244
+    { // 8.8.7-osm.244
+      using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None }); // 8.8.7-osm.244
+      dokument.Save(writer); // 8.8.7-osm.244
+    } // 8.8.7-osm.244
+
+    /// <summary>Kuerzt andere Zuege in einer Datei des temporaeren Fahrplans. Ergebnis: die Zuege, die dort nicht passend gefunden wurden.</summary> // 8.8.7-osm.244
+    public static List<string> KuerzeAndere(string datei, IEnumerable<(string? Gattung, string? Nummer, Zugkuerzung Kuerzung)> zuege) // 8.8.7-osm.244
+    { // 8.8.7-osm.244
+      var dokument = XDocument.Load(datei, LoadOptions.PreserveWhitespace); // 8.8.7-osm.244
+      var fehlend = new List<string>(); // 8.8.7-osm.244
+      var fertig = new HashSet<XElement>(); // Nummern koennen doppelt vorkommen // 8.8.7-osm.244
+      foreach (var (gattung, nummer, kuerzung) in zuege) // 8.8.7-osm.244
+      { // 8.8.7-osm.244
+        var zug = Zuege(dokument, gattung, nummer).FirstOrDefault(z => !fertig.Contains(z) && Kuerze(z, kuerzung)); // 8.8.7-osm.244
+        if (zug == null) // 8.8.7-osm.244
+          fehlend.Add($"{gattung} {nummer}"); // 8.8.7-osm.244
+        else // 8.8.7-osm.244
+          fertig.Add(zug); // 8.8.7-osm.244
+      } // 8.8.7-osm.244
+      Speichere(dokument, datei); // 8.8.7-osm.244
+      return fehlend; // 8.8.7-osm.244
+    } // 8.8.7-osm.244
+
+    /// <summary>Kuerzt einen Zug vorn und hinten. false = Zug passt nicht, er bleibt dann unveraendert.</summary> // 8.8.7-osm.244
+    public static bool Kuerze(XElement zug, Zugkuerzung kuerzung) // 8.8.7-osm.244
+    { // 8.8.7-osm.244
+      var ende = kuerzung.LetzterEintrag is { } letzter ? zug.Elements("FahrplanEintrag").Skip(letzter + 1).ToList() : new(); // 8.8.7-osm.244
+      if (kuerzung.LetzterEintrag != null && ende.Count == 0 || kuerzung.Anfang != null && !Kuerze(zug, kuerzung.Anfang, kuerzung.Aufgleiszeit)) // 8.8.7-osm.244
+        return false; // 8.8.7-osm.244
+      foreach (var e in ende) // 8.8.7-osm.244
+      { // 8.8.7-osm.244
+        if (e.NextNode is XText leer && string.IsNullOrWhiteSpace(leer.Value)) // 8.8.7-osm.244
+          leer.Remove(); // 8.8.7-osm.244
+        e.Remove(); // 8.8.7-osm.244
+      } // 8.8.7-osm.244
+      return true; // 8.8.7-osm.244
+    } // 8.8.7-osm.244
 
     // zuerst Aufgleispunkte, dann die im Fahrplan vorgeschriebene Fahrstrasse, dann die ab dem vorigen Signal, zuletzt andere
     private static int Rang(string name, List<string> vorherige, HashSet<string> vorgegeben)
