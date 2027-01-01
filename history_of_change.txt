@@ -1,5 +1,8 @@
 ﻿
-8.8.7.246 - 01.01.2027
+8.8.7.247 - 01.01.2027
+Hinweise:
+- Das deutsche Handbuch beschreibt jetzt "Abschnitt fahren …", die neue Option der Fahrplan-Optimierung, die Weichennummern im Fahrstraßen-Finder und das ausführliche Log für die Fehlersuche.
+
 Neu:
 - Zugstart:
   - Mit "Abschnitt fahren …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
