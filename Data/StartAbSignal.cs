@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der Zug kann auch frueher enden (Fahrtdauer begrenzen)
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.246 (2027-01-01) - Speichern auch fuer den Buchfahrplan
+// StartAbSignal.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der Zug kann auch frueher enden (Fahrtdauer begrenzen)
 // StartAbSignal.cs - Version: 8.8.7-osm.244 (2027-01-01) - auch die anderen Zuege im temporaeren Fahrplan kuerzen
 // StartAbSignal.cs - Version: 8.8.7-osm.236 (2026-12-31) - Aufgleiszeit der Startstelle fuer die Fahrplan-Optimierung
 // StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
@@ -294,7 +295,8 @@ namespace ZusiStart.Data
         throw new InvalidOperationException($"Zug {gattung} {nummer} wurde im temporären Fahrplan nicht gefunden und konnte nicht gekürzt werden.");
     }
 
-    private static void Speichere(XDocument dokument, string datei) // 8.8.7-osm.244
+    //private static void Speichere(XDocument dokument, string datei) // 8.8.7-osm.244 // 8.8.7-osm.246
+    public static void Speichere(XDocument dokument, string datei) // 8.8.7-osm.246
     { // 8.8.7-osm.244
       using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None }); // 8.8.7-osm.244
       dokument.Save(writer); // 8.8.7-osm.244

@@ -1,4 +1,5 @@
-﻿// ZusiLiveDaten.cs - Version: 8.8.6-osm.142 (2026-12-16) - gefahrenen Zug beim Verbinden merken
+﻿// ZusiLiveDaten.cs - Version: 8.8.7-osm.246 (2027-01-01) - Weg zaehlt auch bei "Abschnitt fahren" ab dem Start laut Fahrplan
+// ZusiLiveDaten.cs - Version: 8.8.6-osm.142 (2026-12-16) - gefahrenen Zug beim Verbinden merken
 // ZusiLiveDaten.cs - Version: 8.8.6-osm.141 (2026-12-16) - neu: Live-Daten aus Zusi (Uhrzeit, Geschwindigkeit, Weg, Streckenkilometer) fuer den Fahrtenschreiber im Bildfahrplan
 using log4net;
 using System;
@@ -30,6 +31,8 @@ namespace ZusiStart.Data
     public static TimeSpan Uhrzeit { get; private set; } // Simulationszeit (Tageszeit) // 8.8.6-osm.141
     public static double GeschwindigkeitKmh { get; private set; } // 8.8.6-osm.141
     public static double WegM { get; private set; } = double.NaN; // 8.8.6-osm.141
+    /// <summary>Zusi zaehlt den Weg ab dem Beginn des Abschnitts, der ungekuerzte Buchfahrplan ab dem Start laut Fahrplan: Unterschied in m.</summary> // 8.8.7-osm.246
+    public static double LaufwegAmStart { get; set; } // 8.8.7-osm.246
     public static double StreckenKm { get; private set; } = double.NaN; // 8.8.6-osm.141
     public static Zug GefahrenerZug { get; private set; } // beim Verbinden ausgewaehlter (gestarteter) Zug // 8.8.6-osm.142
 
@@ -84,7 +87,8 @@ namespace ZusiStart.Data
             }
             break; // 8.8.6-osm.141
           case IdWeg: // 8.8.6-osm.141
-            if (Lese(p, out wert)) { WegM = wert; geaendert = true; } // 8.8.6-osm.141
+            //if (Lese(p, out wert)) { WegM = wert; geaendert = true; } // 8.8.6-osm.141 // 8.8.7-osm.246
+            if (Lese(p, out wert)) { WegM = wert + LaufwegAmStart; geaendert = true; } // 8.8.7-osm.246
             break; // 8.8.6-osm.141
           case IdStreckenKm: // 8.8.6-osm.141
             if (Lese(p, out wert)) { StreckenKm = wert; geaendert = true; } // 8.8.6-osm.141

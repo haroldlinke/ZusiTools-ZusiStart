@@ -1,9 +1,10 @@
 ﻿
-8.8.7.245 - 01.01.2027
+8.8.7.246 - 01.01.2027
 Neu:
 - Zugstart:
   - Mit "Abschnitt fahren …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
   - Ebenfalls unter "Abschnitt fahren …" lässt sich die Fahrtdauer begrenzen, zum Beispiel auf eine Stunde. ZusiStart schlägt dafür den passenden Halt vor, an dem die Fahrt endet. Ohne passenden Halt endet sie vor einem Signal auf der Strecke.
+  - Bei "Abschnitt fahren …" zeigen Buchfahrplan und EBuLa in Zusi nur den gefahrenen Abschnitt.
   - Neue Option für "Abschnitt fahren …": Auf Wunsch fahren auch die anderen Züge nur während der eigenen Fahrt. Der Fahrplan beginnt dadurch später und braucht weniger Streckenmodule. Einschalten lässt sich das in den Optionen unter der Fahrplan-Optimierung.
 - Routegraph:
   - Der Fahrstraßen-Finder zeigt auf Wunsch an jeder Weiche ihre Nummer im Gleisplan. Einschalten lässt sich das im Finder mit "Weichennummern anzeigen".

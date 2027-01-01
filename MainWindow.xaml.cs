@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Zug im temporaeren Fahrplan auch hinten kuerzen
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.246 (2027-01-01) - Abschnitt fahren: Weg im Fahrtenschreiber passend zum Abschnitt
+// MainWindow.xaml.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Zug im temporaeren Fahrplan auch hinten kuerzen
 // MainWindow.xaml.cs - Version: 8.8.7-osm.241 (2027-01-01) - Zugdateien nur noch fuer den Start ueber die Befehlszeile
 // MainWindow.xaml.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug wird schon vor der Fahrplan-Optimierung gekuerzt
 // MainWindow.xaml.cs - Version: 8.8.7-osm.233 (2026-12-30) - Fahrt ab Signal: Zug im temporaeren Fahrplan gekuerzt starten
@@ -2506,6 +2507,7 @@ namespace ZusiStart
 
           //if (Properties.Settings.Default.OptimiseSchedule == 0) // 8.8.7-osm.233
           //if (Properties.Settings.Default.OptimiseSchedule == 0 || startstelle != null) // gekuerzt wird nur der temporaere Fahrplan // 8.8.7-osm.233 // 8.8.7-osm.245
+          ZusiLiveDaten.LaufwegAmStart = 0; // ganzer Zuglauf; BuildTempTimeTable setzt ihn beim Abschnitt // 8.8.7-osm.246
           if (Properties.Settings.Default.OptimiseSchedule == 0 || startstelle != null || ende != null) // gekuerzt wird nur der temporaere Fahrplan // 8.8.7-osm.245
           {
 
