@@ -1,4 +1,5 @@
-﻿// MainWindow.StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: "Fahrt ab Signal ..." (Startstelle auswaehlen, Zug gekuerzt starten)
+﻿// MainWindow.StartAbSignal.cs - Version: 8.8.7-osm.245 (2027-01-01) - "Abschnitt fahren ...": auch das Ende der Fahrt auswaehlen
+// MainWindow.StartAbSignal.cs - Version: 8.8.7-osm.233 (2026-12-30) - neu: "Fahrt ab Signal ..." (Startstelle auswaehlen, Zug gekuerzt starten)
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -20,7 +21,8 @@ namespace ZusiStart
 {
   public partial class MainWindow
   {
-    public static readonly RoutedUICommand StartAbSignalCommand = new("Fahrt ab Signal …", "StartAbSignalCommand", typeof(MainWindow));
+    //public static readonly RoutedUICommand StartAbSignalCommand = new("Fahrt ab Signal …", "StartAbSignalCommand", typeof(MainWindow)); // 8.8.7-osm.245
+    public static readonly RoutedUICommand StartAbSignalCommand = new("Abschnitt fahren …", "StartAbSignalCommand", typeof(MainWindow)); // 8.8.7-osm.245
 
     // Fahrstrassen je Modul: Schluessel ist der volle Pfad, gueltig solange sich die Datei nicht aendert
     private static readonly ConcurrentDictionary<string, (DateTime Stand, List<Startfahrstrasse> Liste)> s_startfahrstrassen = new(StringComparer.OrdinalIgnoreCase);
@@ -37,6 +39,7 @@ namespace ZusiStart
       m_startstellenLaden = true;
       Mouse.OverrideCursor = Cursors.Wait;
       List<Startstelle> stellen;
+      XElement zugElement; // 8.8.7-osm.245
       try
       {
         TimeTable timeTable = DataManager.Instance.GetTimeTableOfTrain(zug);
@@ -45,7 +48,8 @@ namespace ZusiStart
         string gattung = zug.Gattung;
         string nummer = zug.Nummer;
         DateTime? startzeit = zug.Aufgleiszeit;
-        stellen = await Task.Run(() => ErmittleStartstellen(fahrplanDatei, zugDatei, gattung, nummer, startzeit));
+        //stellen = await Task.Run(() => ErmittleStartstellen(fahrplanDatei, zugDatei, gattung, nummer, startzeit)); // 8.8.7-osm.245
+        (zugElement, stellen) = await Task.Run(() => ErmittleStartstellen(fahrplanDatei, zugDatei, gattung, nummer, startzeit)); // 8.8.7-osm.245
       }
       catch (Exception ex)
       {
@@ -59,20 +63,30 @@ namespace ZusiStart
         CommandManager.InvalidateRequerySuggested();
       }
 
-      if (stellen.Count == 0)
-      {
-        MessageBox.Show(this, LocalizationManager.Translate("Für diesen Zug gibt es kein Signal, an dem die Fahrt später beginnen kann."), "ZusiStart", MessageBoxButton.OK, MessageBoxImage.Information);
-        return;
-      }
-      var dialog = new StartAbSignalDialog($"{zug.Gattung} {zug.Nummer}", stellen) { Owner = this };
-      if (dialog.ShowDialog() == true && dialog.Auswahl is Startstelle stelle)
-      {
-        _log.Info($"Fahrt ab Signal: {zug.Gattung} {zug.Nummer} vor {stelle.Betriebsstelle} {stelle.Signal} um {stelle.ZeitText}, Startfahrstrasse \"{stelle.Fahrstrasse}\"");
-        OnStartTrain(zug, stelle);
-      }
+      //if (stellen.Count == 0) // 8.8.7-osm.245
+      //{ // 8.8.7-osm.245
+        //MessageBox.Show(this, LocalizationManager.Translate("Für diesen Zug gibt es kein Signal, an dem die Fahrt später beginnen kann."), "ZusiStart", MessageBoxButton.OK, MessageBoxImage.Information); // 8.8.7-osm.245
+        //return; // 8.8.7-osm.245
+      //} // 8.8.7-osm.245
+      //var dialog = new StartAbSignalDialog($"{zug.Gattung} {zug.Nummer}", stellen) { Owner = this }; // 8.8.7-osm.245
+      //if (dialog.ShowDialog() == true && dialog.Auswahl is Startstelle stelle) // 8.8.7-osm.245
+      //{ // 8.8.7-osm.245
+        //_log.Info($"Fahrt ab Signal: {zug.Gattung} {zug.Nummer} vor {stelle.Betriebsstelle} {stelle.Signal} um {stelle.ZeitText}, Startfahrstrasse \"{stelle.Fahrstrasse}\""); // 8.8.7-osm.245
+        //OnStartTrain(zug, stelle); // 8.8.7-osm.245
+      //} // 8.8.7-osm.245
+      if (StartAbSignal.NormalerStart(zugElement) is { } normal) // 8.8.7-osm.245
+        stellen.Insert(0, normal); // 8.8.7-osm.245
+      var dialog = new StartAbSignalDialog($"{zug.Gattung} {zug.Nummer}", zugElement, stellen) { Owner = this }; // 8.8.7-osm.245
+      if (dialog.ShowDialog() == true) // 8.8.7-osm.245
+      { // 8.8.7-osm.245
+        _log.Info($"Abschnitt fahren: {zug.Gattung} {zug.Nummer} " + (dialog.Anfang is { } a ? $"vor {a.Betriebsstelle} {a.Signal} um {a.ZeitText}, Startfahrstrasse \"{a.Fahrstrasse}\"" : "ab Start") // 8.8.7-osm.245
+                + (dialog.Ende is { } e2 ? $", bis {e2.Betriebsstelle} {e2.Signal} um {e2.ZeitText} ({e2.DauerText})" : ", bis zum Ende")); // 8.8.7-osm.245
+        OnStartTrain(zug, dialog.Anfang, dialog.Ende); // 8.8.7-osm.245
+      } // 8.8.7-osm.245
     }
 
-    private static List<Startstelle> ErmittleStartstellen(string fahrplanDatei, string zugDatei, string gattung, string nummer, DateTime? startzeit)
+    //private static List<Startstelle> ErmittleStartstellen(string fahrplanDatei, string zugDatei, string gattung, string nummer, DateTime? startzeit) // 8.8.7-osm.245
+    private static (XElement Zug, List<Startstelle> Stellen) ErmittleStartstellen(string fahrplanDatei, string zugDatei, string gattung, string nummer, DateTime? startzeit) // 8.8.7-osm.245
     {
       var sw = Stopwatch.StartNew();
       XDocument fahrplan = XDocument.Load(fahrplanDatei);
@@ -108,7 +122,8 @@ namespace ZusiStart
       });
       var stellen = StartAbSignal.Ermittle(zug, fahrstrassen);
       _log.Info($"Fahrt ab Signal: {gattung} {nummer}: {stellen.Count} Startstellen, {fahrstrassen.Count} Fahrstrassen aus {module.Count} Modulen ({nichtGelesen} nicht lesbar) in {sw.ElapsedMilliseconds} ms");
-      return stellen;
+      //return stellen; // 8.8.7-osm.245
+      return (zug, stellen); // 8.8.7-osm.245
     }
   }
 }

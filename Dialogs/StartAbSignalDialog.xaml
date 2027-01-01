@@ -1,29 +1,67 @@
-﻿<!-- StartAbSignalDialog.xaml - Version: 8.8.7-osm.235 (2026-12-30) - Spalte Start: steht vor dem Signal oder faehrt schon -->
+﻿<!-- StartAbSignalDialog.xaml - Version: 8.8.7-osm.245 (2027-01-01) - "Abschnitt fahren": Beginn, Fahrtdauer und Ende der Fahrt auswaehlen -->
+<!-- StartAbSignalDialog.xaml - Version: 8.8.7-osm.235 (2026-12-30) - Spalte Start: steht vor dem Signal oder faehrt schon -->
 <!-- StartAbSignalDialog.xaml - Version: 8.8.7-osm.233 (2026-12-30) - neu: Signal auswaehlen, vor dem die Fahrt beginnt -->
 <Window x:Class="ZusiStart.Dialogs.StartAbSignalDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Fahrt ab Signal" Width="860" Height="520" MinWidth="520" MinHeight="300"
+        Title="Abschnitt fahren" Width="1240" Height="600" MinWidth="700" MinHeight="360"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True">
   <DockPanel Margin="12">
     <TextBlock x:Name="Kopf" DockPanel.Dock="Top" FontWeight="Bold" FontSize="16"/>
     <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,8"
-               Text="Der Fahrplan vor dem gewählten Signal entfällt. Hält der Zug dort, steht er zu Beginn vor dem Signal. Sonst fährt er schon und kommt kurz danach am Signal vorbei. Nach einer Zwangsbremsung am besten ein bis zwei Signale früher einsteigen, weil Zugbeeinflussung und Bremse neu beginnen."/>
+               Text="Links wählst du, wo die Fahrt beginnt, rechts, wo sie endet. Mit einer Fahrtdauer schlägt ZusiStart das passende Ende vor. Beginnt die Fahrt an einem späteren Signal, entfällt der Fahrplan davor. Hält der Zug dort, steht er zu Beginn vor dem Signal. Sonst fährt er schon und kommt kurz danach am Signal vorbei. Nach einer Zwangsbremsung am besten ein bis zwei Signale früher einsteigen, weil Zugbeeinflussung und Bremse neu beginnen."/>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
       <Button x:Name="BtnStart" Content="Fahrt starten" IsDefault="True" IsEnabled="False" Click="Start_Click" Style="{DynamicResource ZusiStartGreenButtonStyle}" Margin="0,0,6,0"/>
       <Button Content="Abbrechen" IsCancel="True" Style="{DynamicResource ZusiStartRedButtonStyle}"/>
     </StackPanel>
-    <ListView x:Name="Liste" SelectionMode="Single" SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick">
-      <ListView.View>
-        <GridView>
-          <GridViewColumn Header="Zeit" Width="70" DisplayMemberBinding="{Binding ZeitText}"/>
-          <GridViewColumn Header="Betriebsstelle" Width="150" DisplayMemberBinding="{Binding Betriebsstelle}"/>
-          <GridViewColumn Header="Signal" Width="55" DisplayMemberBinding="{Binding Signal}"/>
-          <GridViewColumn Header="Start" Width="190" DisplayMemberBinding="{Binding StartText}"/> <!-- 8.8.7-osm.235 -->
-          <GridViewColumn Header="Startfahrstraße" Width="250" DisplayMemberBinding="{Binding Fahrstrasse}"/>
-          <GridViewColumn Header="Hinweis" Width="110" DisplayMemberBinding="{Binding Hinweis}"/>
-        </GridView>
-      </ListView.View>
-    </ListView>
+    <TextBlock x:Name="Ergebnis" DockPanel.Dock="Bottom" FontWeight="Bold" Margin="0,10,0,0"/> <!-- 8.8.7-osm.245 -->
+    <Grid> <!-- 8.8.7-osm.245 -->
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="2*"/>
+      </Grid.ColumnDefinitions>
+      <DockPanel Grid.Column="0">
+        <TextBlock DockPanel.Dock="Top" Text="Beginn" FontWeight="Bold" Height="28" Padding="0,5,0,0"/>
+        <ListView x:Name="Liste" SelectionMode="Single" SelectionChanged="Liste_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn Header="Zeit" Width="70" DisplayMemberBinding="{Binding ZeitText}"/>
+              <GridViewColumn Header="Betriebsstelle" Width="150" DisplayMemberBinding="{Binding Betriebsstelle}"/>
+              <GridViewColumn Header="Signal" Width="55" DisplayMemberBinding="{Binding Signal}"/>
+              <GridViewColumn Header="Start" Width="190" DisplayMemberBinding="{Binding StartText}"/> <!-- 8.8.7-osm.235 -->
+              <GridViewColumn Header="Startfahrstraße" Width="250" DisplayMemberBinding="{Binding Fahrstrasse}"/>
+              <GridViewColumn Header="Hinweis" Width="110" DisplayMemberBinding="{Binding Hinweis}"/>
+            </GridView>
+          </ListView.View>
+        </ListView>
+      </DockPanel>
+      <DockPanel Grid.Column="2">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="28">
+          <TextBlock Text="Ende" FontWeight="Bold" VerticalAlignment="Center"/>
+          <TextBlock Text="Fahrtdauer" VerticalAlignment="Center" Margin="24,0,6,0"/>
+          <ComboBox x:Name="Dauer" IsEditable="True" Width="70" VerticalAlignment="Center" TextBoxBase.TextChanged="Dauer_TextChanged">
+            <ComboBoxItem>30</ComboBoxItem>
+            <ComboBoxItem>45</ComboBoxItem>
+            <ComboBoxItem>60</ComboBoxItem>
+            <ComboBoxItem>90</ComboBoxItem>
+            <ComboBoxItem>120</ComboBoxItem>
+            <ComboBoxItem>180</ComboBoxItem>
+          </ComboBox>
+          <TextBlock Text="Minuten (leer: ganze Fahrt)" VerticalAlignment="Center" Margin="6,0,0,0"/>
+        </StackPanel>
+        <ListView x:Name="EndeListe" SelectionMode="Single" SelectionChanged="EndeListe_SelectionChanged" MouseDoubleClick="Liste_MouseDoubleClick">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn Header="Zeit" Width="70" DisplayMemberBinding="{Binding ZeitText}"/>
+              <GridViewColumn Header="Dauer" Width="60" DisplayMemberBinding="{Binding DauerText}"/>
+              <GridViewColumn Header="Betriebsstelle" Width="140" DisplayMemberBinding="{Binding Betriebsstelle}"/>
+              <GridViewColumn Header="Signal" Width="55" DisplayMemberBinding="{Binding Signal}"/>
+              <GridViewColumn Header="Ende" Width="130" DisplayMemberBinding="{Binding EndeText}"/>
+            </GridView>
+          </ListView.View>
+        </ListView>
+      </DockPanel>
+    </Grid> <!-- 8.8.7-osm.245 -->
   </DockPanel>
 </Window>

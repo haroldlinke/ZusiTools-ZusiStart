@@ -1,4 +1,5 @@
-﻿// ZugwegTests.cs - Version: 8.8.7-osm.244 (2027-01-01) - andere Zuege bei Fahrt ab Signal kuerzen
+﻿// ZugwegTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - ausgewaehlter Zug endet frueher
+// ZugwegTests.cs - Version: 8.8.7-osm.244 (2027-01-01) - andere Zuege bei Fahrt ab Signal kuerzen
 // ZugwegTests.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl aus gelesenen Zuegen und Modulen
 // ZugwegTests.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges und Auswahl der Zuege und Module
 using System.Xml.Linq;
@@ -257,6 +258,20 @@ namespace ZusiStart.Tests
       Assert.Equal(new[] { "BC", "BC", "ABCD" }, zuege.Select(Orte));
       Assert.Equal(("neu", null, "2000-01-01 10:30:00"), ((string?)zuege[0].Attribute("FahrstrName"), (string?)zuege[0].Attribute("spAnfang"), (string?)zuege[0].Element("FahrplanEintrag")!.Attribute("Ank")));
       Assert.Equal("alt", (string?)zuege[2].Attribute("FahrstrName"));
+    }
+
+    [Fact] // 8.8.7-osm.245
+    public void AusgewaehlterZugEndetFrueher()
+    {
+      var zug = new ZusiKlassenLib.Fahrplan.Zug(null, XElement.Parse("""
+        <Zug Gattung="N" Nummer="1" FahrstrName="Aufgleispunkt -&gt; A N1">
+        <FahrplanEintrag Ank="2000-01-01 10:00:00" Abf="2000-01-01 10:01:00" Betrst="A"/>
+        <FahrplanEintrag Ank="2000-01-01 11:00:00" Abf="2000-01-01 11:01:00" Betrst="B"/>
+        <FahrplanEintrag Ank="2000-01-01 12:00:00" Abf="2000-01-01 12:01:00" Betrst="C"/></Zug>
+        """));
+      var d = FahrplanauswahlLader.Uebernimm(zug, "0123", ende: new Endstelle(1, "B", "", default, true, default, false));
+      Assert.Equal((2, Uhr("11:01")), (d.Halte.Count, d.Abgleiszeit));
+      Assert.Equal(3, FahrplanauswahlLader.Uebernimm(zug, "0123").Halte.Count);
     }
   }
 }

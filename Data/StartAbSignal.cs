@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.244 (2027-01-01) - auch die anderen Zuege im temporaeren Fahrplan kuerzen
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der Zug kann auch frueher enden (Fahrtdauer begrenzen)
+// StartAbSignal.cs - Version: 8.8.7-osm.244 (2027-01-01) - auch die anderen Zuege im temporaeren Fahrplan kuerzen
 // StartAbSignal.cs - Version: 8.8.7-osm.236 (2026-12-31) - Aufgleiszeit der Startstelle fuer die Fahrplan-Optimierung
 // StartAbSignal.cs - Version: 8.8.7-osm.235 (2026-12-30) - Startstellen unterscheiden: Halt am Signal oder Durchfahrt (Start im Fahren)
 // StartAbSignal.cs - Version: 8.8.7-osm.234 (2026-12-30) - Zuege im temporaeren Fahrplan heissen <trn> statt <Zug>
@@ -28,9 +29,22 @@ namespace ZusiStart.Data
     /// <summary>Ankunft am ersten Eintrag; Durchfahrten haben keine und gleisen eine Minute vorher auf.</summary> // 8.8.7-osm.236
     public DateTime Aufgleiszeit => Halt ? Zeit : Zeit.AddMinutes(-1); // 8.8.7-osm.236
     public string ZeitText => Zeit.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-    public string StartText => Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.235
+    //public string StartText => Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.235 // 8.8.7-osm.245
+    public string StartText => ErsterEintrag == 0 ? "wie im Fahrplan" : Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.245
     public string Hinweis => ZuKurz ? "Fahrstraße kürzer als der Zug" : "";
   }
+
+  /// <summary>Ein Eintrag im Zuglauf, an dem die Fahrt frueher enden kann. Der Zug bleibt vor dem Signal stehen, weil danach nichts mehr im Fahrplan steht.</summary> // 8.8.7-osm.245
+  /// <param name="LetzterEintrag">Index des letzten Fahrplaneintrags, der erhalten bleibt</param> // 8.8.7-osm.245
+  /// <param name="Halt">planmaessiger Halt, sonst ein Signal unterwegs</param> // 8.8.7-osm.245
+  /// <param name="Dauer">ab der Abfahrt am Beginn der Fahrt</param> // 8.8.7-osm.245
+  /// <param name="Fahrplanende">Der Zug faehrt bis zum letzten Eintrag, es ist nichts zu kuerzen.</param> // 8.8.7-osm.245
+  public record Endstelle(int LetzterEintrag, string Betriebsstelle, string Signal, DateTime Zeit, bool Halt, TimeSpan Dauer, bool Fahrplanende) // 8.8.7-osm.245
+  { // 8.8.7-osm.245
+    public string ZeitText => Zeit.ToString("HH:mm:ss", CultureInfo.InvariantCulture); // 8.8.7-osm.245
+    public string DauerText => $"{Math.Round(Dauer.TotalMinutes)} min"; // 8.8.7-osm.245
+    public string EndeText => Fahrplanende ? "Ende des Fahrplans" : Halt ? "Halt laut Fahrplan" : "Signal auf der Strecke"; // 8.8.7-osm.245
+  } // 8.8.7-osm.245
 
   /// <summary>
   /// Fahrt ab einem Signal: Zusi kann nicht zurueckspringen. Stattdessen bekommt der Zug im temporaeren Fahrplan eine andere
@@ -130,6 +144,95 @@ namespace ZusiStart.Data
       return stellen;
     }
 
+    /// <summary>Der Start wie im Fahrplan, als Zeile fuer die Auswahl (ErsterEintrag = 0).</summary> // 8.8.7-osm.245
+    public static Startstelle? NormalerStart(XElement zug) // 8.8.7-osm.245
+    { // 8.8.7-osm.245
+      var erster = zug.Element("FahrplanEintrag"); // 8.8.7-osm.245
+      return erster != null && (Zeit(erster, "Abf") ?? Zeit(erster, "Ank")) is { } zeit // 8.8.7-osm.245
+        ? new Startstelle(0, Betriebsstelle(erster), string.Join("/", Signale(erster)), zeit, (string?)zug.Attribute("FahrstrName") ?? "", false, true) : null; // 8.8.7-osm.245
+    } // 8.8.7-osm.245
+
+    /// <summary>Alle Stellen, an denen die Fahrt enden kann, wenn sie mit diesem Eintrag beginnt; zuletzt das Ende des Fahrplans.</summary> // 8.8.7-osm.245
+    public static List<Endstelle> ErmittleEnden(XElement zug, int ersterEintrag = 0) // 8.8.7-osm.245
+    { // 8.8.7-osm.245
+      var eintraege = zug.Elements("FahrplanEintrag").ToList(); // 8.8.7-osm.245
+      var enden = new List<Endstelle>(); // 8.8.7-osm.245
+      int start = eintraege.FindIndex(ersterEintrag, e => Signale(e).Count > 0); // bis hierher gehoert alles zum Startbahnhof // 8.8.7-osm.245
+      if (start < 0 || (Zeit(eintraege[ersterEintrag], "Abf") ?? Zeit(eintraege[start], "Abf") ?? Zeit(eintraege[ersterEintrag], "Ank")) is not { } abfahrt) // 8.8.7-osm.245
+        return enden; // 8.8.7-osm.245
+      int letzter = eintraege.Count - 1; // 8.8.7-osm.245
+      for (int i = start + 1; i < letzter; i++) // 8.8.7-osm.245
+      { // 8.8.7-osm.245
+        var eintrag = eintraege[i]; // 8.8.7-osm.245
+        string betrst = Betriebsstelle(eintrag); // 8.8.7-osm.245
+        DateTime? ank = Zeit(eintrag, "Ank"); // 8.8.7-osm.245
+        // Nach dem Wenden steht derselbe Halt noch einmal im Fahrplan // 8.8.7-osm.245
+        if (ank != null && Betriebsstelle(eintraege[i - 1]) == betrst && Zeit(eintraege[i - 1], "Ank") == ank) // 8.8.7-osm.245
+          continue; // 8.8.7-osm.245
+        // Das Signal zum Halt am Bahnsteig steht oft erst im naechsten Eintrag und gehoert dann dazu // 8.8.7-osm.245
+        int mitSignal = i; // 8.8.7-osm.245
+        while (ank != null && Signale(eintraege[mitSignal]).Count == 0 && !AendertZugverband(eintraege[mitSignal]) // 8.8.7-osm.245
+               && mitSignal < letzter && Betriebsstelle(eintraege[mitSignal + 1]) == betrst) // 8.8.7-osm.245
+          mitSignal++; // 8.8.7-osm.245
+        if (mitSignal == letzter) // 8.8.7-osm.245
+          break; // der letzte Halt gehoert zum Ende des Fahrplans // 8.8.7-osm.245
+        if (Signale(eintraege[mitSignal]).Count == 0 || (ank ?? Zeit(eintrag, "Abf")) is not { } zeit) // 8.8.7-osm.245
+          continue; // 8.8.7-osm.245
+        enden.Add(new Endstelle(mitSignal, betrst, string.Join("/", Signale(eintraege[mitSignal])), zeit, ank != null, zeit - abfahrt, false)); // 8.8.7-osm.245
+        i = mitSignal; // 8.8.7-osm.245
+      } // 8.8.7-osm.245
+      if (letzter > start && (Zeit(eintraege[letzter], "Ank") ?? Zeit(eintraege[letzter], "Abf")) is { } ende) // 8.8.7-osm.245
+        enden.Add(new Endstelle(letzter, Betriebsstelle(eintraege[letzter]), string.Join("/", Signale(eintraege[letzter])), ende, true, ende - abfahrt, true)); // 8.8.7-osm.245
+      return enden; // 8.8.7-osm.245
+    } // 8.8.7-osm.245
+
+    /// <summary> // 8.8.7-osm.245
+    /// Ende fuer eine gewuenschte Fahrtdauer: der Halt, der ihr am naechsten liegt. Weicht er um mehr als ein Viertel ab, das naechstliegende Signal. // 8.8.7-osm.245
+    /// </summary> // 8.8.7-osm.245
+    public static Endstelle? SchlageEndeVor(IReadOnlyCollection<Endstelle> enden, int minuten) // 8.8.7-osm.245
+    { // 8.8.7-osm.245
+      if (enden.Count == 0 || enden.Last().Dauer.TotalMinutes <= minuten) // 8.8.7-osm.245
+        return enden.LastOrDefault(); // 8.8.7-osm.245
+      double Abweichung(Endstelle e) => Math.Abs(e.Dauer.TotalMinutes - minuten); // 8.8.7-osm.245
+      var halt = enden.Where(e => e.Halt).MinBy(Abweichung); // 8.8.7-osm.245
+      return halt != null && Abweichung(halt) <= minuten / 4.0 ? halt : enden.MinBy(Abweichung); // 8.8.7-osm.245
+    } // 8.8.7-osm.245
+
+    /// <summary>Kuerzt den Zug vorn und hinten. false = Zug passt nicht, er bleibt dann unveraendert.</summary> // 8.8.7-osm.245
+    public static bool Kuerze(XElement zug, Startstelle? stelle, Endstelle? ende) // 8.8.7-osm.245
+    { // 8.8.7-osm.245
+      var eintraege = zug.Elements("FahrplanEintrag").ToList(); // 8.8.7-osm.245
+      if (ende != null) // 8.8.7-osm.245
+      { // 8.8.7-osm.245
+        if (ende.LetzterEintrag >= eintraege.Count || ende.LetzterEintrag <= (stelle?.ErsterEintrag ?? 0)) // 8.8.7-osm.245
+          return false; // 8.8.7-osm.245
+        var e = eintraege[ende.LetzterEintrag]; // 8.8.7-osm.245
+        if (Betriebsstelle(e) != ende.Betriebsstelle || string.Join("/", Signale(e)) != ende.Signal) // 8.8.7-osm.245
+          return false; // 8.8.7-osm.245
+      } // 8.8.7-osm.245
+      if (stelle != null ? !Kuerze(zug, stelle) : ende == null) // 8.8.7-osm.245
+        return false; // 8.8.7-osm.245
+      if (ende == null) // 8.8.7-osm.245
+        return true; // 8.8.7-osm.245
+      Entferne(eintraege.Skip(ende.LetzterEintrag + 1)); // 8.8.7-osm.245
+      var letzter = eintraege[ende.LetzterEintrag]; // 8.8.7-osm.245
+      // Wie in den mitgelieferten Fahrplaenen hat der letzte Eintrag Ankunft und Abfahrt; gewendet oder gekuppelt wird dort nicht mehr // 8.8.7-osm.245
+      if (letzter.Attribute("Ank") == null) // 8.8.7-osm.245
+        letzter.SetAttributeValue("Ank", (string?)letzter.Attribute("Abf")); // 8.8.7-osm.245
+      letzter.Attributes().Where(a => a.Name.LocalName.StartsWith("FzgVerband", StringComparison.Ordinal)).Remove(); // 8.8.7-osm.245
+      return true; // 8.8.7-osm.245
+    } // 8.8.7-osm.245
+
+    private static void Entferne(IEnumerable<XElement> eintraege) // 8.8.7-osm.245
+    { // 8.8.7-osm.245
+      foreach (var e in eintraege) // 8.8.7-osm.245
+      { // 8.8.7-osm.245
+        if (e.NextNode is XText leer && string.IsNullOrWhiteSpace(leer.Value)) // 8.8.7-osm.245
+          leer.Remove(); // 8.8.7-osm.245
+        e.Remove(); // 8.8.7-osm.245
+      } // 8.8.7-osm.245
+    } // 8.8.7-osm.245
+
     /// <summary>Kuerzt den Zug, sodass er vor dem Signal der Startstelle steht. false = Zug passt nicht zur Startstelle.</summary>
     //public static bool Kuerze(XElement zug, Startstelle stelle) // 8.8.7-osm.244
     /// <param name="aufgleiszeit">ersetzt die Ankunft am ersten Eintrag</param> // 8.8.7-osm.244
@@ -164,20 +267,23 @@ namespace ZusiStart.Data
     }
 
     /// <summary>Kuerzt den Zug in den Dateien des temporaeren Fahrplans. Ausnahme, wenn er in keiner davon gefunden wurde.</summary>
-    public static void KuerzeDateien(IEnumerable<string> dateien, string? gattung, string? nummer, Startstelle stelle)
+    //public static void KuerzeDateien(IEnumerable<string> dateien, string? gattung, string? nummer, Startstelle stelle) // 8.8.7-osm.245
+    public static void KuerzeDateien(IEnumerable<string> dateien, string? gattung, string? nummer, Startstelle? stelle, Endstelle? ende = null) // 8.8.7-osm.245
     {
       bool gefunden = false;
       foreach (string datei in dateien.Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists))
       {
         var dokument = XDocument.Load(datei, LoadOptions.PreserveWhitespace);
-        XElement? zug = Zuege(dokument, gattung, nummer).FirstOrDefault(z => Kuerze(z, stelle));
+        //XElement? zug = Zuege(dokument, gattung, nummer).FirstOrDefault(z => Kuerze(z, stelle)); // 8.8.7-osm.245
+        XElement? zug = Zuege(dokument, gattung, nummer).FirstOrDefault(z => Kuerze(z, stelle, ende)); // 8.8.7-osm.245
         if (zug == null)
           continue;
         gefunden = true;
         // Faehrt der Zug allein, muss Zusi nicht erst ab der alten Startzeit vorspulen
         XElement? fahrplan = dokument.Root?.Element("Fahrplan");
         //if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements("Zug").Count() == 1 // 8.8.7-osm.234
-        if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements().Count(IstZug) == 1 // 8.8.7-osm.234
+        //if (fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements().Count(IstZug) == 1 // 8.8.7-osm.234 // 8.8.7-osm.245
+        if (stelle != null && fahrplan?.Attribute("AnfangsZeit") != null && fahrplan.Elements().Count(IstZug) == 1 // 8.8.7-osm.245
             && Zeit(zug.Element("FahrplanEintrag")!, "Ank") is DateTime start)
           fahrplan.SetAttributeValue("AnfangsZeit", start.ToString(Zeitformat, CultureInfo.InvariantCulture));
         //using var writer = XmlWriter.Create(datei, new XmlWriterSettings { Encoding = new UTF8Encoding(true), Indent = false, NewLineHandling = NewLineHandling.None }); // 8.8.7-osm.244

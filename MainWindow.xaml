@@ -1,4 +1,5 @@
-﻿<!-- MainWindow.xaml - Version: 8.8.7-osm.235 (2026-12-30) - Hinweistext zu "Fahrt ab Signal ..." -->
+﻿<!-- MainWindow.xaml - Version: 8.8.7-osm.245 (2027-01-01) - Hinweistext zu "Abschnitt fahren ..." -->
+<!-- MainWindow.xaml - Version: 8.8.7-osm.235 (2026-12-30) - Hinweistext zu "Fahrt ab Signal ..." -->
 <!-- MainWindow.xaml - Version: 8.8.7-osm.233 (2026-12-30) - Schaltflaeche "Fahrt ab Signal ..." neben dem Zugstart -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.131 (2026-12-15) - Menue Ansicht: nur noch ein Layout (Speichern unter, Laden von, Standardlayout, Alle Fenster) -->
 <!-- MainWindow.xaml - Version: 8.8.6-osm.119 (2026-12-09) - Fensterhintergrund feste Farbe statt Bild; alter Wert am Window: Background="{DynamicResource bkgnd0}" -->
@@ -1623,7 +1624,7 @@ Map data from
 
         <!-- 8.8.7-osm.233: Fahrt ab einem Signal im Zuglauf -->
         <Button x:Name="BtnStartAbSignal" VerticalAlignment="Center" Command="{x:Static local:MainWindow.StartAbSignalCommand}" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Margin="12,0,0,0" Style="{DynamicResource ZusiStartButtonStyle}"
-                ToolTip="Startet den ausgewählten Zug erst an einem späteren Signal seines Zuglaufs, z. B. um einen Abschnitt zu wiederholen."/>
+                ToolTip="Fährt nur einen Teil des Zuglaufs: ab einem späteren Signal, mit begrenzter Fahrtdauer oder beides."/> <!-- 8.8.7-osm.245 -->
         <!-- Start-Train -->
         <Button x:Name="BtnStartTrain" Command="{x:Static local:MainWindow.StartTrainCommand}" Height="34" Content="{Binding Command.Text, RelativeSource={RelativeSource Self}}" Style="{DynamicResource ZusiStartButtonStyle}" Margin="12,0,0,0"/>
       </StackPanel>

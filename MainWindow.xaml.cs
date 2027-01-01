@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.241 (2027-01-01) - Zugdateien nur noch fuer den Start ueber die Befehlszeile
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Zug im temporaeren Fahrplan auch hinten kuerzen
+// MainWindow.xaml.cs - Version: 8.8.7-osm.241 (2027-01-01) - Zugdateien nur noch fuer den Start ueber die Befehlszeile
 // MainWindow.xaml.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug wird schon vor der Fahrplan-Optimierung gekuerzt
 // MainWindow.xaml.cs - Version: 8.8.7-osm.233 (2026-12-30) - Fahrt ab Signal: Zug im temporaeren Fahrplan gekuerzt starten
 // MainWindow.xaml.cs - Version: 8.8.7-osm.231 (2026-12-30) - Zusi-Datenbank verschluesselt laden, Zugstart nur von deren Seiten (Fund 30)
@@ -2368,7 +2369,9 @@ namespace ZusiStart
     //---------------------------------------------------------------------
     //public void OnStartTrain(Zug zug) // 8.8.7-osm.233
     // startstelle: Fahrt erst ab diesem Signal beginnen, null = ganzer Zuglauf
-    public void OnStartTrain(Zug zug, Startstelle? startstelle = null) // 8.8.7-osm.233
+    //public void OnStartTrain(Zug zug, Startstelle? startstelle = null) // 8.8.7-osm.233 // 8.8.7-osm.245
+    // ende: Fahrt schon dort beenden, null = bis zum Ende des Fahrplans // 8.8.7-osm.245
+    public void OnStartTrain(Zug zug, Startstelle? startstelle = null, Endstelle? ende = null) // 8.8.7-osm.245
     {
       //_log.Debug($"Starting train: {zug.Gattung} {zug.Nummer} - checking timetable and starting options"); // 8.8.7-osm.218
       if (zug == null && !DataManager.Instance.options.RemoteZusi) // entfernter Zusi: Start ohne Zugauswahl moeglich // 8.8.7-osm.218
@@ -2502,7 +2505,8 @@ namespace ZusiStart
           ZusiDocumentBase? doc = timeTable?.GetDocument();
 
           //if (Properties.Settings.Default.OptimiseSchedule == 0) // 8.8.7-osm.233
-          if (Properties.Settings.Default.OptimiseSchedule == 0 || startstelle != null) // gekuerzt wird nur der temporaere Fahrplan // 8.8.7-osm.233
+          //if (Properties.Settings.Default.OptimiseSchedule == 0 || startstelle != null) // gekuerzt wird nur der temporaere Fahrplan // 8.8.7-osm.233 // 8.8.7-osm.245
+          if (Properties.Settings.Default.OptimiseSchedule == 0 || startstelle != null || ende != null) // gekuerzt wird nur der temporaere Fahrplan // 8.8.7-osm.245
           {
 
             //System.Windows.Application.Current.Dispatcher.Invoke(() =>
@@ -2523,7 +2527,8 @@ namespace ZusiStart
             //  StartAbSignal.KuerzeDateien(new[] { tmpTimeTableFileName, tempzugfilename }, zug.Gattung, zug.Nummer, startstelle); // 8.8.7-osm.233 // 8.8.7-osm.236
             //} // 8.8.7-osm.233 // 8.8.7-osm.236
             //tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.236 // 8.8.7-osm.241
-            tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle, einzeldateien: TCPserver != true); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.241
+            //tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle, einzeldateien: TCPserver != true); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.241 // 8.8.7-osm.245
+            tempzugfilename = DataManager.Instance.BuildTempTimeTable(zug, timeTable, out tmpTimeTableFileName, startstelle, einzeldateien: TCPserver != true, ende: ende); // kuerzt den Zug vor der Optimierung // 8.8.7-osm.245
 
             if (!string.IsNullOrEmpty(tempzugfilename))
             {
