@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.246 (2027-01-01) - Speichern auch fuer den Buchfahrplan
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.251 (2027-01-01) - Startfahrstrasse nicht mehr ueber das Gegengleis
+// StartAbSignal.cs - Version: 8.8.7-osm.246 (2027-01-01) - Speichern auch fuer den Buchfahrplan
 // StartAbSignal.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der Zug kann auch frueher enden (Fahrtdauer begrenzen)
 // StartAbSignal.cs - Version: 8.8.7-osm.244 (2027-01-01) - auch die anderen Zuege im temporaeren Fahrplan kuerzen
 // StartAbSignal.cs - Version: 8.8.7-osm.236 (2026-12-31) - Aufgleiszeit der Startstelle fuer die Fahrplan-Optimierung
@@ -132,6 +133,7 @@ namespace ZusiStart.Data
             var beste = nachZiel[Schluessel(ziel)]
               .OrderBy(f => ZuKurz(f, zuglaenge))
               .ThenBy(f => Rang(f.Name, vorherige, vorgegeben))
+              .ThenBy(f => !f.Name.EndsWith(Pfeil + ziel, StringComparison.Ordinal)) // "Kassel Hbf A (Kbd)" ist ein anderes Signal als "Kassel Hbf A" // 8.8.7-osm.251
               .ThenBy(f => f.Name, StringComparer.Ordinal)
               .FirstOrDefault();
             if (beste != null)
@@ -343,8 +345,11 @@ namespace ZusiStart.Data
     private static string Start(string name) => Schluessel(name.Substring(0, name.IndexOf(Pfeil, StringComparison.Ordinal)));
     private static string Ziel(string name) => Schluessel(name.Substring(name.LastIndexOf(Pfeil, StringComparison.Ordinal) + Pfeil.Length));
 
-    // "Geilenkirchen N2 (Bahnsteigkreuzung)" -> "Geilenkirchen N2", "Abzw Richterich H\" -> "Abzw Richterich H"
-    private static string Schluessel(string name) => Regex.Replace(name, @"\s*\([^()]*\)\s*$", "").TrimEnd('\\', ' ');
+    //// "Geilenkirchen N2 (Bahnsteigkreuzung)" -> "Geilenkirchen N2", "Abzw Richterich H\" -> "Abzw Richterich H" // 8.8.7-osm.251
+    //private static string Schluessel(string name) => Regex.Replace(name, @"\s*\([^()]*\)\s*$", "").TrimEnd('\\', ' '); // 8.8.7-osm.251
+    // "Geilenkirchen N2 (Bahnsteigkreuzung)" -> "Geilenkirchen N2". Der Backslash bleibt: "Liebenau A\" ist ein anderes Signal als // 8.8.7-osm.251
+    // "Liebenau A", es steht am Gegengleis; im Fahrplan stehen nur Signale ohne Backslash // 8.8.7-osm.251
+    private static string Schluessel(string name) => Regex.Replace(name, @"\s*\([^()]*\)\s*$", "").Trim(); // 8.8.7-osm.251
 
     private static bool AendertZugverband(XElement eintrag) => ((string?)eintrag.Attribute("FzgVerbandAktion") ?? "0") != "0";
     private static string Betriebsstelle(XElement eintrag) => (string?)eintrag.Attribute("Betrst") ?? "";

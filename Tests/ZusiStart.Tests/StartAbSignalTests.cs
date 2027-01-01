@@ -1,4 +1,5 @@
-﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Ende der Fahrt
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.251 (2027-01-01) - Signale am Gegengleis
+// StartAbSignalTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Ende der Fahrt
 // StartAbSignalTests.cs - Version: 8.8.7-osm.243 (2027-01-01) - Test fuer ZugKuerzen auskommentiert
 // StartAbSignalTests.cs - Version: 8.8.7-osm.236 (2026-12-31) - geladener Zug wird wie die Zugdatei gekuerzt
 // StartAbSignalTests.cs - Version: 8.8.7-osm.235 (2026-12-30) - Halt oder Durchfahrt an der Startstelle
@@ -50,6 +51,17 @@ namespace ZusiStart.Tests
         "5 Herzogenrath N1 04:28:40 Aufgleispunkt -> Herzogenrath N1",
         "5 Herzogenrath N3 04:28:40 Aufgleispunkt -> Herzogenrath N3",     // Aufgleispunkt vor Hauptsignal
       }, Stellen(XElement.Parse(Zug)).Select(s => $"{s.ErsterEintrag} {s.Betriebsstelle} {s.Signal} {s.ZeitText} {s.Fahrstrasse}"));
+    }
+
+    [Theory] // 8.8.7-osm.251
+    [InlineData("Abzw Richterich K -> Kohlscheid A\\")] // Signal am Gegengleis
+    [InlineData("Abzw Richterich K -> Kohlscheid A\\ (1)")]
+    [InlineData("Aachen Hbf N3 -> Kohlscheid A (Kbd)")] // anderes Signal, dessen Name mit einer Klammer endet
+    public void StartNichtAmFalschenSignal(string falsch) // 8.8.7-osm.251
+    {
+      var fahrstrassen = Fahrstrassen.Where(f => f.Name != "Abzw Richterich K -> Kohlscheid A")
+        .Append(new(falsch, 1500)).Append(new("Sbk 21 Sbk 21 -> Kohlscheid A", 1500));
+      Assert.Equal("Sbk 21 Sbk 21 -> Kohlscheid A", StartAbSignal.Ermittle(XElement.Parse(Zug), fahrstrassen).Single(s => s.Signal == "A").Fahrstrasse);
     }
 
     [Fact]
