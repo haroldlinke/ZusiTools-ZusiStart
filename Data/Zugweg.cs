@@ -1,4 +1,5 @@
-﻿// Zugweg.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges ueber die Fahrstrassen und Auswahl der Zuege und Module, ohne ZusiCLIProject
+﻿// Zugweg.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal koennen auch die anderen Zuege vorn und hinten gekuerzt werden
+// Zugweg.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges ueber die Fahrstrassen und Auswahl der Zuege und Module, ohne ZusiCLIProject
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +23,9 @@ namespace ZusiStart.Data
   public record Zughalt(DateTime? Ank, DateTime? Abf, string Betriebsstelle, IReadOnlyList<string> Signale, bool Verbandsaktion);
 
   /// <param name="LodErlaubt">Der LOD des Zuges ist in den Optionen eingeschaltet.</param>
-  public record Zugdaten(string Name, string Startfahrstrasse, IReadOnlyList<Zughalt> Halte, bool LodErlaubt = true)
+  //public record Zugdaten(string Name, string Startfahrstrasse, IReadOnlyList<Zughalt> Halte, bool LodErlaubt = true) // 8.8.7-osm.244
+  /// <param name="Laenge">in m, 0 = unbekannt</param> // 8.8.7-osm.244
+  public record Zugdaten(string Name, string Startfahrstrasse, IReadOnlyList<Zughalt> Halte, bool LodErlaubt = true, double Laenge = 0) // 8.8.7-osm.244
   {
     public DateTime? Aufgleiszeit => Halte.Select(h => h.Ank).FirstOrDefault(z => z != null) ?? Halte.Select(h => h.Abf).FirstOrDefault(z => z != null);
     /// <summary>Letzte Abfahrt wie in BuildTempTimeTable2, sonst letzte Ankunft.</summary>
@@ -31,6 +34,12 @@ namespace ZusiStart.Data
 
   /// <summary>Eine Fahrstrasse im Weg; Halt ist gesetzt, wenn ihr Zielsignal in diesem Fahrplaneintrag steht.</summary>
   public record Wegabschnitt(Zugfahrstrasse Fahrstrasse, Zughalt? Halt);
+
+  /// <summary>Teil des Laufwegs, den ein anderer Zug im temporaeren Fahrplan behaelt.</summary> // 8.8.7-osm.244
+  /// <param name="Anfang">null: Der Zug beginnt wie im Fahrplan.</param> // 8.8.7-osm.244
+  /// <param name="Aufgleiszeit">gilt nur mit Anfang</param> // 8.8.7-osm.244
+  /// <param name="LetzterEintrag">Index im ungekuerzten Fahrplan; null: Der Zug faehrt bis zum Ende.</param> // 8.8.7-osm.244
+  public record Zugkuerzung(Startstelle? Anfang, DateTime? Aufgleiszeit, int? LetzterEintrag); // 8.8.7-osm.244
 
   /// <param name="Fehler">leer, wenn der Weg vollstaendig ist</param>
   public record Zugweg(List<Wegabschnitt> Abschnitte, string Fehler);
@@ -46,6 +55,7 @@ namespace ZusiStart.Data
     private readonly Dictionary<string, Zugfahrstrasse> _nachName = new();
     private readonly ILookup<Streckenpunkt, Zugfahrstrasse> _abStart;
     private readonly ILookup<(string, string), Zugfahrstrasse> _nachZielsignal;
+    private readonly ILookup<Streckenpunkt, Zugfahrstrasse> _nachZiel; // 8.8.7-osm.244
 
     private record Knoten(Zugfahrstrasse Fahrstrasse, Zughalt? Halt, Knoten? Vorher);
 
@@ -57,12 +67,21 @@ namespace ZusiStart.Data
       foreach (var f in alle)
         _nachName.TryAdd(f.Name, f);
       _abStart = alle.ToLookup(f => f.Start);
+      _nachZiel = alle.ToLookup(f => f.Ziel); // 8.8.7-osm.244
       _nachZielsignal = alle.Where(f => Zielsignal(f) != null).ToLookup(f => Zielsignal(f)!.Value);
     }
 
     public IReadOnlyList<string> Nachbarn(string modul) => _module.TryGetValue(modul, out var m) ? m.Nachbarn : Array.Empty<string>();
 
-    private (string, string)? Zielsignal(Zugfahrstrasse f)
+    /// <summary> // 8.8.7-osm.244
+    /// Fahrstrasse, ueber die ein Zug vor dem Ziel von f aufgleisen kann: moeglichst ab Aufgleispunkt, sonst f selbst. // 8.8.7-osm.244
+    /// null, wenn er dort zu lang ist oder Zusi unter dem Namen eine andere Fahrstrasse faende. // 8.8.7-osm.244
+    /// </summary> // 8.8.7-osm.244
+    public Zugfahrstrasse? Startfahrstrasse(Zugfahrstrasse f, double zuglaenge) // 8.8.7-osm.244
+      => _nachZiel[f.Ziel].Where(x => x.Name.StartsWith("Aufgleispunkt", StringComparison.Ordinal)).OrderByDescending(x => x.Laenge).Append(f) // 8.8.7-osm.244
+           .FirstOrDefault(x => x.Laenge >= zuglaenge && ReferenceEquals(_nachName[x.Name], x)); // 8.8.7-osm.244
+
+    public (string Betriebsstelle, string Signal)? Zielsignal(Zugfahrstrasse f) // 8.8.7-osm.244
       => _module.TryGetValue(f.Ziel.Modul, out var m) && m.Signale.TryGetValue(f.Ziel.Nr, out var s) ? s : null;
 
     /// <summary>
@@ -153,16 +172,25 @@ namespace ZusiStart.Data
   /// <summary>Ergebnis der Auswahl. AlleModule: Der Weg eines Zuges ist unbekannt, deshalb darf kein Modul entfallen.</summary>
   public record Fahrplanauswahl(HashSet<Zugdaten> Zuege, HashSet<string> Module, bool AlleModule, List<string> Hinweise)
   {
+    // So lange faehrt ein gekuerzter Zug mindestens noch nach dem Ende der eigenen Fahrt, auch wenn diese Verspaetung hat // 8.8.7-osm.244
+    private const int ReserveMinuten = 10; // 8.8.7-osm.244
+
+    /// <summary>Gekuerzte andere Zuege (nur mit andereKuerzen).</summary> // 8.8.7-osm.244
+    public Dictionary<Zugdaten, Zugkuerzung> Kuerzungen { get; init; } = new(ReferenceEqualityComparer.Instance); // 8.8.7-osm.244
+
     /// <summary>
     /// Waehlt die Zuege aus, die im Zeitfenster des ausgewaehlten Zuges mindestens eines seiner Module befahren, und die Module,
-    /// die dafuer noetig sind (ausgewaehlter Zug mit Nachbarmodulen, andere Zuege mit ihrem ganzen Laufweg).
+    /// die dafuer noetig sind (ausgewaehlter Zug mit Nachbarmodulen, andere Zuege mit ihrem ganzen Laufweg,
+    /// mit andereKuerzen nur mit dem Teil im Zeitfenster). // 8.8.7-osm.244
     /// </summary>
-    public static Fahrplanauswahl Berechne(Fahrstrassennetz netz, Zugdaten ausgewaehlt, IEnumerable<Zugdaten> zuege, int vorlaufMinuten, int nachlaufMinuten)
+    //public static Fahrplanauswahl Berechne(Fahrstrassennetz netz, Zugdaten ausgewaehlt, IEnumerable<Zugdaten> zuege, int vorlaufMinuten, int nachlaufMinuten) // 8.8.7-osm.244
+    public static Fahrplanauswahl Berechne(Fahrstrassennetz netz, Zugdaten ausgewaehlt, IEnumerable<Zugdaten> zuege, int vorlaufMinuten, int nachlaufMinuten, bool andereKuerzen = false) // 8.8.7-osm.244
     {
       DateTime? von = ausgewaehlt.Aufgleiszeit?.AddMinutes(-vorlaufMinuten);
       DateTime? bis = ausgewaehlt.Abgleiszeit?.AddMinutes(nachlaufMinuten);
       var hinweise = new List<string>();
       var bleiben = new HashSet<Zugdaten>(ReferenceEqualityComparer.Instance) { ausgewaehlt };
+      var kuerzungen = new Dictionary<Zugdaten, Zugkuerzung>(ReferenceEqualityComparer.Instance); // 8.8.7-osm.244
 
       var weg = netz.SucheWeg(ausgewaehlt);
       bool alleModule = weg.Fehler.Length > 0;
@@ -187,12 +215,72 @@ namespace ZusiStart.Data
           }
           else if (!ImZeitfenster(netz, weg, von, bis, mitNachbarn: false).Overlaps(eigene))
             continue;
+          else if (andereKuerzen && von != null && bis != null && Kuerze(netz, zug, weg, von.Value, bis.Value.AddMinutes(ReserveMinuten)) is { } gekuerzt) // 8.8.7-osm.244
+          { // 8.8.7-osm.244
+            kuerzungen[zug] = gekuerzt.Kuerzung; // 8.8.7-osm.244
+            module.UnionWith(gekuerzt.Abschnitte.SelectMany(a => a.Fahrstrasse.Module)); // 8.8.7-osm.244
+            bleiben.Add(zug); // 8.8.7-osm.244
+            continue; // 8.8.7-osm.244
+          } // 8.8.7-osm.244
           module.UnionWith(weg.Abschnitte.SelectMany(a => a.Fahrstrasse.Module));
         }
         bleiben.Add(zug);
       }
-      return new Fahrplanauswahl(bleiben, module, alleModule, hinweise);
+      //return new Fahrplanauswahl(bleiben, module, alleModule, hinweise); // 8.8.7-osm.244
+      return new Fahrplanauswahl(bleiben, module, alleModule, hinweise) { Kuerzungen = kuerzungen }; // 8.8.7-osm.244
     }
+
+    /// <summary> // 8.8.7-osm.244
+    /// Der Zug beginnt am letzten Signal, an dem er vor dem Zeitfenster steht oder vorbeikommt, und endet am ersten danach. // 8.8.7-osm.244
+    /// Nach dem Wenden passt der Zugverband vom Start nicht mehr, dann bleibt der Anfang wie im Fahrplan. null: nichts zu kuerzen. // 8.8.7-osm.244
+    /// </summary> // 8.8.7-osm.244
+    private static (Zugkuerzung Kuerzung, IEnumerable<Wegabschnitt> Abschnitte)? Kuerze(Fahrstrassennetz netz, Zugdaten zug, Zugweg weg, DateTime von, DateTime bis) // 8.8.7-osm.244
+    { // 8.8.7-osm.244
+      int Abschnitt(Zughalt halt) => weg.Abschnitte.FindIndex(a => ReferenceEquals(a.Halt, halt)); // 8.8.7-osm.244
+      var halte = zug.Halte; // 8.8.7-osm.244
+      Startstelle? anfang = null; // 8.8.7-osm.244
+      DateTime? aufgleiszeit = null; // 8.8.7-osm.244
+      int erster = 0, ersterAbschnitt = 0; // 8.8.7-osm.244
+      Zugfahrstrasse? start = null; // 8.8.7-osm.244
+      for (int i = 1; i < halte.Count && !halte[i - 1].Verbandsaktion; i++) // 8.8.7-osm.244
+      { // 8.8.7-osm.244
+        if (halte[i].Signale.Count == 0) // 8.8.7-osm.244
+          continue; // 8.8.7-osm.244
+        // Der Halt am Bahnsteig steht oft als eigener Eintrag ohne Signal davor und gehoert dann dazu // 8.8.7-osm.244
+        int e = i; // 8.8.7-osm.244
+        while (e > 0 && halte[e - 1].Betriebsstelle == halte[i].Betriebsstelle && halte[e - 1].Signale.Count == 0) // 8.8.7-osm.244
+          e--; // 8.8.7-osm.244
+        var (ank, abf) = (halte[e].Ank, halte[e].Abf); // 8.8.7-osm.244
+        if (e == 0 || (ank ?? abf) is not { } zeit) // 8.8.7-osm.244
+          continue; // 8.8.7-osm.244
+        DateTime auf = ank ?? zeit.AddMinutes(-1); // wie Startstelle.Aufgleiszeit // 8.8.7-osm.244
+        if (auf > von) // 8.8.7-osm.244
+          break; // 8.8.7-osm.244
+        int a = Abschnitt(halte[i]); // 8.8.7-osm.244
+        if (a < 0 || netz.Startfahrstrasse(weg.Abschnitte[a].Fahrstrasse, zug.Laenge) is not { } f || netz.Zielsignal(f) is not { } signal) // 8.8.7-osm.244
+          continue; // 8.8.7-osm.244
+        anfang = new Startstelle(e, halte[e].Betriebsstelle, signal.Signal, zeit, f.Name, false, ank != null); // 8.8.7-osm.244
+        aufgleiszeit = ank != null && abf >= von ? von : auf; // steht er zu Beginn des Zeitfensters noch, genuegt es, wenn er dann aufgleist // 8.8.7-osm.244
+        (erster, ersterAbschnitt, start) = (e, a, f); // 8.8.7-osm.244
+      } // 8.8.7-osm.244
+
+      int? letzter = null; // 8.8.7-osm.244
+      int letzterAbschnitt = weg.Abschnitte.Count - 1; // 8.8.7-osm.244
+      for (int i = erster + 1; i < halte.Count - 1; i++) // 8.8.7-osm.244
+      { // 8.8.7-osm.244
+        if (halte[i].Signale.Count == 0 || halte[i].Verbandsaktion || !((halte[i].Ank ?? halte[i].Abf) > bis) || Abschnitt(halte[i]) is var a && a <= ersterAbschnitt) // 8.8.7-osm.244
+          continue; // 8.8.7-osm.244
+        (letzter, letzterAbschnitt) = (i, a); // 8.8.7-osm.244
+        break; // 8.8.7-osm.244
+      } // 8.8.7-osm.244
+
+      if (anfang == null && letzter == null) // 8.8.7-osm.244
+        return null; // 8.8.7-osm.244
+      var abschnitte = weg.Abschnitte.Skip(ersterAbschnitt).Take(letzterAbschnitt - ersterAbschnitt + 1); // 8.8.7-osm.244
+      if (start != null) // 8.8.7-osm.244
+        abschnitte = abschnitte.Skip(1).Prepend(new Wegabschnitt(start, null)); // 8.8.7-osm.244
+      return (new Zugkuerzung(anfang, aufgleiszeit, letzter), abschnitte); // 8.8.7-osm.244
+    } // 8.8.7-osm.244
 
     // Regeln wie getusedmodules (BuildTempTimeTable2), sonst bleiben mehr oder weniger Zuege uebrig:
     // - Abschnitte ohne Zeitangabe zaehlen mit ihrem Startmodul, wenn der letzte mit Zeitangabe im Zeitfenster lag.

@@ -1,4 +1,5 @@
-﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl der Zuege und Module fuer BuildTempTimeTable
+﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal auf Wunsch auch die anderen Zuege kuerzen
+// FahrplanauswahlLader.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl der Zuege und Module fuer BuildTempTimeTable
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Streckenmodule und Zuege fuer die Auswahl in Zugweg.cs mit ZusiKlassenLib lesen
 using System;
 using System.Collections.Concurrent;
@@ -90,6 +91,20 @@ namespace ZusiStart.Data
       return new Fahrstrassennetz(gelesen.Where(m => m != null)!); // Reihenfolge wie im Fahrplan, nicht wie gelesen
     }
 
+    /// <summary>Zuglaenge in m. Viele Fahrplaene nennen sie nicht, dann grosszuegig geschaetzt, damit der Zug in seine Startfahrstrasse passt.</summary> // 8.8.7-osm.244
+    private static double Zuglaenge(Zug zug) // 8.8.7-osm.244
+    { // 8.8.7-osm.244
+      static int Anzahl(FahrzeugVarianten? v) // 8.8.7-osm.244
+      { // 8.8.7-osm.244
+        if (v == null) // 8.8.7-osm.244
+          return 0; // 8.8.7-osm.244
+        var gruppen = v.FahrzeugGruppen.Select(Anzahl).ToList(); // 8.8.7-osm.244
+        return v.PerZufallUebernehmen ? Math.Max(gruppen.DefaultIfEmpty(0).Max(), Math.Min(1, v.Fahrzeuge.Count)) : gruppen.Sum() + v.Fahrzeuge.Count; // 8.8.7-osm.244
+      } // 8.8.7-osm.244
+      const double MeterJeFahrzeug = 27; // 8.8.7-osm.244
+      return zug.FplZugLaenge > 0 ? zug.FplZugLaenge : Anzahl(zug.Fahrzeuge) * MeterJeFahrzeug; // 8.8.7-osm.244
+    } // 8.8.7-osm.244
+
     /// <param name="lodZuege">die in den Optionen eingeschalteten LOD-Stufen, z.B. "0123"</param>
     /// <param name="startstelle">nur fuer den ausgewaehlten Zug: er beginnt erst dort</param>
     public static Zugdaten Uebernimm(Zug zug, string lodZuege, Startstelle? startstelle = null)
@@ -99,11 +114,14 @@ namespace ZusiStart.Data
         .ToList();
       if (startstelle != null && halte.Count > 0)
         halte[0] = halte[0] with { Ank = halte[0].Ank ?? startstelle.Aufgleiszeit };
-      return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug));
+      //return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug)); // 8.8.7-osm.244
+      return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug), Zuglaenge(zug)); // 8.8.7-osm.244
     }
 
     /// <summary>Waehlt aus den gelesenen Zuegen eines Fahrplans die aus, die mit dem ausgewaehlten fahren sollen. Module in der Schreibweise von <see cref="Modulpfad"/>.</summary>
-    public static (HashSet<Zug> Zuege, HashSet<string> Module, bool AlleModule) Waehle(Zug ausgewaehlt, IReadOnlyList<Zug> zuege, IEnumerable<string?> moduldateien, string lodZuege, int vorlaufMinuten, int nachlaufMinuten, Startstelle? startstelle = null) // 8.8.7-osm.242
+    /// <param name="andereKuerzen">Die anderen Zuege fahren nur in der Zeit der eigenen Fahrt (nur mit startstelle).</param> // 8.8.7-osm.244
+    //public static (HashSet<Zug> Zuege, HashSet<string> Module, bool AlleModule) Waehle(Zug ausgewaehlt, IReadOnlyList<Zug> zuege, IEnumerable<string?> moduldateien, string lodZuege, int vorlaufMinuten, int nachlaufMinuten, Startstelle? startstelle = null) // 8.8.7-osm.242 // 8.8.7-osm.244
+    public static (HashSet<Zug> Zuege, HashSet<string> Module, bool AlleModule, Dictionary<Zug, Zugkuerzung> Kuerzungen) Waehle(Zug ausgewaehlt, IReadOnlyList<Zug> zuege, IEnumerable<string?> moduldateien, string lodZuege, int vorlaufMinuten, int nachlaufMinuten, Startstelle? startstelle = null, bool andereKuerzen = false) // 8.8.7-osm.242 // 8.8.7-osm.244
     { // 8.8.7-osm.242
       var uhr = System.Diagnostics.Stopwatch.StartNew(); // 8.8.7-osm.242
       var module = moduldateien.Select(m => Modulpfad(m)).Where(m => m.Length > 0).Distinct().ToList(); // 8.8.7-osm.242
@@ -111,14 +129,22 @@ namespace ZusiStart.Data
       long msModule = uhr.ElapsedMilliseconds; // 8.8.7-osm.242
       var daten = zuege.Select(z => (Zug: z, Daten: Uebernimm(z, lodZuege, ReferenceEquals(z, ausgewaehlt) ? startstelle : null))).ToList(); // 8.8.7-osm.242
       var gewaehlt = daten.First(d => ReferenceEquals(d.Zug, ausgewaehlt)).Daten; // 8.8.7-osm.242
-      var auswahl = Fahrplanauswahl.Berechne(netz, gewaehlt, daten.Select(d => d.Daten), vorlaufMinuten, nachlaufMinuten); // 8.8.7-osm.242
+      //var auswahl = Fahrplanauswahl.Berechne(netz, gewaehlt, daten.Select(d => d.Daten), vorlaufMinuten, nachlaufMinuten); // 8.8.7-osm.242 // 8.8.7-osm.244
+      var auswahl = Fahrplanauswahl.Berechne(netz, gewaehlt, daten.Select(d => d.Daten), vorlaufMinuten, nachlaufMinuten, andereKuerzen && startstelle != null); // 8.8.7-osm.242 // 8.8.7-osm.244
       var bleiben = new HashSet<Zug>(daten.Where(d => auswahl.Zuege.Contains(d.Daten)).Select(d => d.Zug), ReferenceEqualityComparer.Instance); // 8.8.7-osm.242
 
       _log.Info($"Fahrplanauswahl {gewaehlt.Name}: Züge {zuege.Count} -> {bleiben.Count}, Module {module.Count} -> {(auswahl.AlleModule ? module.Count : module.Count(auswahl.Module.Contains))}" // 8.8.7-osm.242
               + $" (Module lesen {msModule} ms, Auswahl {uhr.ElapsedMilliseconds - msModule} ms)"); // 8.8.7-osm.242
       if (auswahl.Hinweise.Count > 0) // 8.8.7-osm.242
         _log.Info($"Fahrplanauswahl {gewaehlt.Name}: alle Module bleiben, {auswahl.Hinweise.Count} Züge ohne Weg: {string.Join("; ", auswahl.Hinweise.Take(10))}"); // 8.8.7-osm.242
-      return (bleiben, auswahl.Module, auswahl.AlleModule); // 8.8.7-osm.242
+      var kuerzungen = new Dictionary<Zug, Zugkuerzung>(ReferenceEqualityComparer.Instance); // 8.8.7-osm.244
+      foreach (var (zug, d) in daten) // 8.8.7-osm.244
+        if (auswahl.Kuerzungen.TryGetValue(d, out var k)) // 8.8.7-osm.244
+          kuerzungen[zug] = k; // 8.8.7-osm.244
+      if (andereKuerzen && startstelle != null) // 8.8.7-osm.244
+        _log.Info($"Fahrplanauswahl {gewaehlt.Name}: {kuerzungen.Count} andere Züge gekürzt ({kuerzungen.Values.Count(k => k.Anfang != null)} vorn, {kuerzungen.Values.Count(k => k.LetzterEintrag != null)} hinten)"); // 8.8.7-osm.244
+      //return (bleiben, auswahl.Module, auswahl.AlleModule); // 8.8.7-osm.242 // 8.8.7-osm.244
+      return (bleiben, auswahl.Module, auswahl.AlleModule, kuerzungen); // 8.8.7-osm.242 // 8.8.7-osm.244
     } // 8.8.7-osm.242
   }
 }
