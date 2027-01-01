@@ -1,4 +1,5 @@
-﻿// ZusiSim.cs - Version: 8.8.7-osm.249 (2027-01-01) - wieder feste Wartezeit (Zusi stuerzt bei zu fruehem Zugstart ab), waehrenddessen die Fenster von Zusi protokollieren
+﻿// ZusiSim.cs - Version: 8.8.7-osm.250 (2027-01-01) - Zug starten, sobald Zusi seinen Startbildschirm geschlossen hat und sein Hauptfenster antwortet
+// ZusiSim.cs - Version: 8.8.7-osm.249 (2027-01-01) - wieder feste Wartezeit (Zusi stuerzt bei zu fruehem Zugstart ab), waehrenddessen die Fenster von Zusi protokollieren
 // ZusiSim.cs - Version: 8.8.7-osm.220 (2026-12-29) - Abfrage, ob Zusi gerade gestartet wird (Issue 78)
 // ZusiSim.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
@@ -22,7 +23,12 @@ namespace ZusiStart.Connection
         private const string _ZusiProcessName = "ZusiSim.64";
         // Vor Ablauf dieser Zeit darf kein Zugstart zu Zusi: Nach 2,7 s stuerzte Zusi 3.5.15.21 mit einer Zugriffsverletzung ab, // 8.8.7-osm.249
         // obwohl es schon Verbindungen annahm und ein Fenster hatte (01.01.2027) // 8.8.7-osm.249
-        private static readonly TimeSpan WarteNachStart = TimeSpan.FromSeconds(12); // 8.8.7-osm.249
+        private static readonly TimeSpan WarteHoechstens = TimeSpan.FromSeconds(12); // 8.8.7-osm.249
+        private static readonly TimeSpan WarteNachHauptfenster = TimeSpan.FromSeconds(2); // Reserve; das Hauptfenster kommt nach etwa 3,7 s // 8.8.7-osm.250
+        private static readonly TimeSpan WarteNachStartbildschirm = TimeSpan.FromSeconds(5); // 8.8.7-osm.250
+        private static readonly TimeSpan WarteAllerhoechstens = TimeSpan.FromSeconds(60); // 8.8.7-osm.250
+        private const string StartbildschirmKlasse = "TFormIntro"; // in dieser Zeit stuerzt Zusi bei einem Zugstart ab // 8.8.7-osm.250
+        private const string HauptfensterKlasse = "TFormSimHauptfenster"; // 8.8.7-osm.250
 
         //const int SW_HIDE = 0;
         //const int SW_SHOWNORMAL = 1;
@@ -57,17 +63,14 @@ namespace ZusiStart.Connection
             [DllImport("User32.dll")] // 8.8.7-osm.249
             public static extern bool IsWindowVisible(IntPtr hWnd); // 8.8.7-osm.249
 
-            [DllImport("User32.dll")] // 8.8.7-osm.249
-            public static extern bool IsIconic(IntPtr hWnd); // 8.8.7-osm.249
-
-            [DllImport("User32.dll")] // 8.8.7-osm.249
-            public static extern bool IsWindowEnabled(IntPtr hWnd); // 8.8.7-osm.249
-
             [DllImport("User32.dll", CharSet = CharSet.Unicode)] // 8.8.7-osm.249
             public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount); // 8.8.7-osm.249
 
-            [DllImport("User32.dll", CharSet = CharSet.Unicode)] // 8.8.7-osm.249
-            public static extern int InternalGetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount); // 8.8.7-osm.249
+            [DllImport("User32.dll")] // 8.8.7-osm.250
+            private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr ergebnis); // 8.8.7-osm.250
+
+            // leere Nachricht: kommt erst zurueck, wenn das Programm seine Fenster wieder bedient // 8.8.7-osm.250
+            public static bool Antwortet(IntPtr hWnd) => SendMessageTimeout(hWnd, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero, 2 /* SMTO_ABORTIFHUNG */, 500, out _) != IntPtr.Zero; // 8.8.7-osm.250
         }
 
         private static readonly ILog _log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -256,43 +259,66 @@ namespace ZusiStart.Connection
         }
 
         //--------------------------------------------------------------------- // 8.8.7-osm.249
-        // Wartet und protokolliert jede Aenderung der Fenster von Zusi. Daran soll sich spaeter erkennen lassen, wann Zusi bereit ist. // 8.8.7-osm.249
-        private static void WarteUndProtokolliereFenster() // 8.8.7-osm.249
-        { // 8.8.7-osm.249
-            var uhr = Stopwatch.StartNew(); // 8.8.7-osm.249
-            string vorher = null; // 8.8.7-osm.249
-            while (uhr.Elapsed < WarteNachStart) // 8.8.7-osm.249
-            { // 8.8.7-osm.249
-                string fenster = Fenster(); // 8.8.7-osm.249
-                if (fenster != vorher) // 8.8.7-osm.249
-                    _log.Info($"Zusi-Start nach {uhr.ElapsedMilliseconds} ms, Fenster: {fenster}"); // 8.8.7-osm.249
-                vorher = fenster; // 8.8.7-osm.249
-                Thread.Sleep(100); // 8.8.7-osm.249
-            } // 8.8.7-osm.249
-        } // 8.8.7-osm.249
+        // Wartet, bis Zusi einen Zugstart annimmt, hoechstens so lange wie frueher immer. Die Fenster stehen zur Kontrolle im Log. // 8.8.7-osm.250
+        private static void WarteAufHauptfenster() // 8.8.7-osm.250
+        { // 8.8.7-osm.250
+            var uhr = Stopwatch.StartNew(); // 8.8.7-osm.250
+            var hauptfensterDa = new Stopwatch(); // 8.8.7-osm.250
+            string vorher = null; // 8.8.7-osm.250
+            TimeSpan frist = WarteHoechstens; // 8.8.7-osm.250
+            while (uhr.Elapsed < frist) // 8.8.7-osm.250
+            { // 8.8.7-osm.250
+                var fenster = Fenster(); // 8.8.7-osm.250
+                string text = fenster.Count == 0 ? "keine" : string.Join(", ", fenster.ConvertAll(f => f.Klasse)); // 8.8.7-osm.250
+                if (text != vorher) // 8.8.7-osm.250
+                    _log.Info($"Zusi-Start nach {uhr.ElapsedMilliseconds} ms, Fenster: {text}"); // 8.8.7-osm.250
+                vorher = text; // 8.8.7-osm.250
 
-        private static string Fenster() // 8.8.7-osm.249
-        { // 8.8.7-osm.249
-            var ids = new HashSet<uint>(); // 8.8.7-osm.249
-            foreach (Process p in Process.GetProcessesByName(_ZusiProcessName)) // 8.8.7-osm.249
-                using (p) // 8.8.7-osm.249
-                    ids.Add((uint)p.Id); // 8.8.7-osm.249
-            var liste = new List<string>(); // 8.8.7-osm.249
-            NativeMethods.EnumWindows((hWnd, _) => // 8.8.7-osm.249
-            { // 8.8.7-osm.249
-                NativeMethods.GetWindowThreadProcessId(hWnd, out uint id); // 8.8.7-osm.249
-                if (ids.Contains(id) && NativeMethods.IsWindowVisible(hWnd)) // 8.8.7-osm.249
-                { // 8.8.7-osm.249
-                    var klasse = new StringBuilder(256); // 8.8.7-osm.249
-                    var titel = new StringBuilder(256); // 8.8.7-osm.249
-                    NativeMethods.GetClassName(hWnd, klasse, klasse.Capacity); // 8.8.7-osm.249
-                    NativeMethods.InternalGetWindowText(hWnd, titel, titel.Capacity); // wartet nicht auf Zusi // 8.8.7-osm.249
-                    liste.Add($"{klasse} \"{titel}\"{(NativeMethods.IsIconic(hWnd) ? " minimiert" : "")}{(NativeMethods.IsWindowEnabled(hWnd) ? "" : " gesperrt")}"); // 8.8.7-osm.249
-                } // 8.8.7-osm.249
-                return true; // 8.8.7-osm.249
-            }, IntPtr.Zero); // 8.8.7-osm.249
-            return liste.Count == 0 ? "keine" : string.Join("; ", liste); // 8.8.7-osm.249
-        } // 8.8.7-osm.249
+                bool startbildschirm = fenster.Exists(f => f.Klasse == StartbildschirmKlasse); // 8.8.7-osm.250
+                IntPtr hauptfenster = fenster.Find(f => f.Klasse == HauptfensterKlasse).Fenster; // 8.8.7-osm.250
+                // langsamer Rechner: Zusi faehrt noch hoch, danach bleibt die Reserve // 8.8.7-osm.250
+                TimeSpan verlaengert = uhr.Elapsed + WarteNachStartbildschirm; // 8.8.7-osm.250
+                if ((startbildschirm || hauptfenster != IntPtr.Zero) && verlaengert > frist && verlaengert < WarteAllerhoechstens) // 8.8.7-osm.250
+                    frist = verlaengert; // 8.8.7-osm.250
+                if (hauptfenster == IntPtr.Zero || startbildschirm) // 8.8.7-osm.250
+                { // 8.8.7-osm.250
+                    hauptfensterDa.Reset(); // 8.8.7-osm.250
+                } // 8.8.7-osm.250
+                else // 8.8.7-osm.250
+                { // 8.8.7-osm.250
+                    hauptfensterDa.Start(); // 8.8.7-osm.250
+                    if (hauptfensterDa.Elapsed >= WarteNachHauptfenster && NativeMethods.Antwortet(hauptfenster)) // 8.8.7-osm.250
+                    { // 8.8.7-osm.250
+                        _log.Info($"Zusi ist nach {uhr.ElapsedMilliseconds} ms bereit"); // 8.8.7-osm.250
+                        return; // 8.8.7-osm.250
+                    } // 8.8.7-osm.250
+                } // 8.8.7-osm.250
+                Thread.Sleep(100); // 8.8.7-osm.250
+            } // 8.8.7-osm.250
+            _log.Info($"Hauptfenster von Zusi nicht erkannt, Zugstart nach {uhr.ElapsedMilliseconds} ms"); // 8.8.7-osm.250
+        } // 8.8.7-osm.250
+
+        // sichtbare Fenster aller Zusi-Prozesse // 8.8.7-osm.250
+        private static List<(string Klasse, IntPtr Fenster)> Fenster() // 8.8.7-osm.250
+        { // 8.8.7-osm.250
+            var ids = new HashSet<uint>(); // 8.8.7-osm.250
+            foreach (Process p in Process.GetProcessesByName(_ZusiProcessName)) // 8.8.7-osm.250
+                using (p) // 8.8.7-osm.250
+                    ids.Add((uint)p.Id); // 8.8.7-osm.250
+            var liste = new List<(string, IntPtr)>(); // 8.8.7-osm.250
+            NativeMethods.EnumWindows((hWnd, _) => // 8.8.7-osm.250
+            { // 8.8.7-osm.250
+                NativeMethods.GetWindowThreadProcessId(hWnd, out uint id); // 8.8.7-osm.250
+                if (ids.Contains(id) && NativeMethods.IsWindowVisible(hWnd)) // 8.8.7-osm.250
+                { // 8.8.7-osm.250
+                    var klasse = new StringBuilder(256); // 8.8.7-osm.250
+                    NativeMethods.GetClassName(hWnd, klasse, klasse.Capacity); // 8.8.7-osm.250
+                    liste.Add((klasse.ToString(), hWnd)); // 8.8.7-osm.250
+                } // 8.8.7-osm.250
+                return true; // 8.8.7-osm.250
+            }, IntPtr.Zero); // 8.8.7-osm.250
+            return liste; // 8.8.7-osm.250
+        } // 8.8.7-osm.250
 
         //---------------------------------------------------------------------
         private Process RunZusi(string trainFile)
@@ -337,7 +363,10 @@ namespace ZusiStart.Connection
                         //break; // 8.8.7-osm.248
                     //} // 8.8.7-osm.248
                 //} // 8.8.7-osm.248
-                WarteUndProtokolliereFenster(); // 8.8.7-osm.249
+                if (string.IsNullOrEmpty(trainFile)) // 8.8.7-osm.250
+                    WarteAufHauptfenster(); // 8.8.7-osm.250
+                else // 8.8.7-osm.250
+                    Thread.Sleep(WarteHoechstens); // Start ueber die Befehlszeile wie bisher // 8.8.7-osm.250
                 Process[] aktuell = Process.GetProcessesByName(_ZusiProcessName); // neu abfragen, damit das Fenster bekannt ist // 8.8.7-osm.248
                 if (aktuell.Length > 0) // 8.8.7-osm.248
                     processes = aktuell; // 8.8.7-osm.248
@@ -377,3 +406,42 @@ namespace ZusiStart.Connection
         }
     }
 }
+
+// bis 8.8.7-osm.249: feste Wartezeit mit Protokoll der Fenster // 8.8.7-osm.250
+//        // Wartet und protokolliert jede Aenderung der Fenster von Zusi. Daran soll sich spaeter erkennen lassen, wann Zusi bereit ist. // 8.8.7-osm.249 // 8.8.7-osm.250
+//        private static void WarteUndProtokolliereFenster() // 8.8.7-osm.249 // 8.8.7-osm.250
+//        { // 8.8.7-osm.249 // 8.8.7-osm.250
+//            var uhr = Stopwatch.StartNew(); // 8.8.7-osm.249 // 8.8.7-osm.250
+//            string vorher = null; // 8.8.7-osm.249 // 8.8.7-osm.250
+//            while (uhr.Elapsed < WarteNachStart) // 8.8.7-osm.249 // 8.8.7-osm.250
+//            { // 8.8.7-osm.249 // 8.8.7-osm.250
+//                string fenster = Fenster(); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                if (fenster != vorher) // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    _log.Info($"Zusi-Start nach {uhr.ElapsedMilliseconds} ms, Fenster: {fenster}"); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                vorher = fenster; // 8.8.7-osm.249 // 8.8.7-osm.250
+//                Thread.Sleep(100); // 8.8.7-osm.249 // 8.8.7-osm.250
+//            } // 8.8.7-osm.249 // 8.8.7-osm.250
+//        } // 8.8.7-osm.249 // 8.8.7-osm.250
+//        private static string Fenster() // 8.8.7-osm.249 // 8.8.7-osm.250
+//        { // 8.8.7-osm.249 // 8.8.7-osm.250
+//            var ids = new HashSet<uint>(); // 8.8.7-osm.249 // 8.8.7-osm.250
+//            foreach (Process p in Process.GetProcessesByName(_ZusiProcessName)) // 8.8.7-osm.249 // 8.8.7-osm.250
+//                using (p) // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    ids.Add((uint)p.Id); // 8.8.7-osm.249 // 8.8.7-osm.250
+//            var liste = new List<string>(); // 8.8.7-osm.249 // 8.8.7-osm.250
+//            NativeMethods.EnumWindows((hWnd, _) => // 8.8.7-osm.249 // 8.8.7-osm.250
+//            { // 8.8.7-osm.249 // 8.8.7-osm.250
+//                NativeMethods.GetWindowThreadProcessId(hWnd, out uint id); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                if (ids.Contains(id) && NativeMethods.IsWindowVisible(hWnd)) // 8.8.7-osm.249 // 8.8.7-osm.250
+//                { // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    var klasse = new StringBuilder(256); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    var titel = new StringBuilder(256); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    NativeMethods.GetClassName(hWnd, klasse, klasse.Capacity); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    NativeMethods.InternalGetWindowText(hWnd, titel, titel.Capacity); // wartet nicht auf Zusi // 8.8.7-osm.249 // 8.8.7-osm.250
+//                    liste.Add($"{klasse} \"{titel}\"{(NativeMethods.IsIconic(hWnd) ? " minimiert" : "")}{(NativeMethods.IsWindowEnabled(hWnd) ? "" : " gesperrt")}"); // 8.8.7-osm.249 // 8.8.7-osm.250
+//                } // 8.8.7-osm.249 // 8.8.7-osm.250
+//                return true; // 8.8.7-osm.249 // 8.8.7-osm.250
+//            }, IntPtr.Zero); // 8.8.7-osm.249 // 8.8.7-osm.250
+//            return liste.Count == 0 ? "keine" : string.Join("; ", liste); // 8.8.7-osm.249 // 8.8.7-osm.250
+//        } // 8.8.7-osm.249 // 8.8.7-osm.250
+//                WarteUndProtokolliereFenster(); // 8.8.7-osm.249 // 8.8.7-osm.250
