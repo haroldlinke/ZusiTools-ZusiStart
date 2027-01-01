@@ -1,4 +1,5 @@
-﻿// fahrleitungvisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
+﻿// fahrleitungvisualisierung.cs - Version: 8.8.7-osm.237 (2027-01-01) - 750 V Gleichstrom (Stromschiene) mit eigener Farbe und Legende
+// fahrleitungvisualisierung.cs - Version: 8.8.4-osm.65 (2026-11-28) - Datenmodell Routegraph2.Modell (ZusiKlassenlib2) statt ZusiBfpl.dll
 using ZusiCLIProject.Routegraph2;
 //using ZusiCLIProject.FileLibrary.Zusi3; // 8.8.4-osm.65
 using ZusiCLIProject.Routegraph2.Modell; // 8.8.4-osm.65
@@ -79,7 +80,9 @@ namespace ZusiCLIProject.Routegraph2
                 { Strecke.Element.Stromsysteme.DC_1200V_Stromschiene, new Tuple<string, Color>("1200 V, Gleichstrom (Stromschiene)", 
                 Color.FromRgb(0, 122, 203)) },
                 { Strecke.Element.Stromsysteme.DC_3000V, new Tuple<string, Color>("3 kV, Gleichstrom", 
-                Color.FromRgb(0, 0, 255)) }
+                Color.FromRgb(0, 0, 255)) }, // 8.8.7-osm.237
+                { Strecke.Element.Stromsysteme.DC_750V_Stromschiene, new Tuple<string, Color>("750 V, Gleichstrom (Stromschiene)", // 8.8.7-osm.237
+                Color.FromRgb(249, 48, 255)) } // 8.8.7-osm.237
             };
         }
 

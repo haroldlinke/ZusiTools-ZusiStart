@@ -1,4 +1,5 @@
-﻿// StreckenLaderTests.cs - Version: 8.8.7-osm.226 (2026-12-29) - neu: Lesen von .st3-Dateien, Abbruch beim Laden (Issues 85, 94)
+﻿// StreckenLaderTests.cs - Version: 8.8.7-osm.237 (2027-01-01) - Stromsystem 750 V Gleichstrom
+// StreckenLaderTests.cs - Version: 8.8.7-osm.226 (2026-12-29) - neu: Lesen von .st3-Dateien, Abbruch beim Laden (Issues 85, 94)
 using Xunit;
 using ZusiCLIProject.Routegraph2;
 using ZusiCLIProject.Routegraph2.Modell;
@@ -46,6 +47,17 @@ namespace ZusiStart.Tests
       Assert.Equal(2, strecke.Streckenelemente.Count);
       Assert.Equal(20, strecke.ElementNr(1)!.BlueDirectionInfo.vMax);
       Assert.Same(strecke.ElementNr(2), Assert.Single(strecke.ElementNr(1)!.NachfolgerNorm));
+    }
+
+    // 8.8.7-osm.237: Volt="7" ist 750 V Gleichstrom (Stromschiene)
+    [Fact]
+    public void LiestStromsystem750V()
+    {
+      string pfad = SchreibeStrecke("Modul750.st3");
+      File.WriteAllText(pfad, File.ReadAllText(pfad).Replace("<StrElement Nr=\"1\"", "<StrElement Nr=\"1\" Volt=\"7\""));
+      var strecke = StreckenLader.LeseStrecke(pfad, pfad);
+      Assert.Equal(Strecke.Element.Stromsysteme.DC_750V_Stromschiene, strecke.ElementNr(1)!.Stromsystem);
+      Assert.Equal(Strecke.Element.Stromsysteme.Ohne, strecke.ElementNr(2)!.Stromsystem);
     }
 
     [Fact]
