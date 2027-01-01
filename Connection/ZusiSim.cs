@@ -25,7 +25,8 @@ namespace ZusiStart.Connection
         // obwohl es schon Verbindungen annahm und ein Fenster hatte (01.01.2027) // 8.8.7-osm.249
         private static readonly TimeSpan WarteHoechstens = TimeSpan.FromSeconds(12); // 8.8.7-osm.249
         private static readonly TimeSpan WarteNachHauptfenster = TimeSpan.FromSeconds(2); // Reserve; das Hauptfenster kommt nach etwa 3,7 s // 8.8.7-osm.250
-        private static readonly TimeSpan WarteAufStartbildschirm = TimeSpan.FromSeconds(60); // langsame Rechner: nicht starten, solange er zu sehen ist // 8.8.7-osm.250
+        private static readonly TimeSpan WarteNachStartbildschirm = TimeSpan.FromSeconds(5); // 8.8.7-osm.250
+        private static readonly TimeSpan WarteAllerhoechstens = TimeSpan.FromSeconds(60); // 8.8.7-osm.250
         private const string StartbildschirmKlasse = "TFormIntro"; // in dieser Zeit stuerzt Zusi bei einem Zugstart ab // 8.8.7-osm.250
         private const string HauptfensterKlasse = "TFormSimHauptfenster"; // 8.8.7-osm.250
 
@@ -264,8 +265,8 @@ namespace ZusiStart.Connection
             var uhr = Stopwatch.StartNew(); // 8.8.7-osm.250
             var hauptfensterDa = new Stopwatch(); // 8.8.7-osm.250
             string vorher = null; // 8.8.7-osm.250
-            bool startbildschirm = false; // 8.8.7-osm.250
-            while (uhr.Elapsed < (startbildschirm ? WarteAufStartbildschirm : WarteHoechstens)) // 8.8.7-osm.250
+            TimeSpan frist = WarteHoechstens; // 8.8.7-osm.250
+            while (uhr.Elapsed < frist) // 8.8.7-osm.250
             { // 8.8.7-osm.250
                 var fenster = Fenster(); // 8.8.7-osm.250
                 string text = fenster.Count == 0 ? "keine" : string.Join(", ", fenster.ConvertAll(f => f.Klasse)); // 8.8.7-osm.250
@@ -273,8 +274,12 @@ namespace ZusiStart.Connection
                     _log.Info($"Zusi-Start nach {uhr.ElapsedMilliseconds} ms, Fenster: {text}"); // 8.8.7-osm.250
                 vorher = text; // 8.8.7-osm.250
 
-                startbildschirm = fenster.Exists(f => f.Klasse == StartbildschirmKlasse); // 8.8.7-osm.250
+                bool startbildschirm = fenster.Exists(f => f.Klasse == StartbildschirmKlasse); // 8.8.7-osm.250
                 IntPtr hauptfenster = fenster.Find(f => f.Klasse == HauptfensterKlasse).Fenster; // 8.8.7-osm.250
+                // langsamer Rechner: Zusi faehrt noch hoch, danach bleibt die Reserve // 8.8.7-osm.250
+                TimeSpan verlaengert = uhr.Elapsed + WarteNachStartbildschirm; // 8.8.7-osm.250
+                if ((startbildschirm || hauptfenster != IntPtr.Zero) && verlaengert > frist && verlaengert < WarteAllerhoechstens) // 8.8.7-osm.250
+                    frist = verlaengert; // 8.8.7-osm.250
                 if (hauptfenster == IntPtr.Zero || startbildschirm) // 8.8.7-osm.250
                 { // 8.8.7-osm.250
                     hauptfensterDa.Reset(); // 8.8.7-osm.250
