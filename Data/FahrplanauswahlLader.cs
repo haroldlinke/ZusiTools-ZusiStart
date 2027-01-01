@@ -1,4 +1,5 @@
-﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.246 (2027-01-01) - Lage eines gefahrenen Abschnitts fuer den Buchfahrplan
+﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.248 (2027-01-01) - Streckenmodule schon beim Auswaehlen eines Fahrplans im Hintergrund lesen
+// FahrplanauswahlLader.cs - Version: 8.8.7-osm.246 (2027-01-01) - Lage eines gefahrenen Abschnitts fuer den Buchfahrplan
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der ausgewaehlte Zug kann auch frueher enden
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal auf Wunsch auch die anderen Zuege kuerzen
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl der Zuege und Module fuer BuildTempTimeTable
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading; // 8.8.7-osm.248
 using System.Threading.Tasks;
 using ZusiCLIProject.Routegraph2.Modell;
 using ZusiKlassenLib.Fahrplan;
@@ -20,6 +22,9 @@ namespace ZusiStart.Data
     private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(FahrplanauswahlLader));
     // Voller Pfad -> gelesenes Modul; gilt, solange die Datei unveraendert ist
     private static readonly ConcurrentDictionary<string, (DateTime Stand, Fahrstrassenmodul Modul)> s_module = new(StringComparer.OrdinalIgnoreCase);
+    // Voller Pfad -> Sperre, damit Zugstart und Vorablesen dasselbe Modul nicht doppelt lesen // 8.8.7-osm.248
+    private static readonly ConcurrentDictionary<string, object> s_sperren = new(StringComparer.OrdinalIgnoreCase); // 8.8.7-osm.248
+    private static CancellationTokenSource? s_vorab; // 8.8.7-osm.248
 
     /// <summary>Hoechstens die halbe Rechenleistung, damit der Start von Zusi nicht ausgebremst wird.</summary>
     public static ParallelOptions Parallel => new() { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
@@ -72,26 +77,82 @@ namespace ZusiStart.Data
     }
 
     /// <summary>Liest alle Module (Schreibweise wie <see cref="Modulpfad"/>). Nicht lesbare fehlen im Netz; Zuege, die sie brauchen, haben dann keinen Weg.</summary>
-    public static Fahrstrassennetz LadeNetz(IReadOnlyList<string> module)
-    {
-      var gelesen = new Fahrstrassenmodul?[module.Count];
-      System.Threading.Tasks.Parallel.For(0, module.Count, Parallel, i =>
-      {
-        try
-        {
-          string pfad = ZusiDaten.Aufloesen(module[i]) ?? throw new FileNotFoundException("Datei nicht gefunden");
-          DateTime stand = File.GetLastWriteTimeUtc(pfad);
-          if (!s_module.TryGetValue(pfad, out var gemerkt) || gemerkt.Stand != stand)
-            s_module[pfad] = gemerkt = (stand, LeseModul(pfad, module[i]));
-          gelesen[i] = gemerkt.Modul;
-        }
-        catch (Exception ex)
-        {
-          _log.Warn($"Fahrplanauswahl: Fahrstrassen von {module[i]} nicht lesbar: {ex.Message}");
-        }
-      });
-      return new Fahrstrassennetz(gelesen.Where(m => m != null)!); // Reihenfolge wie im Fahrplan, nicht wie gelesen
-    }
+    //public static Fahrstrassennetz LadeNetz(IReadOnlyList<string> module) // 8.8.7-osm.248
+    //{ // 8.8.7-osm.248
+      //var gelesen = new Fahrstrassenmodul?[module.Count]; // 8.8.7-osm.248
+      //System.Threading.Tasks.Parallel.For(0, module.Count, Parallel, i => // 8.8.7-osm.248
+      //{ // 8.8.7-osm.248
+        //try // 8.8.7-osm.248
+        //{ // 8.8.7-osm.248
+          //string pfad = ZusiDaten.Aufloesen(module[i]) ?? throw new FileNotFoundException("Datei nicht gefunden"); // 8.8.7-osm.248
+          //DateTime stand = File.GetLastWriteTimeUtc(pfad); // 8.8.7-osm.248
+          //if (!s_module.TryGetValue(pfad, out var gemerkt) || gemerkt.Stand != stand) // 8.8.7-osm.248
+            //s_module[pfad] = gemerkt = (stand, LeseModul(pfad, module[i])); // 8.8.7-osm.248
+          //gelesen[i] = gemerkt.Modul; // 8.8.7-osm.248
+        //} // 8.8.7-osm.248
+        //catch (Exception ex) // 8.8.7-osm.248
+        //{ // 8.8.7-osm.248
+          //_log.Warn($"Fahrplanauswahl: Fahrstrassen von {module[i]} nicht lesbar: {ex.Message}"); // 8.8.7-osm.248
+        //} // 8.8.7-osm.248
+      //}); // 8.8.7-osm.248
+      //return new Fahrstrassennetz(gelesen.Where(m => m != null)!); // Reihenfolge wie im Fahrplan, nicht wie gelesen // 8.8.7-osm.248
+    //} // 8.8.7-osm.248
+    public static Fahrstrassennetz LadeNetz(IReadOnlyList<string> module) // 8.8.7-osm.248
+      => new(LiesModule(module, Parallel).Where(m => m != null)!); // Reihenfolge wie im Fahrplan, nicht wie gelesen // 8.8.7-osm.248
+
+    private static Fahrstrassenmodul?[] LiesModule(IReadOnlyList<string> module, ParallelOptions optionen) // 8.8.7-osm.248
+    { // 8.8.7-osm.248
+      var gelesen = new Fahrstrassenmodul?[module.Count]; // 8.8.7-osm.248
+      System.Threading.Tasks.Parallel.For(0, module.Count, optionen, i => // 8.8.7-osm.248
+      { // 8.8.7-osm.248
+        try // 8.8.7-osm.248
+        { // 8.8.7-osm.248
+          string pfad = ZusiDaten.Aufloesen(module[i]) ?? throw new FileNotFoundException("Datei nicht gefunden"); // 8.8.7-osm.248
+          lock (s_sperren.GetOrAdd(pfad, _ => new object())) // 8.8.7-osm.248
+          { // 8.8.7-osm.248
+            DateTime stand = File.GetLastWriteTimeUtc(pfad); // 8.8.7-osm.248
+            if (!s_module.TryGetValue(pfad, out var gemerkt) || gemerkt.Stand != stand) // 8.8.7-osm.248
+              s_module[pfad] = gemerkt = (stand, LeseModul(pfad, module[i])); // 8.8.7-osm.248
+            gelesen[i] = gemerkt.Modul; // 8.8.7-osm.248
+          } // 8.8.7-osm.248
+        } // 8.8.7-osm.248
+        catch (Exception ex) // 8.8.7-osm.248
+        { // 8.8.7-osm.248
+          _log.Warn($"Fahrplanauswahl: Fahrstrassen von {module[i]} nicht lesbar: {ex.Message}"); // 8.8.7-osm.248
+        } // 8.8.7-osm.248
+      }); // 8.8.7-osm.248
+      return gelesen; // 8.8.7-osm.248
+    } // 8.8.7-osm.248
+
+    /// <summary> // 8.8.7-osm.248
+    /// Liest die Module im Hintergrund, damit der erste Zugstart eines Fahrplans nicht darauf warten muss. Beginnt etwas verzoegert // 8.8.7-osm.248
+    /// und mit wenig Rechenleistung; die Auswahl eines anderen Fahrplans bricht es ab. Gelesenes bleibt gemerkt. // 8.8.7-osm.248
+    /// </summary> // 8.8.7-osm.248
+    public static Task LiesVorab(IEnumerable<string?> moduldateien, int verzoegerungMs = 1000) // 8.8.7-osm.248
+    { // 8.8.7-osm.248
+      var dateien = moduldateien.ToList(); // 8.8.7-osm.248
+      var abbruch = new CancellationTokenSource(); // 8.8.7-osm.248
+      Interlocked.Exchange(ref s_vorab, abbruch)?.Cancel(); // 8.8.7-osm.248
+      return Task.Run(async () => // 8.8.7-osm.248
+      { // 8.8.7-osm.248
+        try // 8.8.7-osm.248
+        { // 8.8.7-osm.248
+          await Task.Delay(verzoegerungMs, abbruch.Token); // 8.8.7-osm.248
+          var uhr = System.Diagnostics.Stopwatch.StartNew(); // 8.8.7-osm.248
+          var module = dateien.Select(m => Modulpfad(m)).Where(m => m.Length > 0).Distinct().ToList(); // 8.8.7-osm.248
+          LiesModule(module, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 4), CancellationToken = abbruch.Token }); // 8.8.7-osm.248
+          _log.Info($"Fahrplanauswahl: {module.Count} Module vorab gelesen in {uhr.ElapsedMilliseconds} ms"); // 8.8.7-osm.248
+        } // 8.8.7-osm.248
+        catch (OperationCanceledException) // 8.8.7-osm.248
+        { // 8.8.7-osm.248
+          // anderer Fahrplan ausgewaehlt // 8.8.7-osm.248
+        } // 8.8.7-osm.248
+        catch (Exception ex) // 8.8.7-osm.248
+        { // 8.8.7-osm.248
+          _log.Warn($"Fahrplanauswahl: Module nicht vorab gelesen: {ex.Message}"); // dann liest sie der Zugstart // 8.8.7-osm.248
+        } // 8.8.7-osm.248
+      }); // 8.8.7-osm.248
+    } // 8.8.7-osm.248
 
     /// <summary>Zuglaenge in m. Viele Fahrplaene nennen sie nicht, dann grosszuegig geschaetzt, damit der Zug in seine Startfahrstrasse passt.</summary> // 8.8.7-osm.244
     private static double Zuglaenge(Zug zug) // 8.8.7-osm.244

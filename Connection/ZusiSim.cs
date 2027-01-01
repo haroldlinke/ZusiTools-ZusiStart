@@ -1,4 +1,5 @@
-﻿// ZusiSim.cs - Version: 8.8.7-osm.220 (2026-12-29) - Abfrage, ob Zusi gerade gestartet wird (Issue 78)
+﻿// ZusiSim.cs - Version: 8.8.7-osm.248 (2027-01-01) - Zug starten, sobald Zusi Verbindungen dauerhaft annimmt, statt immer 11 Sekunden zu warten
+// ZusiSim.cs - Version: 8.8.7-osm.220 (2026-12-29) - Abfrage, ob Zusi gerade gestartet wird (Issue 78)
 // ZusiSim.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
 using IpcCommLib;
@@ -17,6 +18,8 @@ namespace ZusiStart.Connection
     class ZusiSim
     {
         private const string _ZusiProcessName = "ZusiSim.64";
+        private static readonly TimeSpan WarteHoechstens = TimeSpan.FromSeconds(11); // so lange wurde bis 8.8.7-osm.247 immer gewartet // 8.8.7-osm.248
+        private static readonly TimeSpan VerbindungHaelt = TimeSpan.FromSeconds(2); // die erste Verbindung trennt Zusi nach weniger als einer Sekunde // 8.8.7-osm.248
 
         //const int SW_HIDE = 0;
         //const int SW_SHOWNORMAL = 1;
@@ -105,6 +108,7 @@ namespace ZusiStart.Connection
         {
             if (_zusi.Value != null)
             {
+                _zusi.Value.Refresh(); // Zusi kann sein Fenster seit dem Start gewechselt haben // 8.8.7-osm.248
                 NativeMethods.ShowWindow(_zusi.Value.MainWindowHandle, SW_MAXIMIZE);
                 if (bringToTop)
                 {
@@ -146,6 +150,7 @@ namespace ZusiStart.Connection
         {
             if (_zusi.Value != null)
             {
+                _zusi.Value.Refresh(); // Zusi kann sein Fenster seit dem Start gewechselt haben // 8.8.7-osm.248
                 NativeMethods.ShowWindow(_zusi.Value.MainWindowHandle, SW_RESTORE);
                 if (bringToTop)
                 {
@@ -224,6 +229,16 @@ namespace ZusiStart.Connection
             }
         }
 
+        //--------------------------------------------------------------------- // 8.8.7-osm.248
+        private static bool HatFenster() // 8.8.7-osm.248
+        { // 8.8.7-osm.248
+            foreach (Process p in Process.GetProcessesByName(_ZusiProcessName)) // 8.8.7-osm.248
+                using (p) // 8.8.7-osm.248
+                    if (p.MainWindowHandle != IntPtr.Zero) // 8.8.7-osm.248
+                        return true; // 8.8.7-osm.248
+            return false; // 8.8.7-osm.248
+        } // 8.8.7-osm.248
+
         //---------------------------------------------------------------------
         private Process RunZusi(string trainFile)
         {
@@ -243,8 +258,10 @@ namespace ZusiStart.Connection
 
                 while (true)
                 {
-                    Thread.Sleep(1000);
-                    if (n++ >= 120)
+                    //Thread.Sleep(1000); // 8.8.7-osm.248
+                    //if (n++ >= 120) // 8.8.7-osm.248
+                    Thread.Sleep(200); // 8.8.7-osm.248
+                    if (n++ >= 600) // 8.8.7-osm.248
                     {
                         throw new InvalidOperationException("Zusi has not been started within 120 seconds.");
                     }
@@ -255,16 +272,32 @@ namespace ZusiStart.Connection
                         break;
                     }
                 }
-                n = 0;
-                while (true)
-                {
-                    Thread.Sleep(1000);
-                    if (n++ >= 10)
-                    {
+                //n = 0; // 8.8.7-osm.248
+                //while (true) // 8.8.7-osm.248
+                //{ // 8.8.7-osm.248
+                    //Thread.Sleep(1000); // 8.8.7-osm.248
+                    //if (n++ >= 10) // 8.8.7-osm.248
+                    //{ // 8.8.7-osm.248
 
-                        break;
-                    }
-                }
+                        //break; // 8.8.7-osm.248
+                    //} // 8.8.7-osm.248
+                //} // 8.8.7-osm.248
+                var warten = Stopwatch.StartNew(); // 8.8.7-osm.248
+                if (!string.IsNullOrEmpty(trainFile)) // Start ueber die Befehlszeile: kein TCP-Server, auf den sich warten liesse // 8.8.7-osm.248
+                { // 8.8.7-osm.248
+                    Thread.Sleep(WarteHoechstens); // 8.8.7-osm.248
+                } // 8.8.7-osm.248
+                else if (ZusiBereitschaft.Warte(ZusiBereitschaft.TcpPort, VerbindungHaelt, WarteHoechstens, HatFenster)) // 8.8.7-osm.248
+                { // 8.8.7-osm.248
+                    _log.Info($"Zusi ist nach {warten.ElapsedMilliseconds} ms bereit"); // 8.8.7-osm.248
+                } // 8.8.7-osm.248
+                else // 8.8.7-osm.248
+                { // 8.8.7-osm.248
+                    _log.Info($"Zusi hat sich nicht bereit gemeldet, Zugstart nach {warten.ElapsedMilliseconds} ms wie bisher"); // 8.8.7-osm.248
+                } // 8.8.7-osm.248
+                Process[] aktuell = Process.GetProcessesByName(_ZusiProcessName); // neu abfragen, damit das Fenster bekannt ist // 8.8.7-osm.248
+                if (aktuell.Length > 0) // 8.8.7-osm.248
+                    processes = aktuell; // 8.8.7-osm.248
             }
 
             return processes[0];

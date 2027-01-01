@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.247 (2027-01-01) - Handbuch: Abschnitt fahren, Optimierung, Weichennummern, 750 V
+﻿// BuildVersion.cs - Version: 8.8.7-osm.248 (2027-01-01) - Zugstart beschleunigt
+// BuildVersion.cs - Version: 8.8.7-osm.247 (2027-01-01) - Handbuch: Abschnitt fahren, Optimierung, Weichennummern, 750 V
 // BuildVersion.cs - Version: 8.8.7-osm.246 (2027-01-01) - Abschnitt fahren: Buchfahrplan und EBuLa anpassen
 // BuildVersion.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Fahrtdauer begrenzen
 // BuildVersion.cs - Version: 8.8.7-osm.244 (2027-01-01) - Option: bei Fahrt ab Signal auch die anderen Zuege kuerzen
@@ -296,7 +297,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.238"; // 8.8.7-osm.238 // 8.8.7-osm.240
     //public const string Text = "8.8.7.243"; // 8.8.7-osm.243 // 8.8.7-osm.244
     //public const string Text = "8.8.7.246"; // 8.8.7-osm.244 // 8.8.7-osm.247
-    public const string Text = "8.8.7.247"; // 8.8.7-osm.247
+    //public const string Text = "8.8.7.247"; // 8.8.7-osm.247 // 8.8.7-osm.248
+    public const string Text = "8.8.7.248"; // 8.8.7-osm.248
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102

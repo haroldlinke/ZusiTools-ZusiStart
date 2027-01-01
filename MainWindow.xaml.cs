@@ -1,4 +1,5 @@
-﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.246 (2027-01-01) - Abschnitt fahren: Weg im Fahrtenschreiber passend zum Abschnitt
+﻿// MainWindow.xaml.cs - Version: 8.8.7-osm.248 (2027-01-01) - Streckenmodule des ausgewaehlten Fahrplans im Hintergrund vorab lesen
+// MainWindow.xaml.cs - Version: 8.8.7-osm.246 (2027-01-01) - Abschnitt fahren: Weg im Fahrtenschreiber passend zum Abschnitt
 // MainWindow.xaml.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Zug im temporaeren Fahrplan auch hinten kuerzen
 // MainWindow.xaml.cs - Version: 8.8.7-osm.241 (2027-01-01) - Zugdateien nur noch fuer den Start ueber die Befehlszeile
 // MainWindow.xaml.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: Zug wird schon vor der Fahrplan-Optimierung gekuerzt
@@ -5270,6 +5271,9 @@ setTimeout(() => {
         // Call your desired function or logic
         if (selectedItem != null)
         {
+          Options optionen = DataManager.Instance.options; // 8.8.7-osm.248
+          if (optionen.RO_trainselectioncriteria_Stations && !optionen.StartOnlySelectedTrain && selectedItem.TimeTable.StrModules != null) // 8.8.7-osm.248
+            _ = FahrplanauswahlLader.LiesVorab(selectedItem.TimeTable.StrModules.Select(m => m.Datei?.Dateiname)); // 8.8.7-osm.248
           if (!string.IsNullOrEmpty(selectedItem.Begruessungsdatei))
           {
             //DataManager.Instance.webview.Source = new Uri(selectedItem.Begruessungsdatei);

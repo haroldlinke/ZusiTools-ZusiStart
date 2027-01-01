@@ -1,4 +1,5 @@
-﻿// ZugwegTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - ausgewaehlter Zug endet frueher
+﻿// ZugwegTests.cs - Version: 8.8.7-osm.248 (2027-01-01) - Module vorab lesen
+// ZugwegTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - ausgewaehlter Zug endet frueher
 // ZugwegTests.cs - Version: 8.8.7-osm.244 (2027-01-01) - andere Zuege bei Fahrt ab Signal kuerzen
 // ZugwegTests.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl aus gelesenen Zuegen und Modulen
 // ZugwegTests.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges und Auswahl der Zuege und Module
@@ -273,6 +274,29 @@ namespace ZusiStart.Tests
       var d = FahrplanauswahlLader.Uebernimm(zug, "0123", ende: new Endstelle(1, "B", "", default, true, default, false));
       Assert.Equal((2, Uhr("11:01")), (d.Halte.Count, d.Abgleiszeit));
       Assert.Equal(3, FahrplanauswahlLader.Uebernimm(zug, "0123").Halte.Count);
+    }
+
+    [Fact] // 8.8.7-osm.248
+    public async Task VorabGelesenesModulWirdNichtNochmalGelesen()
+    {
+      string pfad = Datei("V.st3");
+      string Inhalt(string signal) => $"""
+        <?xml version="1.0" encoding="UTF-8"?><Zusi><Info DateiTyp="Strecke" Version="A.1" MinVersion="A.1"/><Strecke>
+        <ReferenzElemente ReferenzNr="1" StrElement="1" StrNorm="1" RefTyp="4"/>
+        <StrElement Nr="1"><g/><b X="100"/><InfoNormRichtung><Signal NameBetriebsstelle="V" Signalname="{signal}"><p/><phi/></Signal></InfoNormRichtung></StrElement>
+        <Fahrstrasse FahrstrName="Aufgleispunkt -&gt; V" FahrstrTyp="TypZug" Laenge="100"><FahrstrStart Ref="9"><Datei/></FahrstrStart><FahrstrZiel Ref="1"><Datei/></FahrstrZiel></Fahrstrasse>
+        </Strecke></Zusi>
+        """;
+      string Fehler(string signal) => FahrplanauswahlLader.LadeNetz(new[] { FahrplanauswahlLader.Modulpfad(pfad) }).SucheWeg(Z("Z", "Aufgleispunkt -> V", H("10:00", "10:01", "V", signal))).Fehler;
+      File.WriteAllText(pfad, Inhalt("A"));
+      DateTime stand = File.GetLastWriteTimeUtc(pfad);
+      await FahrplanauswahlLader.LiesVorab(new[] { pfad }, 0);
+
+      File.WriteAllText(pfad, Inhalt("B"));
+      File.SetLastWriteTimeUtc(pfad, stand); // gleicher Stand: der gemerkte Inhalt gilt
+      Assert.Equal("", Fehler("A"));
+      File.SetLastWriteTimeUtc(pfad, stand.AddSeconds(5));
+      Assert.Equal("", Fehler("B"));
     }
   }
 }
