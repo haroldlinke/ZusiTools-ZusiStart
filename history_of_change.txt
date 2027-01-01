@@ -1,5 +1,5 @@
 ﻿
-8.8.7.242 - 01.01.2027
+8.8.7.243 - 01.01.2027
 Neu:
 - Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
 - Routegraph:
