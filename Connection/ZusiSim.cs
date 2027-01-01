@@ -1,4 +1,4 @@
-﻿// ZusiSim.cs - Version: 8.8.7-osm.248 (2027-01-01) - Zug starten, sobald Zusi Verbindungen dauerhaft annimmt, statt immer 11 Sekunden zu warten
+﻿// ZusiSim.cs - Version: 8.8.7-osm.249 (2027-01-01) - wieder feste Wartezeit (Zusi stuerzt bei zu fruehem Zugstart ab), waehrenddessen die Fenster von Zusi protokollieren
 // ZusiSim.cs - Version: 8.8.7-osm.220 (2026-12-29) - Abfrage, ob Zusi gerade gestartet wird (Issue 78)
 // ZusiSim.cs - Version: 8.8.7-osm.218 (2026-12-29) - Fehler abfangen und melden, statt ZusiStart zu beenden (Issue 76)
 // ZusiSim.cs - Version: 8.8.7-osm.181 (2026-12-21) - Zusi lief schon (von Zusi aus gestartet): Prozessende ueberwachen, damit der naechste Zugstart Zusi neu startet
@@ -6,8 +6,10 @@ using IpcCommLib;
 using log4net;
 using Sovoma;
 using System;
+using System.Collections.Generic; // 8.8.7-osm.249
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text; // 8.8.7-osm.249
 using System.Threading;
 using System.Threading.Tasks;
 using ZusiStart.Data; // 8.8.7-osm.218
@@ -18,8 +20,9 @@ namespace ZusiStart.Connection
     class ZusiSim
     {
         private const string _ZusiProcessName = "ZusiSim.64";
-        private static readonly TimeSpan WarteHoechstens = TimeSpan.FromSeconds(11); // so lange wurde bis 8.8.7-osm.247 immer gewartet // 8.8.7-osm.248
-        private static readonly TimeSpan VerbindungHaelt = TimeSpan.FromSeconds(2); // die erste Verbindung trennt Zusi nach weniger als einer Sekunde // 8.8.7-osm.248
+        // Vor Ablauf dieser Zeit darf kein Zugstart zu Zusi: Nach 2,7 s stuerzte Zusi 3.5.15.21 mit einer Zugriffsverletzung ab, // 8.8.7-osm.249
+        // obwohl es schon Verbindungen annahm und ein Fenster hatte (01.01.2027) // 8.8.7-osm.249
+        private static readonly TimeSpan WarteNachStart = TimeSpan.FromSeconds(12); // 8.8.7-osm.249
 
         //const int SW_HIDE = 0;
         //const int SW_SHOWNORMAL = 1;
@@ -42,6 +45,29 @@ namespace ZusiStart.Connection
 
             [DllImport("User32.dll")]
             public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam); // 8.8.7-osm.249
+
+            [DllImport("User32.dll")] // 8.8.7-osm.249
+            public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam); // 8.8.7-osm.249
+
+            [DllImport("User32.dll")] // 8.8.7-osm.249
+            public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId); // 8.8.7-osm.249
+
+            [DllImport("User32.dll")] // 8.8.7-osm.249
+            public static extern bool IsWindowVisible(IntPtr hWnd); // 8.8.7-osm.249
+
+            [DllImport("User32.dll")] // 8.8.7-osm.249
+            public static extern bool IsIconic(IntPtr hWnd); // 8.8.7-osm.249
+
+            [DllImport("User32.dll")] // 8.8.7-osm.249
+            public static extern bool IsWindowEnabled(IntPtr hWnd); // 8.8.7-osm.249
+
+            [DllImport("User32.dll", CharSet = CharSet.Unicode)] // 8.8.7-osm.249
+            public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount); // 8.8.7-osm.249
+
+            [DllImport("User32.dll", CharSet = CharSet.Unicode)] // 8.8.7-osm.249
+            public static extern int InternalGetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount); // 8.8.7-osm.249
         }
 
         private static readonly ILog _log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -229,15 +255,44 @@ namespace ZusiStart.Connection
             }
         }
 
-        //--------------------------------------------------------------------- // 8.8.7-osm.248
-        private static bool HatFenster() // 8.8.7-osm.248
-        { // 8.8.7-osm.248
-            foreach (Process p in Process.GetProcessesByName(_ZusiProcessName)) // 8.8.7-osm.248
-                using (p) // 8.8.7-osm.248
-                    if (p.MainWindowHandle != IntPtr.Zero) // 8.8.7-osm.248
-                        return true; // 8.8.7-osm.248
-            return false; // 8.8.7-osm.248
-        } // 8.8.7-osm.248
+        //--------------------------------------------------------------------- // 8.8.7-osm.249
+        // Wartet und protokolliert jede Aenderung der Fenster von Zusi. Daran soll sich spaeter erkennen lassen, wann Zusi bereit ist. // 8.8.7-osm.249
+        private static void WarteUndProtokolliereFenster() // 8.8.7-osm.249
+        { // 8.8.7-osm.249
+            var uhr = Stopwatch.StartNew(); // 8.8.7-osm.249
+            string vorher = null; // 8.8.7-osm.249
+            while (uhr.Elapsed < WarteNachStart) // 8.8.7-osm.249
+            { // 8.8.7-osm.249
+                string fenster = Fenster(); // 8.8.7-osm.249
+                if (fenster != vorher) // 8.8.7-osm.249
+                    _log.Info($"Zusi-Start nach {uhr.ElapsedMilliseconds} ms, Fenster: {fenster}"); // 8.8.7-osm.249
+                vorher = fenster; // 8.8.7-osm.249
+                Thread.Sleep(100); // 8.8.7-osm.249
+            } // 8.8.7-osm.249
+        } // 8.8.7-osm.249
+
+        private static string Fenster() // 8.8.7-osm.249
+        { // 8.8.7-osm.249
+            var ids = new HashSet<uint>(); // 8.8.7-osm.249
+            foreach (Process p in Process.GetProcessesByName(_ZusiProcessName)) // 8.8.7-osm.249
+                using (p) // 8.8.7-osm.249
+                    ids.Add((uint)p.Id); // 8.8.7-osm.249
+            var liste = new List<string>(); // 8.8.7-osm.249
+            NativeMethods.EnumWindows((hWnd, _) => // 8.8.7-osm.249
+            { // 8.8.7-osm.249
+                NativeMethods.GetWindowThreadProcessId(hWnd, out uint id); // 8.8.7-osm.249
+                if (ids.Contains(id) && NativeMethods.IsWindowVisible(hWnd)) // 8.8.7-osm.249
+                { // 8.8.7-osm.249
+                    var klasse = new StringBuilder(256); // 8.8.7-osm.249
+                    var titel = new StringBuilder(256); // 8.8.7-osm.249
+                    NativeMethods.GetClassName(hWnd, klasse, klasse.Capacity); // 8.8.7-osm.249
+                    NativeMethods.InternalGetWindowText(hWnd, titel, titel.Capacity); // wartet nicht auf Zusi // 8.8.7-osm.249
+                    liste.Add($"{klasse} \"{titel}\"{(NativeMethods.IsIconic(hWnd) ? " minimiert" : "")}{(NativeMethods.IsWindowEnabled(hWnd) ? "" : " gesperrt")}"); // 8.8.7-osm.249
+                } // 8.8.7-osm.249
+                return true; // 8.8.7-osm.249
+            }, IntPtr.Zero); // 8.8.7-osm.249
+            return liste.Count == 0 ? "keine" : string.Join("; ", liste); // 8.8.7-osm.249
+        } // 8.8.7-osm.249
 
         //---------------------------------------------------------------------
         private Process RunZusi(string trainFile)
@@ -282,19 +337,7 @@ namespace ZusiStart.Connection
                         //break; // 8.8.7-osm.248
                     //} // 8.8.7-osm.248
                 //} // 8.8.7-osm.248
-                var warten = Stopwatch.StartNew(); // 8.8.7-osm.248
-                if (!string.IsNullOrEmpty(trainFile)) // Start ueber die Befehlszeile: kein TCP-Server, auf den sich warten liesse // 8.8.7-osm.248
-                { // 8.8.7-osm.248
-                    Thread.Sleep(WarteHoechstens); // 8.8.7-osm.248
-                } // 8.8.7-osm.248
-                else if (ZusiBereitschaft.Warte(ZusiBereitschaft.TcpPort, VerbindungHaelt, WarteHoechstens, HatFenster)) // 8.8.7-osm.248
-                { // 8.8.7-osm.248
-                    _log.Info($"Zusi ist nach {warten.ElapsedMilliseconds} ms bereit"); // 8.8.7-osm.248
-                } // 8.8.7-osm.248
-                else // 8.8.7-osm.248
-                { // 8.8.7-osm.248
-                    _log.Info($"Zusi hat sich nicht bereit gemeldet, Zugstart nach {warten.ElapsedMilliseconds} ms wie bisher"); // 8.8.7-osm.248
-                } // 8.8.7-osm.248
+                WarteUndProtokolliereFenster(); // 8.8.7-osm.249
                 Process[] aktuell = Process.GetProcessesByName(_ZusiProcessName); // neu abfragen, damit das Fenster bekannt ist // 8.8.7-osm.248
                 if (aktuell.Length > 0) // 8.8.7-osm.248
                     processes = aktuell; // 8.8.7-osm.248

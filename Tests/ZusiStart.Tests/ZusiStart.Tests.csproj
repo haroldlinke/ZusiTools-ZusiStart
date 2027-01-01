@@ -39,7 +39,6 @@
     <Compile Include="..\..\Data\BuchfahrplanAbschnitt.cs" Link="ZusiStart\BuchfahrplanAbschnitt.cs" /> <!-- 8.8.7-osm.246 -->
     <Compile Include="..\..\Data\Zugweg.cs" Link="ZusiStart\Zugweg.cs" /> <!-- 8.8.7-osm.241 -->
     <Compile Include="..\..\Data\FahrplanauswahlLader.cs" Link="ZusiStart\FahrplanauswahlLader.cs" /> <!-- 8.8.7-osm.241 -->
-    <Compile Include="..\..\Connection\ZusiBereitschaft.cs" Link="ZusiStart\ZusiBereitschaft.cs" /> <!-- 8.8.7-osm.248 -->
     <Compile Include="..\..\Gleisbelegung\GleisZuordnung.cs" Link="ZusiStart\GleisZuordnung.cs" /> <!-- 8.8.7-osm.231 -->
     <Compile Include="..\..\Miscellaneous\ZusiDatenbank.cs" Link="ZusiStart\ZusiDatenbank.cs" /> <!-- 8.8.7-osm.231 -->
   </ItemGroup>
