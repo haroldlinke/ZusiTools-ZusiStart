@@ -1,5 +1,5 @@
 ﻿
-8.8.7.241 - 01.01.2027
+8.8.7.242 - 01.01.2027
 Neu:
 - Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
 - Routegraph:
@@ -7,6 +7,8 @@ Neu:
 
 Korrekturen:
 - Zugstart:
+  - Die Fahrplan-Optimierung ist bei großen Fahrplänen deutlich schneller. Sie behält nur noch Züge, die auf der Strecke des ausgewählten Zuges fahren. Bisher blieben auch viele Züge von weiter entfernten Strecken übrig.
+  - Auch nach einem Lok- oder Zugtausch wählt die Fahrplan-Optimierung Züge und Streckenmodule nach der Strecke aus. Bisher richtete sie sich dann nur nach der Uhrzeit.
   - Mit eingeschalteter Fahrplan-Optimierung startet der Zug jetzt auch, wenn der TCP-Server von Zusi ausgeschaltet bleibt.
   - Nach einem Lok- oder Zugtausch enthält der Startfahrplan die Züge jetzt selbst. Bisher entstand für jeden Zug eine eigene Datei.
 - Routegraph: Unter "Visualisieren", "Fahrleitung" haben Strecken mit 750 V Gleichstrom jetzt eine eigene Farbe und stehen in der Legende. Bisher erschienen sie schwarz wie Strecken ohne Fahrleitung.

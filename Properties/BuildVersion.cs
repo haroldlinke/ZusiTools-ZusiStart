@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.241 (2027-01-01) - Fahrplan-Optimierung ohne ZusiCLIProject, Stufe 1 (Probelauf)
+﻿// BuildVersion.cs - Version: 8.8.7-osm.242 (2027-01-01) - Fahrplan-Optimierung ohne ZusiCLIProject, Stufe 2 (umgestellt)
+// BuildVersion.cs - Version: 8.8.7-osm.241 (2027-01-01) - Fahrplan-Optimierung ohne ZusiCLIProject, Stufe 1 (Probelauf)
 // BuildVersion.cs - Version: 8.8.7-osm.240 (2027-01-01) - Weichennummern im Gleisplan ohne Betriebsstelle
 // BuildVersion.cs - Version: 8.8.7-osm.238 (2027-01-01) - Fahrstrassen-Finder: Weichennummern im Gleisplan
 // BuildVersion.cs - Version: 8.8.7-osm.237 (2027-01-01) - Routegraph: 750 V Gleichstrom bei der Fahrleitung
@@ -288,7 +289,7 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.236"; // 8.8.7-osm.236 // 8.8.7-osm.237
     //public const string Text = "8.8.7.237"; // 8.8.7-osm.237 // 8.8.7-osm.238
     //public const string Text = "8.8.7.238"; // 8.8.7-osm.238 // 8.8.7-osm.240
-    public const string Text = "8.8.7.241"; // 8.8.7-osm.240
+    public const string Text = "8.8.7.242"; // 8.8.7-osm.240
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102

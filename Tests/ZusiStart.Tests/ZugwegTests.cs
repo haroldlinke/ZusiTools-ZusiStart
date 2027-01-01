@@ -1,4 +1,5 @@
-﻿// ZugwegTests.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges und Auswahl der Zuege und Module
+﻿// ZugwegTests.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl aus gelesenen Zuegen und Modulen
+// ZugwegTests.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges und Auswahl der Zuege und Module
 using System.Xml.Linq;
 using Xunit;
 using ZusiStart.Data;
@@ -169,6 +170,36 @@ namespace ZusiStart.Tests
       var gelesen = new ZusiKlassenLib.TimeTable.TimeTableFile(neu);
       gelesen.Parse(true);
       Assert.Equal("1", Assert.Single(gelesen.Root.Trains).Train.Nummer);
+    }
+
+    [Fact] // 8.8.7-osm.242
+    public void WaehltAusGelesenenDateien()
+    {
+      string Modul(string ort)
+      {
+        string pfad = Datei(ort + ".st3");
+        File.WriteAllText(pfad, $"""
+          <?xml version="1.0" encoding="UTF-8"?><Zusi><Info DateiTyp="Strecke" Version="A.1" MinVersion="A.1"/><Strecke>
+          <ReferenzElemente ReferenzNr="1" StrElement="1" StrNorm="1" RefTyp="4"/>
+          <StrElement Nr="1"><g/><b X="100"/><InfoNormRichtung><Signal NameBetriebsstelle="{ort}" Signalname="N1"><p/><phi/></Signal></InfoNormRichtung></StrElement>
+          <Fahrstrasse FahrstrName="Aufgleispunkt -&gt; {ort} N1" FahrstrTyp="TypZug" Laenge="100"><FahrstrStart Ref="9"><Datei/></FahrstrStart><FahrstrZiel Ref="1"><Datei/></FahrstrZiel></Fahrstrasse>
+          </Strecke></Zusi>
+          """.TrimStart());
+        return pfad;
+      }
+      ZusiKlassenLib.Fahrplan.Zug Zug(string nummer, string ort, string zeit) => new(null, XElement.Parse($"""
+        <Zug Gattung="N" Nummer="{nummer}" FahrstrName="Aufgleispunkt -&gt; {ort} N1">
+        <FahrplanEintrag Ank="2000-01-01 {zeit}:00" Abf="2000-01-01 {zeit}:30" Betrst="{ort}"><FahrplanSignalEintrag FahrplanSignal="N1"/></FahrplanEintrag>
+        <FahrzeugVarianten Bezeichnung="default" ZufallsWert="1"/></Zug>
+        """));
+      var module = new[] { Modul("A"), Modul("B") };
+      var zuege = new[] { Zug("1", "A", "10:00"), Zug("2", "A", "10:00"), Zug("3", "B", "10:00"), Zug("4", "A", "12:00") };
+
+      var r = FahrplanauswahlLader.Waehle(zuege[0], zuege, module, "0123", 0, 0);
+      Assert.Equal("1,2", Text(r.Zuege.Select(z => z.Nummer)));
+      Assert.False(r.AlleModule);
+      Assert.Equal(FahrplanauswahlLader.Modulpfad(module[0]), Assert.Single(r.Module));
+      Assert.Equal("1,2,4", Text(FahrplanauswahlLader.Waehle(zuege[0], zuege, module, "0123", 0, 120).Zuege.Select(z => z.Nummer)));
     }
   }
 }
