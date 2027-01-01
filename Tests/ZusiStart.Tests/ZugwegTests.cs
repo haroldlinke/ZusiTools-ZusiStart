@@ -104,7 +104,7 @@ namespace ZusiStart.Tests
         <?xml version="1.0" encoding="UTF-8"?><Zusi><Info DateiTyp="Strecke" Version="A.1" MinVersion="A.1"/><Strecke>
         <ModulDateien><Datei Dateiname="Routes\X\Nachbar.st3"/></ModulDateien>
         <ReferenzElemente ReferenzNr="5" StrElement="1" StrNorm="1" RefTyp="4"/><ReferenzElemente ReferenzNr="6" StrElement="1" RefTyp="4"/>
-        <StrElement Nr="1"><g/><b X="100"/><InfoNormRichtung><Signal NameBetriebsstelle="M" Signalname="N1"/></InfoNormRichtung><InfoGegenRichtung><Signal NameBetriebsstelle="M" Signalname="P1"/></InfoGegenRichtung></StrElement>
+        <StrElement Nr="1"><g/><b X="100"/><InfoNormRichtung><Signal NameBetriebsstelle="M" Signalname="N1"><p/><phi/></Signal></InfoNormRichtung><InfoGegenRichtung><Signal NameBetriebsstelle="M" Signalname="P1"><p/><phi/></Signal></InfoGegenRichtung></StrElement>
         <Fahrstrasse FahrstrName="M N1 -&gt; M P1" FahrstrTyp="TypZug" Laenge="12.5"><FahrstrStart Ref="5"><Datei/></FahrstrStart><FahrstrZiel Ref="6"><Datei Dateiname="Routes\X\Ziel.st3"/></FahrstrZiel></Fahrstrasse>
         <Fahrstrasse FahrstrName="Rangieren" FahrstrTyp="TypRangier"><FahrstrStart Ref="5"/><FahrstrZiel Ref="6"/></Fahrstrasse>
         </Strecke></Zusi>
@@ -123,6 +123,7 @@ namespace ZusiStart.Tests
         <Zug Gattung="N" Nummer="1" FahrstrName="Aufgleispunkt -&gt; A N1">
         <FahrplanEintrag Ank="2000-01-01 10:00:00" Abf="2000-01-01 10:00:00" Betrst="A"><FahrplanSignalEintrag FahrplanSignal="N1"/></FahrplanEintrag>
         <FahrplanEintrag Abf="2000-01-01 10:10:00" Betrst="B" FzgVerbandAktion="2"><FahrplanSignalEintrag FahrplanSignal="F"/></FahrplanEintrag>
+        <FahrzeugVarianten Bezeichnung="default" ZufallsWert="1"/>
         </Zug>
         """);
       var zug = new ZusiKlassenLib.Fahrplan.Zug(null, x);
