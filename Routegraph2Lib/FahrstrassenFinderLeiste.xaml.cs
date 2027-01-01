@@ -1,4 +1,5 @@
-﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.211 (2026-12-27) - Spalte Hinweis folgt der Breite sofort
+﻿// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.238 (2027-01-01) - Haken "Weichennummern anzeigen"
+// FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.211 (2026-12-27) - Spalte Hinweis folgt der Breite sofort
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.210 (2026-12-27) - Spalte Hinweis passt sich der Breite an
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale, Hinweis auf fehlende Geschwindigkeit
 // FahrstrassenFinderLeiste.xaml.cs - Version: 8.8.7-osm.206 (2026-12-27) - Hinweisfenster: Signalgeschwindigkeit im Fahrweg vor der Anzeige des Startsignals
@@ -234,6 +235,8 @@ namespace ZusiCLIProject.Routegraph2
     public event Action<bool>? ModuleLaden;
     /// <summary>In eigenes Fenster auslagern oder zurueckholen.</summary>
     public event Action? FensterUmschalten; // 8.8.7-osm.197
+    /// <summary>Haken "Weichennummern anzeigen" geaendert.</summary>
+    public event Action? WeichennummernGeaendert; // 8.8.7-osm.238
 
     private FahrwegErgebnis? m_ergebnis;
     private Strecke.ElementInfo? m_zielFilter;
@@ -277,6 +280,17 @@ namespace ZusiCLIProject.Routegraph2
     /// <summary>Ziele der angezeigten Fahrwege.</summary>
     public IEnumerable<Strecke.ElementInfo> Ziele
       => m_ergebnis == null ? Enumerable.Empty<Strecke.ElementInfo>() : m_ergebnis.Fahrwege.Select(f => f.Ziel).Distinct();
+
+    // 8.8.7-osm.238
+    public bool WeichennummernZeigen
+    {
+      get => m_weichennummern.IsChecked == true;
+      set => m_weichennummern.IsChecked = value;
+    }
+
+    /// <summary>Gewaehltes Modul und die Module, in denen die angezeigten Fahrwege beginnen und enden.</summary>
+    public IEnumerable<Strecke> BeteiligteModule
+      => Ziele.Append(Start).Select(er => er?.ParentBuffer.Strecke).Append(Modul).OfType<Strecke>().Distinct();
 
     //-------------------------------------------------------------------
     /// <summary>Neues oder neu geladenes Streckennetz; das bisherige Startsignal wird nach Moeglichkeit wieder gewaehlt.</summary>
@@ -528,6 +542,8 @@ namespace ZusiCLIProject.Routegraph2
       BerechneAusschluesse();
       ZeigeListe(auswahl);
     }
+
+    private void Weichennummern_Click(object sender, RoutedEventArgs e) => WeichennummernGeaendert?.Invoke(); // 8.8.7-osm.238
 
     private void AusschlussListe_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -1,4 +1,5 @@
-﻿// Settings.Designer.cs - Version: 8.8.7-osm.225 (2026-12-29) - LOG_Ausfuehrlich
+﻿// Settings.Designer.cs - Version: 8.8.7-osm.238 (2027-01-01) - RG_FinderWeichennummern
+// Settings.Designer.cs - Version: 8.8.7-osm.225 (2026-12-29) - LOG_Ausfuehrlich
 // Settings.Designer.cs - Version: 8.8.7-osm.197 (2026-12-27) - RG_FinderFenster
 // Settings.Designer.cs - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition
 // Settings.Designer.cs - Version: 8.8.5-osm.99 (2026-12-05) - BFP_GleiseEinzeichnen
@@ -730,6 +731,22 @@ namespace ZusiStart.Properties
       set
       {
         this["RG_FinderFenster"] = value;
+      }
+    }
+
+    // 8.8.7-osm.238: Weichennummern des Fahrstrassen-Finders im Gleisplan zeigen
+    [global::System.Configuration.UserScopedSettingAttribute()]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.Configuration.DefaultSettingValueAttribute("False")]
+    public bool RG_FinderWeichennummern
+    {
+      get
+      {
+        return ((bool)(this["RG_FinderWeichennummern"]));
+      }
+      set
+      {
+        this["RG_FinderWeichennummern"] = value;
       }
     }
 

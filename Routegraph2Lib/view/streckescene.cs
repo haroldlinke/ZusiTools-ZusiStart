@@ -1,4 +1,5 @@
-﻿// streckescene.cs - Version: 8.8.7-osm.196 (2026-12-26) - SetzeFinderWege(): gesperrte Verbindungen des Fahrstrassen-Finders
+﻿// streckescene.cs - Version: 8.8.7-osm.238 (2027-01-01) - SetzeWeichennummern() fuer den Fahrstrassen-Finder
+// streckescene.cs - Version: 8.8.7-osm.196 (2026-12-26) - SetzeFinderWege(): gesperrte Verbindungen des Fahrstrassen-Finders
 // streckescene.cs - Version: 8.8.7-osm.195 (2026-12-26) - SetzeFinderMarken(): farbige Kreise fuer den Fahrstrassen-Finder
 // streckescene.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // streckescene.cs
@@ -737,6 +738,34 @@ namespace ZusiCLIProject.Routegraph2
         kreis.SetLod(lod);
         AddChild(kreis, null!);
         m_finderMarken.Add(kreis);
+      }
+    }
+
+    // 8.8.7-osm.238: Weichennummern des Fahrstrassen-Finders
+    private readonly List<Label> m_weichennummern = new();
+
+    /// <summary>8.8.7-osm.238: ersetzt die Weichennummern (null = nur entfernen). kehrTransform haelt die Schrift beim Zoomen gleich gross.</summary>
+    public void SetzeWeichennummern(IEnumerable<Weichennummer>? weichen, Color farbe, Transform kehrTransform, double lod)
+    {
+      foreach (var alt in m_weichennummern)
+      {
+        Children.Remove(alt);
+        IgnoreTransformations.Remove(alt);
+        alt.AssignInverseTransform(Transform.Identity); // von der Ansicht abmelden
+      }
+      m_weichennummern.Clear();
+      if (weichen == null)
+        return;
+      var dpi = VisualTreeHelper.GetDpi(this);
+      foreach (var w in weichen)
+      {
+        var label = new Label(w.Name, dpi) { Farbe = farbe, Pos = PunktInSzene(w.Ort), MinLod = 0.5f, IsHitTestVisible = false }; // MinLod wie bei den Signalnamen
+        label.SetzeNeben(new Vector(w.Seite.X, -w.Seite.Y), 5);
+        label.AssignInverseTransform(kehrTransform);
+        label.SetLod(lod);
+        Panel.SetZIndex(label, 5); // ueber der Hervorhebung des Fahrwegs
+        AddChild(label, null!);
+        m_weichennummern.Add(label);
       }
     }
 

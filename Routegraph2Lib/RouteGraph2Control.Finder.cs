@@ -1,4 +1,5 @@
-﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.227 (2026-12-30) - Beenden anhalten, solange Bedingungen nicht gespeichert sind (Fund 25)
+﻿// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.238 (2027-01-01) - Weichennummern im Gleisplan
+// RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.227 (2026-12-30) - Beenden anhalten, solange Bedingungen nicht gespeichert sind (Fund 25)
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.225 (2026-12-29) - bei Abbruch bleibt der bisherige Routegraph (Issue 94)
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale
 // RouteGraph2Control.Finder.cs - Version: 8.8.7-osm.197 (2026-12-27) - Finder in eigenem Fenster
@@ -28,6 +29,9 @@ namespace ZusiCLIProject.Routegraph2
     private StreckeScene? m_finderScene;          // Szene mit den Markierungen
     private BedingungenFenster? m_bedingungenFenster;
     private Window? m_finderHauptfenster;
+    private static readonly Color FinderFarbeWeichennummer = Color.FromRgb(170, 60, 0); // 8.8.7-osm.238
+    private StreckeScene? m_weichenScene; // 8.8.7-osm.238: Szene mit den Weichennummern
+    private HashSet<Strecke> m_weichenModule = new(); // 8.8.7-osm.238
 
     private bool FinderAktiv => m_finder.Visibility == Visibility.Visible;
 
@@ -47,6 +51,13 @@ namespace ZusiCLIProject.Routegraph2
       m_finder.ModuleLaden += LadeFinderModule;
       m_finder.FensterUmschalten += FinderFensterUmschalten; // 8.8.7-osm.197
       m_finder.Verwaltung.Geaendert += UeberwacheProgrammende;
+      m_finder.WeichennummernZeigen = RoutegraphHost.Einstellungen.RG_FinderWeichennummern; // 8.8.7-osm.238
+      m_finder.WeichennummernGeaendert += () => // 8.8.7-osm.238
+      {
+        RoutegraphHost.Einstellungen.RG_FinderWeichennummern = m_finder.WeichennummernZeigen;
+        RoutegraphHost.Einstellungen.Save();
+        ZeigeWeichennummern();
+      };
     }
 
     private void FahrstrassenFinderMenuItem_Changed(object sender, RoutedEventArgs e)
@@ -62,6 +73,7 @@ namespace ZusiCLIProject.Routegraph2
       {
         m_finderFenster?.Close(); // 8.8.7-osm.197
         LoescheFinderMarkierungen();
+        ZeigeWeichennummern(); // 8.8.7-osm.238
         WendeFahrstrassenHervorhebungAn();
       }
     }
@@ -85,6 +97,7 @@ namespace ZusiCLIProject.Routegraph2
     {
       m_finderWeg = weg;
       LoescheFinderMarkierungen();
+      ZeigeWeichennummern(); // 8.8.7-osm.238
       if (!FinderAktiv || m_streckeScene == null)
         return;
       double lod = m_streckeView.AktuellerLod();
@@ -109,6 +122,29 @@ namespace ZusiCLIProject.Routegraph2
         m_streckeScene.SetzeFinderWege(m_finder.GezeigteAusschluesse.Select(f => f.Pfad), FinderFarbeAusschluss, lod); // 8.8.7-osm.196
       m_streckeScene.SetzeFinderMarken(marken, lod);
       m_finderScene = m_streckeScene;
+    }
+
+    // 8.8.7-osm.238: Weichennummern der beteiligten Module; neu aufgebaut wird nur, wenn sich Szene oder Module aendern
+    private void ZeigeWeichennummern()
+    {
+      var module = new HashSet<Strecke>();
+      if (FinderAktiv && m_finder.WeichennummernZeigen && m_streckeScene != null)
+      {
+        module.UnionWith(m_finder.BeteiligteModule);
+        if (m_finderWeg != null) // Module zwischen Start und Ziel, Fahrweg aus dem Fenster "Bedingungen"
+          module.UnionWith(m_finderWeg.Pfad.Select(er => er.ParentBuffer.Strecke).OfType<Strecke>());
+      }
+      if (ReferenceEquals(m_weichenScene, m_streckeScene) && module.SetEquals(m_weichenModule))
+        return;
+      var sw = System.Diagnostics.Stopwatch.StartNew();
+      m_weichenScene?.SetzeWeichennummern(null, default, Transform.Identity, 1.0); // auch in einer inzwischen ausgetauschten Szene
+      m_weichenScene = m_streckeScene;
+      m_weichenModule = module;
+      if (module.Count == 0)
+        return;
+      var weichen = module.SelectMany(Weichennummer.Von).ToList();
+      m_streckeScene!.SetzeWeichennummern(weichen, FinderFarbeWeichennummer, m_streckeView.m_reverseTransform, m_streckeView.AktuellerLod());
+      Log.Info($"Fahrstrassen-Finder: {weichen.Count} Weichennummern aus {module.Count} Modulen, {sw.ElapsedMilliseconds} ms");
     }
 
     private void LoescheFinderMarkierungen()

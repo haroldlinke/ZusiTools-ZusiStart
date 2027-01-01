@@ -1,4 +1,5 @@
-﻿// fahrwegsuche.cs - Version: 8.8.7-osm.210 (2026-12-27) - Geschwindigkeitsvorgabe allein stehender Zs 3
+﻿// fahrwegsuche.cs - Version: 8.8.7-osm.238 (2027-01-01) - RefWeiche auch fuer weichennummern.cs
+// fahrwegsuche.cs - Version: 8.8.7-osm.210 (2026-12-27) - Geschwindigkeitsvorgabe allein stehender Zs 3
 // fahrwegsuche.cs - Version: 8.8.7-osm.208 (2026-12-27) - schwach abbiegende Weichen nach den Ereignissen beurteilen
 // fahrwegsuche.cs - Version: 8.8.7-osm.207 (2026-12-27) - Fahrstrassen ueber Kennlichtsignale; ohne Signalgeschwindigkeit = am schnellsten
 // fahrwegsuche.cs - Version: 8.8.7-osm.204 (2026-12-27) - Bogenweichen, Geschwindigkeit nur bis 30 m neben der Weiche
@@ -313,7 +314,8 @@ namespace ZusiCLIProject.Routegraph2
   //---------------------------------------------------------------------
   public static class FahrwegSuche
   {
-    private const int RefWeiche = 3;
+    //private const int RefWeiche = 3; // 8.8.7-osm.238
+    internal const int RefWeiche = 3; // 8.8.7-osm.238
     private const int RefSignal = 4;
 
     internal const int ErSignalgeschwindigkeit = 1; // 8.8.7-osm.201: internal

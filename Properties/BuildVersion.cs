@@ -1,4 +1,5 @@
-﻿// BuildVersion.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: erst kuerzen, dann optimieren
+﻿// BuildVersion.cs - Version: 8.8.7-osm.238 (2027-01-01) - Fahrstrassen-Finder: Weichennummern im Gleisplan
+// BuildVersion.cs - Version: 8.8.7-osm.236 (2026-12-31) - Fahrt ab Signal: erst kuerzen, dann optimieren
 // BuildVersion.cs - Version: 8.8.7-osm.235 (2026-12-30) - Fahrt ab Signal: Auswahl zeigt Start im Stand oder im Fahren
 // BuildVersion.cs - Version: 8.8.7-osm.234 (2026-12-30) - Fahrt ab Signal: Zug im temporaeren Fahrplan finden
 // BuildVersion.cs - Version: 8.8.7-osm.233 (2026-12-30) - Fahrt ab Signal (testweise)
@@ -281,7 +282,8 @@ namespace ZusiStart.Properties
     //public const string Text = "8.8.7.233"; // 8.8.7-osm.233 // 8.8.7-osm.234
     //public const string Text = "8.8.7.234"; // 8.8.7-osm.234 // 8.8.7-osm.235
     //public const string Text = "8.8.7.235"; // 8.8.7-osm.235 // 8.8.7-osm.236
-    public const string Text = "8.8.7.236"; // 8.8.7-osm.236
+    //public const string Text = "8.8.7.236"; // 8.8.7-osm.236 // 8.8.7-osm.238
+    public const string Text = "8.8.7.238"; // 8.8.7-osm.238
     //public const string Datum = "2026-12-02"; // 8.8.5-osm.94
     //public const string Datum = "2026-12-03"; // 8.8.5-osm.96
     //public const string Datum = "2026-12-05"; // 8.8.5-osm.96 // 8.8.6-osm.102
@@ -409,6 +411,7 @@ namespace ZusiStart.Properties
     //public const string Datum = "2026-12-30"; // 8.8.7-osm.233 // 8.8.7-osm.234
     //public const string Datum = "2026-12-30"; // 8.8.7-osm.234 // 8.8.7-osm.235
     //public const string Datum = "2026-12-30"; // 8.8.7-osm.235 // 8.8.7-osm.236
-    public const string Datum = "2026-12-31"; // 8.8.7-osm.236
+    //public const string Datum = "2026-12-31"; // 8.8.7-osm.236 // 8.8.7-osm.238
+    public const string Datum = "2027-01-01"; // 8.8.7-osm.238
   }
 }
