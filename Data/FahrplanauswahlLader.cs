@@ -1,4 +1,5 @@
-﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der ausgewaehlte Zug kann auch frueher enden
+﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.246 (2027-01-01) - Lage eines gefahrenen Abschnitts fuer den Buchfahrplan
+// FahrplanauswahlLader.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der ausgewaehlte Zug kann auch frueher enden
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal auf Wunsch auch die anderen Zuege kuerzen
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl der Zuege und Module fuer BuildTempTimeTable
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Streckenmodule und Zuege fuer die Auswahl in Zugweg.cs mit ZusiKlassenLib lesen
@@ -121,6 +122,32 @@ namespace ZusiStart.Data
       //return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug)); // 8.8.7-osm.244
       return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug), Zuglaenge(zug)); // 8.8.7-osm.244
     }
+
+    /// <summary>Kuerzt die Kopie des Buchfahrplans auf den gefahrenen Abschnitt. Ergebnis: Laufweg am neuen Beginn, null = nicht angepasst.</summary> // 8.8.7-osm.246
+    /// <param name="zug">der ungekuerzte Zug</param> // 8.8.7-osm.246
+    public static double? KuerzeBuchfahrplan(string datei, Zug zug, IEnumerable<string?> moduldateien, Startstelle? start, Endstelle? ende) // 8.8.7-osm.246
+    { // 8.8.7-osm.246
+      var daten = Uebernimm(zug, ""); // 8.8.7-osm.246
+      var netz = LadeNetz(moduldateien.Select(m => Modulpfad(m)).Where(m => m.Length > 0).Distinct().ToList()); // 8.8.7-osm.246
+      if (BuchfahrplanAbschnitt.Lage(netz, daten, start, ende) is not { } lage) // 8.8.7-osm.246
+      { // 8.8.7-osm.246
+        _log.Warn($"Buchfahrplan {daten.Name}: nicht angepasst, Weg bis zum Startsignal unbekannt"); // 8.8.7-osm.246
+        return null; // 8.8.7-osm.246
+      } // 8.8.7-osm.246
+      if (datei.Length > 0) // 8.8.7-osm.246
+      { // 8.8.7-osm.246
+        var dokument = System.Xml.Linq.XDocument.Load(datei, System.Xml.Linq.LoadOptions.PreserveWhitespace); // 8.8.7-osm.246
+        int vorher = dokument.Descendants("FplZeile").Count(); // 8.8.7-osm.246
+        if (BuchfahrplanAbschnitt.Kuerze(dokument, daten, start, ende, lage)) // 8.8.7-osm.246
+        { // 8.8.7-osm.246
+          StartAbSignal.Speichere(dokument, datei); // 8.8.7-osm.246
+          _log.Info($"Buchfahrplan {daten.Name}: Zeilen {vorher} -> {dokument.Descendants("FplZeile").Count()}, Laufweg ab {lage.Anfang:0} m bis {(lage.Ende is { } bis ? $"{bis:0} m" : ende == null ? "zum Ende" : "zur Betriebsstelle")}"); // 8.8.7-osm.246
+        } // 8.8.7-osm.246
+        else // 8.8.7-osm.246
+          _log.Warn($"Buchfahrplan {daten.Name}: nicht angepasst, keine Zeile im Abschnitt"); // 8.8.7-osm.246
+      } // 8.8.7-osm.246
+      return lage.Anfang; // 8.8.7-osm.246
+    } // 8.8.7-osm.246
 
     /// <summary>Waehlt aus den gelesenen Zuegen eines Fahrplans die aus, die mit dem ausgewaehlten fahren sollen. Module in der Schreibweise von <see cref="Modulpfad"/>.</summary>
     /// <param name="andereKuerzen">Die anderen Zuege fahren nur in der Zeit der eigenen Fahrt (nur mit startstelle oder ende).</param> // 8.8.7-osm.244

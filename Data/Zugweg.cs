@@ -1,4 +1,5 @@
-﻿// Zugweg.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal koennen auch die anderen Zuege vorn und hinten gekuerzt werden
+﻿// Zugweg.cs - Version: 8.8.7-osm.246 (2027-01-01) - Fahrstrasse nach ihrem Namen finden
+// Zugweg.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal koennen auch die anderen Zuege vorn und hinten gekuerzt werden
 // Zugweg.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Weg eines Zuges ueber die Fahrstrassen und Auswahl der Zuege und Module, ohne ZusiCLIProject
 using System;
 using System.Collections.Generic;
@@ -72,6 +73,8 @@ namespace ZusiStart.Data
     }
 
     public IReadOnlyList<string> Nachbarn(string modul) => _module.TryGetValue(modul, out var m) ? m.Nachbarn : Array.Empty<string>();
+
+    public Zugfahrstrasse? NachName(string name) => _nachName.GetValueOrDefault(name); // 8.8.7-osm.246
 
     /// <summary> // 8.8.7-osm.244
     /// Fahrstrasse, ueber die ein Zug vor dem Ziel von f aufgleisen kann: moeglichst ab Aufgleispunkt, sonst f selbst. // 8.8.7-osm.244

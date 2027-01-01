@@ -1,4 +1,5 @@
-﻿// DataManager.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der ausgewaehlte Zug kann auch frueher enden
+﻿// DataManager.cs - Version: 8.8.7-osm.246 (2027-01-01) - Abschnitt fahren: Buchfahrplan und EBuLa passen zum Abschnitt
+// DataManager.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der ausgewaehlte Zug kann auch frueher enden
 // DataManager.cs - Version: 8.8.7-osm.244 (2027-01-01) - Option: bei Fahrt ab Signal auch die anderen Zuege kuerzen
 // DataManager.cs - Version: 8.8.7-osm.243 (2027-01-01) - BuildTempTimeTable2, BuildTempTrain und CheckImportance2 auskommentiert
 // DataManager.cs - Version: 8.8.7-osm.242 (2027-01-01) - BuildTempTimeTable waehlt Zuege und Module selbst aus, BuildTempTimeTable2 (ZusiCLIProject) wird nicht mehr aufgerufen
@@ -5211,6 +5212,7 @@ Keine Erklärungen außerhalb des JSON.
       Dictionary<Zug, Zugkuerzung>? kuerzungen = null; // andere Zuege, die nur einen Teil ihres Laufwegs fahren // 8.8.7-osm.244
       var kuerzenInDatei = new List<(string Datei, string? Gattung, string? Nummer, Zugkuerzung Kuerzung)>(); // 8.8.7-osm.244
       HashSet<Zug>? bleiben = null; // null: Auswahl nur nach der Zeit (CheckImportance) // 8.8.7-osm.242
+      string buchfahrplanKopie = ""; // Buchfahrplan des ausgewaehlten Zuges // 8.8.7-osm.246
       original_modulecount = tmpTimeTable.StrModules.Count; // 8.8.7-osm.242
       if (options.RO_trainselectioncriteria_Stations && !options.StartOnlySelectedTrain && ausgewaehlterZug != null) // 8.8.7-osm.242
       { // 8.8.7-osm.242
@@ -5325,6 +5327,8 @@ Keine Erklärungen außerhalb des JSON.
               if (true) //(zd == null)
               {
                 System.IO.File.Copy(zug.BuchfahrplanRohDatei.FullPath, p, true);
+                if (istAusgewaehlt) // 8.8.7-osm.246
+                  buchfahrplanKopie = p; // 8.8.7-osm.246
               }
               else
               {
@@ -5595,6 +5599,18 @@ Keine Erklärungen außerhalb des JSON.
       if ((startstelle != null || ende != null) && result != "") // 8.8.7-osm.245
         //StartAbSignal.KuerzeDateien(new[] { tmpTimeTableName, result }, Selected_Train.Gattung, Selected_Train.Nummer, startstelle); // 8.8.7-osm.236 // 8.8.7-osm.245
         StartAbSignal.KuerzeDateien(new[] { tmpTimeTableName, result }, Selected_Train.Gattung, Selected_Train.Nummer, startstelle, ende); // 8.8.7-osm.245
+      ZusiLiveDaten.LaufwegAmStart = 0; // 8.8.7-osm.246
+      if ((startstelle != null || ende != null) && result != "" && ausgewaehlterZug != null) // 8.8.7-osm.246
+      { // 8.8.7-osm.246
+        try // 8.8.7-osm.246
+        { // 8.8.7-osm.246
+          ZusiLiveDaten.LaufwegAmStart = FahrplanauswahlLader.KuerzeBuchfahrplan(buchfahrplanKopie, ausgewaehlterZug, timeTable.StrModules.Select(m => m.Datei?.Dateiname), startstelle, ende) ?? 0; // 8.8.7-osm.246
+        } // 8.8.7-osm.246
+        catch (Exception ex) // die Fahrt klappt auch mit dem ganzen Buchfahrplan // 8.8.7-osm.246
+        { // 8.8.7-osm.246
+          _log.Error("Buchfahrplan konnte nicht an den Abschnitt angepasst werden: " + ex); // 8.8.7-osm.246
+        } // 8.8.7-osm.246
+      } // 8.8.7-osm.246
 
       // mit Fahrplan im Ganzen starten, wenn es sich um einen integrierten Fahrplan handelt
       if (result == null)
