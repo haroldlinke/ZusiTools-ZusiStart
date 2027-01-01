@@ -1,0 +1,124 @@
+﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.242 (2027-01-01) - Auswahl der Zuege und Module fuer BuildTempTimeTable
+// FahrplanauswahlLader.cs - Version: 8.8.7-osm.241 (2027-01-01) - neu: Streckenmodule und Zuege fuer die Auswahl in Zugweg.cs mit ZusiKlassenLib lesen
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using ZusiCLIProject.Routegraph2.Modell;
+using ZusiKlassenLib.Fahrplan;
+
+namespace ZusiStart.Data
+{
+  public static class FahrplanauswahlLader
+  {
+    private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(FahrplanauswahlLader));
+    // Voller Pfad -> gelesenes Modul; gilt, solange die Datei unveraendert ist
+    private static readonly ConcurrentDictionary<string, (DateTime Stand, Fahrstrassenmodul Modul)> s_module = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Hoechstens die halbe Rechenleistung, damit der Start von Zusi nicht ausgebremst wird.</summary>
+    public static ParallelOptions Parallel => new() { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+
+    /// <summary>Zusi-Pfad einer Datei in einheitlicher Schreibweise; ein Name ohne Ordner liegt neben der Bezugsdatei.</summary>
+    public static string Modulpfad(string? dateiname, string bezug = "") => ZusiDaten.VerweisAlsZusiPfad(dateiname ?? "", bezug).ToLowerInvariant();
+
+    /// <summary>Liest die Zugfahrstrassen, Signalnamen und Nachbarmodule einer .st3.</summary>
+    public static Fahrstrassenmodul LeseModul(string vollpfad, string modul)
+    {
+      bool alt = ZusiKlassenLib.ZusiObject.OhneUnbekannte;
+      ZusiKlassenLib.ZusiObject.OhneUnbekannte = true;
+      try
+      {
+        var datei = new ZusiKlassenLib.Route.StreckenDatei(vollpfad);
+        datei.Parse(true);
+        var strecke = datei.Strecke;
+
+        string Verweis(ZusiKlassenLib.Common.Datei? d) => string.IsNullOrEmpty(d?.Dateiname) ? modul : Modulpfad(d.Dateiname, modul);
+        Streckenpunkt Punkt(ZusiKlassenLib.Route.FahrstrItem f) => new(Verweis(f.Datei), f.Ref);
+
+        var signale = new Dictionary<(int Element, bool Norm), (string, string)>();
+        foreach (var e in strecke.StrElements)
+        {
+          if (e.InfoNormRichtung?.Signal is { } norm)
+            signale[((int)e.Nr, true)] = (norm.NameBetriebsstelle ?? "", norm.Signalname ?? "");
+          if (e.InfoGegenRichtung?.Signal is { } gegen)
+            signale[((int)e.Nr, false)] = (gegen.NameBetriebsstelle ?? "", gegen.Signalname ?? "");
+        }
+        var nachReferenz = new Dictionary<int, (string Betriebsstelle, string Signal)>();
+        foreach (var r in strecke.RefElements)
+          if (signale.TryGetValue((r.StrElement, r.SstrNorm == 1), out var s))
+            nachReferenz[r.ReferenzNr] = s;
+
+        var fahrstrassen = new List<Zugfahrstrasse>();
+        foreach (var f in strecke.FahrStrassen)
+        {
+          if (f.Typ != "TypZug" || f.Start == null || f.Ziel == null)
+            continue;
+          double.TryParse(f.Laenge, NumberStyles.Float, CultureInfo.InvariantCulture, out double laenge);
+          fahrstrassen.Add(new Zugfahrstrasse(f.Name ?? "", Punkt(f.Start), Punkt(f.Ziel), laenge, f.Weiche.Select(x => Verweis(x.Datei)).Distinct().ToArray()));
+        }
+        var nachbarn = strecke.ModulDateien.Where(m => !string.IsNullOrEmpty(m.Datei?.Dateiname)).Select(m => Verweis(m.Datei)).Distinct().ToList();
+        return new Fahrstrassenmodul(modul, fahrstrassen, nachReferenz, nachbarn);
+      }
+      finally
+      {
+        ZusiKlassenLib.ZusiObject.OhneUnbekannte = alt;
+      }
+    }
+
+    /// <summary>Liest alle Module (Schreibweise wie <see cref="Modulpfad"/>). Nicht lesbare fehlen im Netz; Zuege, die sie brauchen, haben dann keinen Weg.</summary>
+    public static Fahrstrassennetz LadeNetz(IReadOnlyList<string> module)
+    {
+      var gelesen = new Fahrstrassenmodul?[module.Count];
+      System.Threading.Tasks.Parallel.For(0, module.Count, Parallel, i =>
+      {
+        try
+        {
+          string pfad = ZusiDaten.Aufloesen(module[i]) ?? throw new FileNotFoundException("Datei nicht gefunden");
+          DateTime stand = File.GetLastWriteTimeUtc(pfad);
+          if (!s_module.TryGetValue(pfad, out var gemerkt) || gemerkt.Stand != stand)
+            s_module[pfad] = gemerkt = (stand, LeseModul(pfad, module[i]));
+          gelesen[i] = gemerkt.Modul;
+        }
+        catch (Exception ex)
+        {
+          _log.Warn($"Fahrplanauswahl: Fahrstrassen von {module[i]} nicht lesbar: {ex.Message}");
+        }
+      });
+      return new Fahrstrassennetz(gelesen.Where(m => m != null)!); // Reihenfolge wie im Fahrplan, nicht wie gelesen
+    }
+
+    /// <param name="lodZuege">die in den Optionen eingeschalteten LOD-Stufen, z.B. "0123"</param>
+    /// <param name="startstelle">nur fuer den ausgewaehlten Zug: er beginnt erst dort</param>
+    public static Zugdaten Uebernimm(Zug zug, string lodZuege, Startstelle? startstelle = null)
+    {
+      var halte = zug.FahrplanEintraege.Skip(startstelle?.ErsterEintrag ?? 0)
+        .Select(e => new Zughalt(e.Arrival, e.Departure, e.Bestrst ?? "", e.FahrplanSignalEintraege.Select(s => s.FahrplanSignal).ToList(), e.FzgVerbandAktion != TrainSetActionType.Default))
+        .ToList();
+      if (startstelle != null && halte.Count > 0)
+        halte[0] = halte[0] with { Ank = halte[0].Ank ?? startstelle.Aufgleiszeit };
+      return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug));
+    }
+
+    /// <summary>Waehlt aus den gelesenen Zuegen eines Fahrplans die aus, die mit dem ausgewaehlten fahren sollen. Module in der Schreibweise von <see cref="Modulpfad"/>.</summary>
+    public static (HashSet<Zug> Zuege, HashSet<string> Module, bool AlleModule) Waehle(Zug ausgewaehlt, IReadOnlyList<Zug> zuege, IEnumerable<string?> moduldateien, string lodZuege, int vorlaufMinuten, int nachlaufMinuten, Startstelle? startstelle = null) // 8.8.7-osm.242
+    { // 8.8.7-osm.242
+      var uhr = System.Diagnostics.Stopwatch.StartNew(); // 8.8.7-osm.242
+      var module = moduldateien.Select(m => Modulpfad(m)).Where(m => m.Length > 0).Distinct().ToList(); // 8.8.7-osm.242
+      var netz = LadeNetz(module); // 8.8.7-osm.242
+      long msModule = uhr.ElapsedMilliseconds; // 8.8.7-osm.242
+      var daten = zuege.Select(z => (Zug: z, Daten: Uebernimm(z, lodZuege, ReferenceEquals(z, ausgewaehlt) ? startstelle : null))).ToList(); // 8.8.7-osm.242
+      var gewaehlt = daten.First(d => ReferenceEquals(d.Zug, ausgewaehlt)).Daten; // 8.8.7-osm.242
+      var auswahl = Fahrplanauswahl.Berechne(netz, gewaehlt, daten.Select(d => d.Daten), vorlaufMinuten, nachlaufMinuten); // 8.8.7-osm.242
+      var bleiben = new HashSet<Zug>(daten.Where(d => auswahl.Zuege.Contains(d.Daten)).Select(d => d.Zug), ReferenceEqualityComparer.Instance); // 8.8.7-osm.242
+
+      _log.Info($"Fahrplanauswahl {gewaehlt.Name}: Züge {zuege.Count} -> {bleiben.Count}, Module {module.Count} -> {(auswahl.AlleModule ? module.Count : module.Count(auswahl.Module.Contains))}" // 8.8.7-osm.242
+              + $" (Module lesen {msModule} ms, Auswahl {uhr.ElapsedMilliseconds - msModule} ms)"); // 8.8.7-osm.242
+      if (auswahl.Hinweise.Count > 0) // 8.8.7-osm.242
+        _log.Info($"Fahrplanauswahl {gewaehlt.Name}: alle Module bleiben, {auswahl.Hinweise.Count} Züge ohne Weg: {string.Join("; ", auswahl.Hinweise.Take(10))}"); // 8.8.7-osm.242
+      return (bleiben, auswahl.Module, auswahl.AlleModule); // 8.8.7-osm.242
+    } // 8.8.7-osm.242
+  }
+}
