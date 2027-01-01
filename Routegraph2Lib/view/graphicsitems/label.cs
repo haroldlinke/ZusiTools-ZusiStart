@@ -1,4 +1,5 @@
-﻿// label.cs - Version: 8.8.6-osm.114 (2026-12-09) - Kontextmenue der Betriebsstellen nur, wenn die Anwendung es anbietet (RoutegraphHost.BetriebsstellenMenue)
+﻿// label.cs - Version: 8.8.7-osm.238 (2027-01-01) - SetzeNeben(): Text neben den Bezugspunkt setzen (Weichennummern)
+// label.cs - Version: 8.8.6-osm.114 (2026-12-09) - Kontextmenue der Betriebsstellen nur, wenn die Anwendung es anbietet (RoutegraphHost.BetriebsstellenMenue)
 // label.cs - Version: 8.8.6-osm.110 (2026-12-08) - Routegraph2Lib: Zugriffe auf ZusiStart ueber RoutegraphHost/RoutegraphDaten
 // label.cs
 // Version: 8.8.4-osm.78 (2026-11-30) - rote Kennzeichnung zentral ueber StreckeScene.FaerbeBetriebsstellen (keine Anmeldung je Label mehr:
@@ -261,6 +262,15 @@ namespace ZusiCLIProject.Routegraph2
         m_rectangle.RenderTransform = m_textBlock.RenderTransform;
         this.RenderTransform = this.RenderTransform;
       }
+    }
+
+    // 8.8.7-osm.238
+    /// <summary>Text neben den Bezugspunkt setzen. Richtung: Einheitsvektor in Bildschirmkoordinaten (y nach unten), Abstand in Bildpunkten.</summary>
+    public void SetzeNeben(Vector richtung, double abstand)
+    {
+      double b = m_rectangle.Width / 2.0, h = m_rectangle.Height / 2.0;
+      m_textBlock.RenderTransform = new TranslateTransform(richtung.X * (b + abstand) - b, richtung.Y * (h + abstand) - h);
+      m_rectangle.RenderTransform = m_textBlock.RenderTransform;
     }
 
     public void MoveBy(double x, double y)

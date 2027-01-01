@@ -1,4 +1,5 @@
-﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.237 (2027-01-01) - 8.0.24: 750 V Gleichstrom bei Visualisieren, Fahrleitung -->
+﻿<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.238 (2027-01-01) - 8.0.25: Weichennummern im Fahrstraßen-Finder -->
+<!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.237 (2027-01-01) - 8.0.24: 750 V Gleichstrom bei Visualisieren, Fahrleitung -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.227 (2026-12-30) - 8.0.23: Beenden anhalten, solange Bedingungen nicht gespeichert sind -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.226 (2026-12-29) - Tests duerfen auf interne Teile zugreifen -->
 <!-- Routegraph2Lib.csproj - Version: 8.8.7-osm.225 (2026-12-29) - 8.0.22: Fehler und Abbruch beim Laden, Kartenspeicher begrenzt -->
@@ -54,7 +55,8 @@
     <!-- <Version>8.0.21</Version> 8.8.7-osm.218 / 8.8.7-osm.225 -->
     <!-- <Version>8.0.22</Version> 8.8.7-osm.225 / 8.8.7-osm.227 -->
     <!-- <Version>8.0.23</Version> 8.8.7-osm.227 / 8.8.7-osm.237 -->
-    <Version>8.0.24</Version> <!-- 8.8.7-osm.237 -->
+    <!-- <Version>8.0.24</Version> 8.8.7-osm.237 / 8.8.7-osm.238 -->
+    <Version>8.0.25</Version> <!-- 8.8.7-osm.238 -->
     <PackageId>Routegraph2Lib</PackageId>
     <Authors>Harold Linke</Authors>
     <Description>Routegraph (Streckenkarte) fuer Zusi 3 - Port von zusitools/routegraph2 0.1.22, gemeinsam genutzt von ZusiStart und ZusiMeter</Description>

@@ -1,4 +1,5 @@
-﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.211 (2026-12-27) - Spalte „Hinweis“ folgt der Breite sofort -->
+﻿<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.238 (2027-01-01) - Haken „Weichennummern anzeigen“ -->
+<!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.211 (2026-12-27) - Spalte „Hinweis“ folgt der Breite sofort -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.210 (2026-12-27) - Spalte „Hinweis“ passt sich der Breite an -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.209 (2026-12-27) - ohne waagerechten Rollbalken -->
 <!-- FahrstrassenFinderLeiste.xaml - Version: 8.8.7-osm.208 (2026-12-27) - lange Listen schneller aufbauen -->
@@ -33,6 +34,7 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/> <!-- 8.8.7-osm.196 -->
+          <RowDefinition Height="Auto"/> <!-- 8.8.7-osm.238 -->
         </Grid.RowDefinitions>
         <TextBlock Text="Art" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <ComboBox x:Name="m_art" Grid.Column="1" Margin="0,2" SelectionChanged="Art_SelectionChanged">
@@ -75,6 +77,10 @@
             <ComboBoxItem Content="Wenigste Ausschlüsse"/>
           </ComboBox>
         </DockPanel>
+        <!-- 8.8.7-osm.238 -->
+        <TextBlock Grid.Row="5" Text="Gleisplan" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <CheckBox x:Name="m_weichennummern" Grid.Row="5" Grid.Column="1" Margin="0,3" Content="Weichennummern anzeigen" HorizontalAlignment="Left"
+                  Click="Weichennummern_Click" ToolTip="Zeigt an jeder Weiche ihre Bezeichnung: im gewählten Modul und in den Modulen, in die die Fahrwege führen. Die Nummern erscheinen wie die Signalnamen erst ab einer bestimmten Vergrößerung."/>
       </Grid>
       <StackPanel DockPanel.Dock="Bottom">
         <!-- 8.8.7-osm.196 -->

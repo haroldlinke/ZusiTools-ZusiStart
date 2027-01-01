@@ -1,4 +1,5 @@
 ﻿<?xml version='1.0' encoding='utf-8'?>
+<!-- Settings.settings - Version: 8.8.7-osm.238 (2027-01-01) - Einstellung RG_FinderWeichennummern -->
 <!-- Settings.settings - Version: 8.8.7-osm.225 (2026-12-29) - LOG_Ausfuehrlich -->
 <!-- Settings.settings - Version: 8.8.7-osm.197 (2026-12-27) - Einstellung RG_FinderFenster -->
 <!-- Settings.settings - Version: 8.8.6-osm.124 (2026-12-10) - ZM_FensterPosition -->
@@ -146,6 +147,10 @@
     <!-- 8.8.7-osm.197 -->
     <Setting Name="RG_FinderFenster" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
+    </Setting>
+    <!-- 8.8.7-osm.238 -->
+    <Setting Name="RG_FinderWeichennummern" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
     </Setting>
     <!-- 8.8.7-osm.225 -->
     <Setting Name="LOG_Ausfuehrlich" Type="System.Boolean" Scope="User">

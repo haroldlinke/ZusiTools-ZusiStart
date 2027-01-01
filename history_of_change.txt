@@ -1,11 +1,12 @@
 ﻿
-8.8.7.237 - 01.01.2027
-Korrekturen:
-- Routegraph: Unter "Visualisieren", "Fahrleitung" haben Strecken mit 750 V Gleichstrom jetzt eine eigene Farbe und stehen in der Legende. Bisher erschienen sie schwarz wie Strecken ohne Fahrleitung.
-
-8.8.7.236 - 31.12.2026
+8.8.7.240 - 01.01.2027
 Neu:
 - Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
+- Routegraph:
+  - Der Fahrstraßen-Finder zeigt auf Wunsch an jeder Weiche ihre Nummer im Gleisplan. Einschalten lässt sich das im Finder mit "Weichennummern anzeigen".
+
+Korrekturen:
+- Routegraph: Unter "Visualisieren", "Fahrleitung" haben Strecken mit 750 V Gleichstrom jetzt eine eigene Farbe und stehen in der Legende. Bisher erschienen sie schwarz wie Strecken ohne Fahrleitung.
 
 8.8.7.232 - 30.12.2026
 Hinweise:
