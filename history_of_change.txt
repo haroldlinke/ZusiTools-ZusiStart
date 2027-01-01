@@ -1,9 +1,9 @@
 ﻿
-8.8.7.238 - 01.01.2027
+8.8.7.240 - 01.01.2027
 Neu:
 - Zugstart: Mit "Fahrt ab Signal …" beginnt der ausgewählte Zug erst an einem späteren Signal seines Zuglaufs, zum Beispiel um den Abschnitt vor einer Zwangsbremsung noch einmal zu fahren. Die Fahrplan-Optimierung berücksichtigt dabei nur den verbleibenden Zuglauf.
 - Routegraph:
-  - Der Fahrstraßen-Finder zeigt auf Wunsch an jeder Weiche ihre Bezeichnung im Gleisplan. Einschalten lässt sich das im Finder mit "Weichennummern anzeigen".
+  - Der Fahrstraßen-Finder zeigt auf Wunsch an jeder Weiche ihre Nummer im Gleisplan. Einschalten lässt sich das im Finder mit "Weichennummern anzeigen".
 
 8.8.7.232 - 30.12.2026
 Hinweise:
