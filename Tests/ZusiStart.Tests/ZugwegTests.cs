@@ -106,7 +106,7 @@ namespace ZusiStart.Tests
         <ReferenzElemente ReferenzNr="5" StrElement="1" StrNorm="1" RefTyp="4"/><ReferenzElemente ReferenzNr="6" StrElement="1" RefTyp="4"/>
         <StrElement Nr="1"><g/><b X="100"/><InfoNormRichtung><Signal NameBetriebsstelle="M" Signalname="N1"><p/><phi/></Signal></InfoNormRichtung><InfoGegenRichtung><Signal NameBetriebsstelle="M" Signalname="P1"><p/><phi/></Signal></InfoGegenRichtung></StrElement>
         <Fahrstrasse FahrstrName="M N1 -&gt; M P1" FahrstrTyp="TypZug" Laenge="12.5"><FahrstrStart Ref="5"><Datei/></FahrstrStart><FahrstrZiel Ref="6"><Datei Dateiname="Routes\X\Ziel.st3"/></FahrstrZiel></Fahrstrasse>
-        <Fahrstrasse FahrstrName="Rangieren" FahrstrTyp="TypRangier"><FahrstrStart Ref="5"/><FahrstrZiel Ref="6"/></Fahrstrasse>
+        <Fahrstrasse FahrstrName="Rangieren" FahrstrTyp="TypRangier"><FahrstrStart Ref="5"><Datei/></FahrstrStart><FahrstrZiel Ref="6"><Datei/></FahrstrZiel></Fahrstrasse>
         </Strecke></Zusi>
         """);
       var m = FahrplanauswahlLader.LeseModul(pfad, @"routes\x\m.st3");
