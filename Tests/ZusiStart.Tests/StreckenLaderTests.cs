@@ -49,14 +49,14 @@ namespace ZusiStart.Tests
       Assert.Same(strecke.ElementNr(2), Assert.Single(strecke.ElementNr(1)!.NachfolgerNorm));
     }
 
-    // 8.8.7-osm.237: Volt="7" ist 750 V Gleichstrom (Stromschiene)
+    // 8.8.7-osm.237: Volt="7" ist 750 V Gleichstrom
     [Fact]
     public void LiestStromsystem750V()
     {
       string pfad = SchreibeStrecke("Modul750.st3");
       File.WriteAllText(pfad, File.ReadAllText(pfad).Replace("<StrElement Nr=\"1\"", "<StrElement Nr=\"1\" Volt=\"7\""));
       var strecke = StreckenLader.LeseStrecke(pfad, pfad);
-      Assert.Equal(Strecke.Element.Stromsysteme.DC_750V_Stromschiene, strecke.ElementNr(1)!.Stromsystem);
+      Assert.Equal(Strecke.Element.Stromsysteme.DC_750V, strecke.ElementNr(1)!.Stromsystem);
       Assert.Equal(Strecke.Element.Stromsysteme.Ohne, strecke.ElementNr(2)!.Stromsystem);
     }
 
