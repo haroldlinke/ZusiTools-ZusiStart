@@ -1,4 +1,5 @@
-﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.248 (2027-01-01) - Streckenmodule schon beim Auswaehlen eines Fahrplans im Hintergrund lesen
+﻿// FahrplanauswahlLader.cs - Version: 8.8.7-osm.252 (2027-01-02) - Abschnitt fahren: Beginn nach dem Wenden
+// FahrplanauswahlLader.cs - Version: 8.8.7-osm.248 (2027-01-01) - Streckenmodule schon beim Auswaehlen eines Fahrplans im Hintergrund lesen
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.246 (2027-01-01) - Lage eines gefahrenen Abschnitts fuer den Buchfahrplan
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der ausgewaehlte Zug kann auch frueher enden
 // FahrplanauswahlLader.cs - Version: 8.8.7-osm.244 (2027-01-01) - Bei Fahrt ab Signal auf Wunsch auch die anderen Zuege kuerzen
@@ -180,6 +181,8 @@ namespace ZusiStart.Data
         .ToList();
       if (startstelle != null && halte.Count > 0)
         halte[0] = halte[0] with { Ank = halte[0].Ank ?? startstelle.Aufgleiszeit };
+      for (int i = 0; startstelle != null && i < halte.Count && halte[i].Signale.Count == 0; i++) // 8.8.7-osm.252
+        halte[i] = halte[i] with { Verbandsaktion = false }; // beginnt erst nach dem Wenden, wie in StartAbSignal.Kuerze // 8.8.7-osm.252
       //return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug)); // 8.8.7-osm.244
       return new Zugdaten($"{zug.Gattung} {zug.Nummer}", startstelle?.Fahrstrasse ?? zug.FahrstrName ?? "", halte, lodZuege.Contains(string.IsNullOrEmpty(zug.LODZug) ? "0" : zug.LODZug), Zuglaenge(zug)); // 8.8.7-osm.244
     }
@@ -190,14 +193,17 @@ namespace ZusiStart.Data
     { // 8.8.7-osm.246
       var daten = Uebernimm(zug, ""); // 8.8.7-osm.246
       var netz = LadeNetz(moduldateien.Select(m => Modulpfad(m)).Where(m => m.Length > 0).Distinct().ToList()); // 8.8.7-osm.246
-      if (BuchfahrplanAbschnitt.Lage(netz, daten, start, ende) is not { } lage) // 8.8.7-osm.246
+      var dokument = datei.Length > 0 ? System.Xml.Linq.XDocument.Load(datei, System.Xml.Linq.LoadOptions.PreserveWhitespace) : null; // 8.8.7-osm.252
+      //if (BuchfahrplanAbschnitt.Lage(netz, daten, start, ende) is not { } lage) // 8.8.7-osm.246 // 8.8.7-osm.252
+      if (BuchfahrplanAbschnitt.Lage(netz, daten, start, ende, dokument == null ? null : BuchfahrplanAbschnitt.Signale(dokument)) is not { } lage) // 8.8.7-osm.252
       { // 8.8.7-osm.246
         _log.Warn($"Buchfahrplan {daten.Name}: nicht angepasst, Weg bis zum Startsignal unbekannt"); // 8.8.7-osm.246
         return null; // 8.8.7-osm.246
       } // 8.8.7-osm.246
-      if (datei.Length > 0) // 8.8.7-osm.246
+      //if (datei.Length > 0) // 8.8.7-osm.246 // 8.8.7-osm.252
+      if (dokument != null) // 8.8.7-osm.252
       { // 8.8.7-osm.246
-        var dokument = System.Xml.Linq.XDocument.Load(datei, System.Xml.Linq.LoadOptions.PreserveWhitespace); // 8.8.7-osm.246
+        //var dokument = System.Xml.Linq.XDocument.Load(datei, System.Xml.Linq.LoadOptions.PreserveWhitespace); // 8.8.7-osm.246 // 8.8.7-osm.252
         int vorher = dokument.Descendants("FplZeile").Count(); // 8.8.7-osm.246
         if (BuchfahrplanAbschnitt.Kuerze(dokument, daten, start, ende, lage)) // 8.8.7-osm.246
         { // 8.8.7-osm.246
