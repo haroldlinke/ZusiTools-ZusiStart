@@ -1,4 +1,5 @@
-﻿// StartAbSignal.cs - Version: 8.8.7-osm.251 (2027-01-01) - Startfahrstrasse nicht mehr ueber das Gegengleis
+﻿// StartAbSignal.cs - Version: 8.8.7-osm.252 (2027-01-02) - Die Fahrt kann auch nach dem Wenden beginnen
+// StartAbSignal.cs - Version: 8.8.7-osm.251 (2027-01-01) - Startfahrstrasse nicht mehr ueber das Gegengleis
 // StartAbSignal.cs - Version: 8.8.7-osm.246 (2027-01-01) - Speichern auch fuer den Buchfahrplan
 // StartAbSignal.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Der Zug kann auch frueher enden (Fahrtdauer begrenzen)
 // StartAbSignal.cs - Version: 8.8.7-osm.244 (2027-01-01) - auch die anderen Zuege im temporaeren Fahrplan kuerzen
@@ -32,7 +33,10 @@ namespace ZusiStart.Data
     public DateTime Aufgleiszeit => Halt ? Zeit : Zeit.AddMinutes(-1); // 8.8.7-osm.236
     public string ZeitText => Zeit.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     //public string StartText => Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.235 // 8.8.7-osm.245
-    public string StartText => ErsterEintrag == 0 ? "wie im Fahrplan" : Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.245
+    //public string StartText => ErsterEintrag == 0 ? "wie im Fahrplan" : Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal)); // 8.8.7-osm.245 // 8.8.7-osm.252
+    public string StartText => ErsterEintrag == 0 ? "wie im Fahrplan" : (Halt ? "steht vor dem Signal" : "fahrend ab " + Fahrstrasse.Substring(0, Fahrstrasse.IndexOf(" -> ", StringComparison.Ordinal))) + (NachWende ? " (nach dem Wenden)" : ""); // 8.8.7-osm.252
+    /// <summary>Der Zug hat vorher mindestens einmal gewendet.</summary> // 8.8.7-osm.252
+    public bool NachWende { get; init; } // 8.8.7-osm.252
     public string Hinweis => ZuKurz ? "Fahrstraße kürzer als der Zug" : "";
   }
 
@@ -111,6 +115,11 @@ namespace ZusiStart.Data
       var vorgegeben = new HashSet<string>();   // dort vorgeschriebene Fahrstrassen
       for (int i = 0; i < eintraege.Count; i++)
       {
+        if (i > 0 && AendertZugverband(eintraege[i - 1])) // nach dem Wenden geht es in die andere Richtung weiter // 8.8.7-osm.252
+        { // 8.8.7-osm.252
+          vorherige = new(); // 8.8.7-osm.252
+          vorgegeben = new(); // 8.8.7-osm.252
+        } // 8.8.7-osm.252
         var signale = Signale(eintraege[i]);
         if (signale.Count == 0)
           continue;
@@ -120,9 +129,14 @@ namespace ZusiStart.Data
         int erster = i;
         while (erster > 0 && Betriebsstelle(eintraege[erster - 1]) == betrst && Signale(eintraege[erster - 1]).Count == 0)
           erster--;
-        // Nach dem Wenden, Kuppeln oder Abhaengen passt der Zugverband vom Start nicht mehr
-        if (eintraege.Take(erster).Any(AendertZugverband))
-          break;
+        //// Nach dem Wenden, Kuppeln oder Abhaengen passt der Zugverband vom Start nicht mehr // 8.8.7-osm.252
+        //if (eintraege.Take(erster).Any(AendertZugverband)) // 8.8.7-osm.252
+          //break; // 8.8.7-osm.252
+        // Gewendet wird auch an einem Halt ohne Signal, wenn das Signal dazu erst im naechsten Eintrag steht // 8.8.7-osm.252
+        var vorDemSignal = eintraege.Take(i).ToList(); // 8.8.7-osm.252
+        if (vorDemSignal.Any(e => AendertZugverband(e) && Verbandsaktion(e) is not (Wenden or Fuehrerstandswechsel))) // 8.8.7-osm.252
+          break; // unbekannte Aktion, der Zugverband danach ist nicht bekannt // 8.8.7-osm.252
+        bool nachWende = vorDemSignal.Any(AendertZugverband); // 8.8.7-osm.252
 
         DateTime? zeit = Zeit(eintraege[erster], "Ank") ?? Zeit(eintraege[erster], "Abf");
         if (erster > 0 && zeit != null)
@@ -138,7 +152,8 @@ namespace ZusiStart.Data
               .FirstOrDefault();
             if (beste != null)
               //stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge))); // 8.8.7-osm.235
-              stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge), Zeit(eintraege[erster], "Ank") != null)); // 8.8.7-osm.235
+              //stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge), Zeit(eintraege[erster], "Ank") != null)); // 8.8.7-osm.235 // 8.8.7-osm.252
+              stellen.Add(new Startstelle(erster, betrst, signal, zeit.Value, beste.Name, ZuKurz(beste, zuglaenge), Zeit(eintraege[erster], "Ank") != null) { NachWende = nachWende }); // 8.8.7-osm.235 // 8.8.7-osm.252
           }
         }
         vorherige = signale.Select(s => Schluessel(betrst + " " + s)).ToList();
@@ -250,6 +265,11 @@ namespace ZusiStart.Data
           || (Zeit(erster, "Ank") ?? Zeit(erster, "Abf")) != stelle.Zeit)
         return false;
 
+      // Wendet der Zug vor dem Startsignal, beginnt er erst danach // 8.8.7-osm.252
+      var vorDemSignal = eintraege.TakeWhile(e => e != mitSignal).ToList(); // 8.8.7-osm.252
+      bool drehen = vorDemSignal.Count(e => Verbandsaktion(e) == Fuehrerstandswechsel) % 2 == 1; // 8.8.7-osm.252
+      foreach (var e in vorDemSignal) // 8.8.7-osm.252
+        e.Attributes().Where(a => a.Name.LocalName.StartsWith("FzgVerband", StringComparison.Ordinal)).Remove(); // 8.8.7-osm.252
       foreach (var e in eintraege.Take(stelle.ErsterEintrag))
       {
         if (e.NextNode is XText leer && string.IsNullOrWhiteSpace(leer.Value))
@@ -266,6 +286,8 @@ namespace ZusiStart.Data
       zug.SetAttributeValue("spAnfang", null);         // galt fuer die alte Startfahrstrasse // 8.8.7-osm.235
       zug.SetAttributeValue("StartVorschubweg", null); // ebenso
       zug.Elements("Aufgleisreferenz").Remove();       // ebenso
+      if (drehen) // 8.8.7-osm.252
+        ZugDrehen.Drehe(zug); // 8.8.7-osm.252
       return true;
     }
 
@@ -351,7 +373,12 @@ namespace ZusiStart.Data
     // "Liebenau A", es steht am Gegengleis; im Fahrplan stehen nur Signale ohne Backslash // 8.8.7-osm.251
     private static string Schluessel(string name) => Regex.Replace(name, @"\s*\([^()]*\)\s*$", "").Trim(); // 8.8.7-osm.251
 
-    private static bool AendertZugverband(XElement eintrag) => ((string?)eintrag.Attribute("FzgVerbandAktion") ?? "0") != "0";
+    //private static bool AendertZugverband(XElement eintrag) => ((string?)eintrag.Attribute("FzgVerbandAktion") ?? "0") != "0"; // 8.8.7-osm.252
+    // FzgVerbandAktion: Beim Wenden ist die Lok danach wieder vorn, der Zugverband passt also wie im Fahrplan. // 8.8.7-osm.252
+    // Beim Fuehrerstandswechsel (Wendezug, Triebwagen) faehrt das bisher letzte Fahrzeug voraus. // 8.8.7-osm.252
+    private const string Wenden = "1", Fuehrerstandswechsel = "2"; // 8.8.7-osm.252
+    private static string Verbandsaktion(XElement eintrag) => (string?)eintrag.Attribute("FzgVerbandAktion") ?? "0"; // 8.8.7-osm.252
+    private static bool AendertZugverband(XElement eintrag) => Verbandsaktion(eintrag) != "0"; // 8.8.7-osm.252
     private static string Betriebsstelle(XElement eintrag) => (string?)eintrag.Attribute("Betrst") ?? "";
     private static List<string> Signale(XElement eintrag)
       => eintrag.Elements("FahrplanSignalEintrag").Select(s => (string?)s.Attribute("FahrplanSignal") ?? "").Where(s => s.Length > 0).ToList();

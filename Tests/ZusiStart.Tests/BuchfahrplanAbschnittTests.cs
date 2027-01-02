@@ -1,4 +1,5 @@
-﻿// BuchfahrplanAbschnittTests.cs - Version: 8.8.7-osm.246 (2027-01-01) - neu: Buchfahrplan an den gefahrenen Abschnitt anpassen
+﻿// BuchfahrplanAbschnittTests.cs - Version: 8.8.7-osm.252 (2027-01-02) - Lage nach dem Wenden
+// BuchfahrplanAbschnittTests.cs - Version: 8.8.7-osm.246 (2027-01-01) - neu: Buchfahrplan an den gefahrenen Abschnitt anpassen
 using System.Globalization;
 using System.Xml.Linq;
 using Xunit;
@@ -84,6 +85,29 @@ namespace ZusiStart.Tests
       Assert.Equal(new Abschnittslage(0, null), BuchfahrplanAbschnitt.Lage(Netz(), Zug(true), null, Ende(5, "C")));
       Assert.EndsWith(",2800", Kuerze(null, Ende(3, "B"), true).Laufwege);
     }
+
+    // wendet in B nach dem Signal F; der Zug faehrt dabei 500 m weiter, als die Fahrstrassen lang sind // 8.8.7-osm.252
+    [Fact] // 8.8.7-osm.252
+    public void LageNachDemWenden() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var dokument = XDocument.Parse(Buchfahrplan.Replace("\"3000\"", "\"3500\"").Replace("\"6000\"", "\"6500\"").Replace("\"6600\"", "\"7100\"")); // 8.8.7-osm.252
+      var signale = BuchfahrplanAbschnitt.Signale(dokument); // 8.8.7-osm.252
+      Assert.Equal(new double[] { 2300, 3500, 6500 }, signale); // 8.8.7-osm.252
+      var start = Start(4, "B N1 -> C F"); // 8.8.7-osm.252
+      Assert.Equal(new Abschnittslage(3500, null, 2301), BuchfahrplanAbschnitt.Lage(Netz(), Zug(true), start, null, signale)); // 8.8.7-osm.252
+      Assert.Null(BuchfahrplanAbschnitt.Lage(Netz(), Zug(true), start, null, new double[] { 2300, 3600 })); // ein Signal reicht nicht // 8.8.7-osm.252
+      Assert.Equal(6500, BuchfahrplanAbschnitt.Lage(Netz(), Zug(true), null, Ende(4, "C"), signale)!.Ende); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    [Fact] // 8.8.7-osm.252
+    public void ZeilenVorDemWendenEntfallen() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      // Die Startfahrstrasse ab 900 reicht hinter den Wendepunkt zurueck // 8.8.7-osm.252
+      var dokument = XDocument.Parse(Buchfahrplan); // 8.8.7-osm.252
+      Assert.True(BuchfahrplanAbschnitt.Kuerze(dokument, Zug(true), Start(3, ""), null, new Abschnittslage(900, null, 2301))); // 8.8.7-osm.252
+      Assert.Equal("0,1900,2100,5100,5700", string.Join(",", dokument.Descendants("FplZeile").Select(z => (string?)z.Attribute("FplLaufweg")))); // 8.8.7-osm.252
+      Assert.Equal("49.4", (string?)dokument.Descendants("Buchfahrplan").Single().Attribute("kmStart")); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
 
     [Fact]
     public void UnbekannterBeginn()

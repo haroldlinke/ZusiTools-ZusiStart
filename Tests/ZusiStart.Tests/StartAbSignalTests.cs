@@ -1,4 +1,5 @@
-﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.251 (2027-01-01) - Signale am Gegengleis
+﻿// StartAbSignalTests.cs - Version: 8.8.7-osm.252 (2027-01-02) - Beginn nach dem Wenden
+// StartAbSignalTests.cs - Version: 8.8.7-osm.251 (2027-01-01) - Signale am Gegengleis
 // StartAbSignalTests.cs - Version: 8.8.7-osm.245 (2027-01-01) - Abschnitt fahren: Ende der Fahrt
 // StartAbSignalTests.cs - Version: 8.8.7-osm.243 (2027-01-01) - Test fuer ZugKuerzen auskommentiert
 // StartAbSignalTests.cs - Version: 8.8.7-osm.236 (2026-12-31) - geladener Zug wird wie die Zugdatei gekuerzt
@@ -73,13 +74,104 @@ namespace ZusiStart.Tests
       => Assert.Equal(new[] { "fahrend ab Abzw Richterich K", "steht vor dem Signal", "steht vor dem Signal", "steht vor dem Signal" },
                       Stellen(XElement.Parse(Zug)).Select(s => s.StartText));
 
-    [Fact]
-    public void NachWendenKeineStartstelleMehr()
-    {
-      var zug = XElement.Parse(Zug);
-      zug.Elements("FahrplanEintrag").ElementAt(3).SetAttributeValue("FzgVerbandAktion", "2");
-      Assert.Equal(new[] { "A", "E1" }, Stellen(zug).Select(s => s.Signal));
-    }
+    //[Fact] // 8.8.7-osm.252
+    //public void NachWendenKeineStartstelleMehr() // 8.8.7-osm.252
+    //{ // 8.8.7-osm.252
+      //var zug = XElement.Parse(Zug); // 8.8.7-osm.252
+      //zug.Elements("FahrplanEintrag").ElementAt(3).SetAttributeValue("FzgVerbandAktion", "2"); // 8.8.7-osm.252
+      //Assert.Equal(new[] { "A", "E1" }, Stellen(zug).Select(s => s.Signal)); // 8.8.7-osm.252
+    //} // 8.8.7-osm.252
+
+    private const string Wendezug = """
+      <FahrzeugVarianten Bezeichnung="default" ZufallsWert="1">
+      <FahrzeugInfo IDHaupt="1"><Datei Dateiname="wagen1"/></FahrzeugInfo>
+      <FahrzeugInfo IDHaupt="1" Gedreht="1"><Datei Dateiname="steuerwagen"/></FahrzeugInfo>
+      <FahrzeugVarianten Bezeichnung="Lok" PerZufallUebernehmen="1"><FahrzeugInfo IDHaupt="2"><Datei Dateiname="lok a"/></FahrzeugInfo><FahrzeugInfo IDHaupt="3"><Datei Dateiname="lok b"/></FahrzeugInfo></FahrzeugVarianten>
+      <FahrzeugVarianten Bezeichnung="Park" FzgPosition="2"><Datei Dateiname="park"/></FahrzeugVarianten>
+      </FahrzeugVarianten></Zug>
+      """;
+
+    // So reiht Zusi die Fahrzeuge: Gruppen kommen an ihre Position, von einer Zufallsauswahl faehrt hier das erste Fahrzeug // 8.8.7-osm.252
+    private static List<string> Reihung(XElement gruppe) // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var reihe = gruppe.Elements("FahrzeugInfo").Select(f => new List<string> { (string?)f.Element("Datei")!.Attribute("Dateiname") + ((string?)f.Attribute("Gedreht") == "1" ? " <" : " >") }).ToList(); // 8.8.7-osm.252
+      if ((string?)gruppe.Attribute("PerZufallUebernehmen") == "1") // 8.8.7-osm.252
+        return reihe[0]; // 8.8.7-osm.252
+      foreach (var g in gruppe.Elements("FahrzeugVarianten")) // 8.8.7-osm.252
+        reihe.Insert((int?)g.Attribute("FzgPosition") ?? 0, g.Element("Datei") != null ? new() { "park" } : Reihung(g)); // 8.8.7-osm.252
+      return reihe.SelectMany(r => r).ToList(); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    private static XDocument Park(string datei) => XDocument.Parse("""
+      <Zusi><FahrzeugVarianten><FahrzeugInfo><Datei Dateiname="p1"/></FahrzeugInfo><FahrzeugInfo><Datei Dateiname="p2"/></FahrzeugInfo></FahrzeugVarianten></Zusi>
+      """); // 8.8.7-osm.252
+
+    [Fact] // 8.8.7-osm.252
+    public void GedrehterZugverband() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var zug = XElement.Parse(Zug.Replace("</Zug>", Wendezug)); // 8.8.7-osm.252
+      Assert.Equal(new[] { "lok a >", "wagen1 >", "park", "steuerwagen <" }, Reihung(zug.Element("FahrzeugVarianten")!)); // 8.8.7-osm.252
+      Assert.True(ZugDrehen.Drehe(zug, Park)); // 8.8.7-osm.252
+      Assert.Equal(new[] { "steuerwagen >", "p2 <", "p1 <", "wagen1 <", "lok a <" }, Reihung(zug.Element("FahrzeugVarianten")!)); // 8.8.7-osm.252
+      Assert.True(ZugDrehen.Drehe(zug, Park)); // 8.8.7-osm.252
+      Assert.Equal(new[] { "lok a >", "wagen1 >", "p1 >", "p2 >", "steuerwagen <" }, Reihung(zug.Element("FahrzeugVarianten")!)); // zweimal gedreht wie vorher // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    [Fact] // 8.8.7-osm.252
+    public void FehltEineDateiBleibtDerZugverband() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var zug = XElement.Parse(Zug.Replace("</Zug>", Wendezug)); // 8.8.7-osm.252
+      string vorher = zug.ToString(); // 8.8.7-osm.252
+      Assert.False(ZugDrehen.Drehe(zug, _ => null)); // 8.8.7-osm.252
+      Assert.Equal(vorher, zug.ToString()); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    [Theory] // 8.8.7-osm.252
+    [InlineData(3, "1", false)] // Lok wieder vorn // 8.8.7-osm.252
+    [InlineData(3, "2", true)]  // Halt ohne Signal, das Signal folgt im naechsten Eintrag // 8.8.7-osm.252
+    [InlineData(4, "2", true)] // 8.8.7-osm.252
+    public void BeginnNachDemWenden(int eintrag, string aktion, bool gedreht) // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      string verband = Wendezug.Replace("<Datei Dateiname=\"park\"/>", "<FahrzeugInfo><Datei Dateiname=\"p\"/></FahrzeugInfo>"); // 8.8.7-osm.252
+      var zug = XElement.Parse(Zug.Replace("</Zug>", verband)); // 8.8.7-osm.252
+      var halt = zug.Elements("FahrplanEintrag").ElementAt(eintrag); // 8.8.7-osm.252
+      halt.SetAttributeValue("FzgVerbandAktion", aktion); // 8.8.7-osm.252
+      halt.SetAttributeValue("FzgVerbandWendeSignalabstand", "100"); // 8.8.7-osm.252
+      var stellen = Stellen(zug); // 8.8.7-osm.252
+      Assert.Equal(new[] { "A", "E1", "N1", "N3" }, stellen.Select(s => s.Signal)); // 8.8.7-osm.252
+      Assert.Equal(new[] { false, eintrag == 3, true, true }, stellen.Select(s => s.NachWende)); // 8.8.7-osm.252
+      Assert.Equal("steht vor dem Signal (nach dem Wenden)", stellen[3].StartText); // 8.8.7-osm.252
+      Assert.True(StartAbSignal.Kuerze(zug, stellen[eintrag == 3 ? 1 : 3])); // 8.8.7-osm.252
+      Assert.DoesNotContain(zug.Elements("FahrplanEintrag").Attributes(), a => a.Name.LocalName.StartsWith("FzgVerband")); // 8.8.7-osm.252
+      Assert.Equal(gedreht ? "steuerwagen >" : "lok a >", Reihung(zug.Element("FahrzeugVarianten")!)[0]); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    [Fact] // 8.8.7-osm.252
+    public void ZweiFuehrerstandswechselHebenSichAuf() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var zug = XElement.Parse(Zug.Replace("</Zug>", Wendezug)); // 8.8.7-osm.252
+      foreach (int i in new[] { 0, 3 }) // 8.8.7-osm.252
+        zug.Elements("FahrplanEintrag").ElementAt(i).SetAttributeValue("FzgVerbandAktion", "2"); // 8.8.7-osm.252
+      Assert.True(StartAbSignal.Kuerze(zug, Stellen(zug).Last())); // 8.8.7-osm.252
+      Assert.Equal("lok a >", Reihung(zug.Element("FahrzeugVarianten")!)[0]); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    [Fact] // 8.8.7-osm.252
+    public void WendeNachDemBeginnBleibt() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var zug = XElement.Parse(Zug); // 8.8.7-osm.252
+      zug.Elements("FahrplanEintrag").ElementAt(4).SetAttributeValue("FzgVerbandAktion", "2"); // 8.8.7-osm.252
+      Assert.True(StartAbSignal.Kuerze(zug, Stellen(zug)[1])); // steht vor E1 und wendet dort // 8.8.7-osm.252
+      Assert.Equal("2", (string?)zug.Elements("FahrplanEintrag").ElementAt(1).Attribute("FzgVerbandAktion")); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
+
+    [Fact] // 8.8.7-osm.252
+    public void NachUnbekannterAktionKeineStartstelleMehr() // 8.8.7-osm.252
+    { // 8.8.7-osm.252
+      var zug = XElement.Parse(Zug); // 8.8.7-osm.252
+      zug.Elements("FahrplanEintrag").ElementAt(4).SetAttributeValue("FzgVerbandAktion", "7"); // 8.8.7-osm.252
+      Assert.Equal(new[] { "A", "E1" }, Stellen(zug).Select(s => s.Signal)); // 8.8.7-osm.252
+    } // 8.8.7-osm.252
 
     [Fact]
     public void DurchfahrtBekommtAnkunftEineMinuteVorher()
